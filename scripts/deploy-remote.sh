@@ -19,6 +19,14 @@ BASE="$HOME/.podval-deploy"
 PAYLOAD="$BASE/payload-$SHA.tgz"
 
 say() { printf '%s\n' "$*"; }
+# Строки вывода в массив без process substitution: на хостинге нет /dev/fd.
+to_array() { # to_array <имя_массива> <текст>
+  local -n _arr="$1"; _arr=()
+  local line
+  while IFS= read -r line; do
+    if [[ -n "$line" ]]; then _arr+=("$line"); fi
+  done <<< "$2"
+}
 die() { printf '::error::%s\n' "$*"; exit 1; }
 
 [[ -f "$PAYLOAD" ]] || die "Нет архива $PAYLOAD"
@@ -27,11 +35,11 @@ die() { printf '::error::%s\n' "$*"; exit 1; }
 if [[ -n "$WP_PATH" ]]; then
   [[ "$WP_PATH" = /* ]] || WP_PATH="$HOME/$WP_PATH"
 else
-  mapfile -t all < <(find "$HOME" -maxdepth 5 -name wp-config.php -not -path "$BASE/*" \
-                       -printf '%h\n' 2>/dev/null | sort -u)
+  to_array all "$(find "$HOME" -maxdepth 5 -name wp-config.php -not -path "$BASE/*" \
+                    -printf '%h\n' 2>/dev/null | sort -u || true)"
   roots=()
   for d in "${all[@]}"; do
-    [[ -d "$d/wp-content" ]] && roots+=("$d")
+    if [[ -d "$d/wp-content" ]]; then roots+=("$d"); fi
   done
   say "Найдено установок WordPress: ${#roots[@]}"
   for d in "${roots[@]}"; do say "  - $d"; done
@@ -56,7 +64,7 @@ REL="$BASE/release-$TARGET-$SHA"
 rm -rf "$REL" && mkdir -p "$REL"
 tar -xzf "$PAYLOAD" -C "$REL"
 
-mapfile -t parts < <(cd "$REL" && find themes plugins -mindepth 1 -maxdepth 1 -type d | sort)
+to_array parts "$(cd "$REL" && find themes plugins -mindepth 1 -maxdepth 1 -type d | sort)"
 [[ ${#parts[@]} -gt 0 ]] || die "Архив пуст"
 
 if [[ "$DRY" == 1 ]]; then
