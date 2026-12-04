@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Выполняется НА СЕРВЕРЕ хостинга (через ssh из .github/workflows/deploy.yml).
-# Разворачивает архив с темой и плагинами в wp-content нужного сайта.
+# Разворачивает архив с темой и плагинами в wp-content нужного сайта
+# (и, для dev, статичные чек-листы в <корень сайта>/check-list).
 #
 # Аргументы: <target> <wp_path|""> <domain> <other_domain> <dry_run:0|1> <sha>
 #   wp_path       — корень WordPress (папка с wp-content); пусто — найти по домену в пути
@@ -67,11 +68,18 @@ tar -xzf "$PAYLOAD" -C "$REL"
 to_array parts "$(cd "$REL" && find themes plugins -mindepth 1 -maxdepth 1 -type d | sort)"
 [[ ${#parts[@]} -gt 0 ]] || die "Архив пуст"
 
+# Статичные чек-листы (только dev): папка <корень сайта>/check-list, WordPress её не касается.
+STATIC=""
+if [[ -d "$REL/check-list" ]]; then STATIC="check-list"; fi
+
 if [[ "$DRY" == 1 ]]; then
   say "Пробный прогон, ничего не меняю. Было бы заменено:"
   for p in "${parts[@]}"; do
     if [[ -e "$WPC/$p" ]]; then say "  ~ wp-content/$p"; else say "  + wp-content/$p"; fi
   done
+  if [[ -n "$STATIC" ]]; then
+    if [[ -e "$WP_PATH/$STATIC" ]]; then say "  ~ $STATIC/"; else say "  + $STATIC/"; fi
+  fi
   rm -rf "$REL" "$PAYLOAD"
   exit 0
 fi
@@ -88,6 +96,17 @@ for p in "${parts[@]}"; do
   fi
   mv "$REL/$p" "$WPC/$p"
 done
+
+if [[ -n "$STATIC" ]]; then
+  if [[ -e "$WP_PATH/$STATIC" ]]; then
+    mv "$WP_PATH/$STATIC" "$BAK/$STATIC"
+    say "  ~ $STATIC/"
+  else
+    say "  + $STATIC/"
+  fi
+  mv "$REL/$STATIC" "$WP_PATH/$STATIC"
+  chmod -R u=rwX,go=rX "$WP_PATH/$STATIC"
+fi
 
 printf '%s %s\n' "$SHA" "$(date -u +%FT%TZ)" > "$BASE/$TARGET.last"
 rm -rf "$REL" "$PAYLOAD"

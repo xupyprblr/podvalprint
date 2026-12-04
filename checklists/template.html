@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>{{TITLE}}</title>
+<style>
+:root{--bg:#f6f4f0;--paper:#fff;--ink:#1d1b19;--muted:#6e6a64;--line:#e4e0d9;--acc:#c2410c;--ok:#15803d}
+@media (prefers-color-scheme:dark){:root{--bg:#141312;--paper:#1d1c1a;--ink:#ecebe8;--muted:#a19d96;--line:#33312d;--acc:#fb923c;--ok:#4ade80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 20px 80px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:28px 32px}
+@media (max-width:600px){.card{padding:20px 16px;border-radius:10px}main{padding:12px 10px 60px}}
+h1{font-size:1.7rem;line-height:1.25;margin:0 0 .4em}
+h2{font-size:1.3rem;margin:2em 0 .5em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:1.05rem;margin:1.6em 0 .4em}
+a{color:var(--acc)}
+.back{display:inline-block;margin-bottom:14px;text-decoration:none;font-size:.95rem}
+.meta{color:var(--muted);font-size:.9rem}
+ul,ol{padding-left:1.4em}
+li{margin:.3em 0}
+li.task{list-style:none;margin-left:-1.4em;padding-left:1.8em;text-indent:-1.8em}
+li.task>input{width:1.05em;height:1.05em;margin:0 .6em 0 0;vertical-align:-.15em;accent-color:var(--ok);cursor:pointer}
+li.task.done{color:var(--muted)}
+li.task ul{text-indent:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.93rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--bg)}
+code{font:.88em ui-monospace,Menlo,Consolas,monospace;background:var(--bg);padding:.1em .35em;border-radius:4px}
+ul.index{list-style:none;padding:0}
+ul.index li{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+ul.index a{font-weight:600;font-size:1.05rem;flex:1 1 100%}
+.progress{color:var(--ok);font-size:.9rem}
+#lock form{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#lock input{flex:1 1 220px;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#lock button{font:inherit;padding:10px 18px;border:0;border-radius:8px;background:var(--acc);color:#fff;cursor:pointer}
+#err{color:#b91c1c;min-height:1.4em;margin-top:8px}
+.tools{margin-top:28px;font-size:.85rem;color:var(--muted)}
+.tools button{font:inherit;background:none;border:0;color:var(--acc);cursor:pointer;padding:0;text-decoration:underline}
+@media print{body{background:#fff}.card{border:0;padding:0}.back,.tools{display:none}}
+</style>
+</head>
+<body>
+<main>
+<div class="card">
+{{BACK}}
+<div id="lock">
+<h1>Закрытый документ</h1>
+<p class="meta">Введите пароль, который вам прислали вместе со ссылкой.</p>
+<form><input id="pw" type="password" autocomplete="current-password" placeholder="Пароль" required autofocus><button>Открыть</button></form>
+<div id="err"></div>
+</div>
+<div id="doc" hidden></div>
+<div class="tools" id="tools" hidden><button id="logout" type="button">Выйти</button> · отметки хранятся только в этом браузере</div>
+</div>
+</main>
+<script>
+(function(){
+var D={{DATA}};
+var KEY='podval-checklists-pw';
+var te=new TextEncoder(),td=new TextDecoder();
+function u8(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
+function open(pw){
+  return crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey'])
+  .then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:u8(D.salt),iterations:D.iter,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt'])})
+  .then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:u8(D.iv)},k,u8(D.ct))})
+  .then(function(b){return td.decode(b)});
+}
+function show(html,pw){
+  try{localStorage.setItem(KEY,pw)}catch(e){}
+  var doc=document.getElementById('doc');
+  doc.innerHTML=html;doc.hidden=false;
+  document.getElementById('lock').hidden=true;
+  document.getElementById('tools').hidden=false;
+  var h=doc.querySelector('h1');if(h)document.title=h.textContent;
+  doc.querySelectorAll('input[type=checkbox][data-k]').forEach(function(cb){
+    var k='podval-cl:'+cb.dataset.k,v=localStorage.getItem(k);
+    if(v!==null)cb.checked=v==='1';
+    mark(cb);
+    cb.addEventListener('change',function(){localStorage.setItem(k,cb.checked?'1':'0');mark(cb)});
+  });
+  doc.querySelectorAll('.progress').forEach(function(el){
+    var p=el.dataset.page,ks=el.dataset.keys?el.dataset.keys.split(','):[],d=0;
+    ks.forEach(function(k){if(localStorage.getItem('podval-cl:'+p+':'+k)==='1')d++});
+    el.textContent=ks.length?('отмечено '+d+' из '+ks.length):'';
+  });
+}
+function mark(cb){var li=cb.closest('li');if(li)li.classList.toggle('done',cb.checked)}
+function tryPw(pw,quiet){
+  var err=document.getElementById('err');
+  if(!quiet)err.textContent='Проверяю…';
+  return open(pw).then(function(h){err.textContent='';show(h,pw)},function(){
+    if(!quiet)err.textContent='Пароль не подошёл.';
+    try{localStorage.removeItem(KEY)}catch(e){}
+  });
+}
+document.querySelector('#lock form').addEventListener('submit',function(e){e.preventDefault();tryPw(document.getElementById('pw').value,false)});
+document.getElementById('logout').addEventListener('click',function(){localStorage.removeItem(KEY);location.reload()});
+if(!window.crypto||!crypto.subtle){document.getElementById('err').textContent='Браузер не поддерживает расшифровку. Откройте страницу в свежем Chrome, Safari или Firefox.';return}
+// Ссылка вида …/check-list/#пароль открывает сразу; пароль убирается из адресной строки.
+function fromHash(){
+  var h=decodeURIComponent(location.hash.slice(1));
+  if(!h)return false;
+  history.replaceState(null,'',location.pathname+location.search);tryPw(h,false);return true;
+}
+window.addEventListener('hashchange',fromHash);
+if(fromHash())return;
+var saved=null;try{saved=localStorage.getItem(KEY)}catch(e){}
+if(saved)tryPw(saved,true);
+})();
+</script>
+</body>
+</html>
