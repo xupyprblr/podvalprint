@@ -54,20 +54,43 @@ ul.index a{font-weight:600;font-size:1.05rem;flex:1 1 100%}
 <div id="err"></div>
 </div>
 <div id="doc" hidden></div>
-<div class="tools" id="tools" hidden><button id="logout" type="button">Выйти</button> · отметки хранятся только в этом браузере</div>
+<div class="tools" id="tools" hidden><button id="logout" type="button">Выйти</button> · <span id="sync"></span></div>
 </div>
 </main>
 <script>
 (function(){
 var D={{DATA}};
-var KEY='podval-checklists-pw';
+var KEY='podval-checklists-pw',LP='podval-cl:';
 var te=new TextEncoder(),td=new TextDecoder();
+var token='',server=null;
 function u8(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
+function hex(b){return Array.prototype.map.call(b,function(x){return('0'+x.toString(16)).slice(-2)}).join('')}
 function open(pw){
-  return crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey'])
-  .then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:u8(D.salt),iterations:D.iter,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt'])})
+  return crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits'])
+  .then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',salt:u8(D.salt),iterations:D.iter,hash:'SHA-256'},k,512)})
+  .then(function(bits){
+    bits=new Uint8Array(bits);token=hex(bits.slice(32));
+    return crypto.subtle.importKey('raw',bits.slice(0,32),{name:'AES-GCM'},false,['decrypt']);
+  })
   .then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:u8(D.iv)},k,u8(D.ct))})
   .then(function(b){return td.decode(b)});
+}
+function api(body){
+  var o={headers:{'X-Checklist-Auth':token},cache:'no-store'};
+  if(body){o.method='POST';o.headers['Content-Type']='application/json';o.body=JSON.stringify(body)}
+  return fetch('state.php',o).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(j){return j.v||{}});
+}
+function status(t){document.getElementById('sync').textContent=t}
+function local(k){try{return localStorage.getItem(LP+k)}catch(e){return null}}
+function setLocal(k,v){try{localStorage.setItem(LP+k,v?'1':'0')}catch(e){}}
+function isOn(k){return server?!!server[k]:local(k)==='1'}
+function paint(doc){
+  doc.querySelectorAll('input[type=checkbox][data-k]').forEach(function(cb){cb.checked=isOn(cb.dataset.k);mark(cb)});
+  doc.querySelectorAll('.progress').forEach(function(el){
+    var p=el.dataset.page,ks=el.dataset.keys?el.dataset.keys.split(','):[],d=0;
+    ks.forEach(function(k){if(isOn(p+':'+k))d++});
+    el.textContent=ks.length?('отмечено '+d+' из '+ks.length):'';
+  });
 }
 function show(html,pw){
   try{localStorage.setItem(KEY,pw)}catch(e){}
@@ -76,17 +99,28 @@ function show(html,pw){
   document.getElementById('lock').hidden=true;
   document.getElementById('tools').hidden=false;
   var h=doc.querySelector('h1');if(h)document.title=h.textContent;
+  paint(doc);
   doc.querySelectorAll('input[type=checkbox][data-k]').forEach(function(cb){
-    var k='podval-cl:'+cb.dataset.k,v=localStorage.getItem(k);
-    if(v!==null)cb.checked=v==='1';
-    mark(cb);
-    cb.addEventListener('change',function(){localStorage.setItem(k,cb.checked?'1':'0');mark(cb)});
+    cb.addEventListener('change',function(){
+      var k=cb.dataset.k,v=cb.checked;setLocal(k,v);mark(cb);
+      if(server){server[k]=v?1:0;if(!v)delete server[k]}
+      api({k:k,v:v}).then(function(st){server=st;status('Отметки общие, сохранены на сервере.')},
+        function(){status('Сервер не ответил: отметка сохранена только в этом браузере.')});
+    });
   });
-  doc.querySelectorAll('.progress').forEach(function(el){
-    var p=el.dataset.page,ks=el.dataset.keys?el.dataset.keys.split(','):[],d=0;
-    ks.forEach(function(k){if(localStorage.getItem('podval-cl:'+p+':'+k)==='1')d++});
-    el.textContent=ks.length?('отмечено '+d+' из '+ks.length):'';
-  });
+  status('Загружаю отметки…');
+  api().then(function(st){
+    server=st;
+    // Первый запуск: перенести отметки, сделанные раньше в этом браузере.
+    if(!Object.keys(st).length){
+      var up=[];
+      for(var i=0;i<localStorage.length;i++){var lk=localStorage.key(i);
+        if(lk.indexOf(LP)===0&&localStorage.getItem(lk)==='1')up.push(lk.slice(LP.length))}
+      up.forEach(function(k){server[k]=1;api({k:k,v:true}).catch(function(){})});
+    }
+    Object.keys(server).forEach(function(k){setLocal(k,true)});
+    paint(doc);status('Отметки общие для всех, у кого есть пароль.');
+  },function(){status('Сервер не ответил: показаны отметки этого браузера.')});
 }
 function mark(cb){var li=cb.closest('li');if(li)li.classList.toggle('done',cb.checked)}
 function tryPw(pw,quiet){

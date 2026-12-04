@@ -29,6 +29,7 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 ITERATIONS = 600_000
 TEMPLATE = Path(__file__).with_name("template.html")
+STATE = Path(__file__).with_name("state.php")
 
 
 def b64(data: bytes) -> str:
@@ -89,11 +90,13 @@ def main() -> None:
         sys.exit("Задайте CHECKLISTS_PASSWORD (не короче 12 символов)")
 
     salt = secrets.token_bytes(16)
-    key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt,
-                     iterations=ITERATIONS).derive(password.encode("utf-8"))
+    # 64 байта: первые 32 — ключ AES, вторые 32 — токен доступа к общим отметкам (state.php).
+    bits = PBKDF2HMAC(algorithm=hashes.SHA256(), length=64, salt=salt,
+                      iterations=ITERATIONS).derive(password.encode("utf-8"))
+    key, token = bits[:32], bits[32:].hex()
 
     out.mkdir(parents=True, exist_ok=True)
-    for old in out.glob("*.html"):
+    for old in [*out.glob("*.html"), *out.glob("*.php")]:
         old.unlink()
 
     items = []
@@ -119,7 +122,7 @@ def main() -> None:
         f'</span><span class="progress" data-page="{s}" data-keys="{",".join(t)}"></span></li>'
         for s, m, t in items)
     index = ('<h1>Подвальный Принт: чек-листы запуска</h1>'
-             '<p>Отметки в чек-листах сохраняются только в этом браузере.</p>'
+             '<p>Отметки в чек-листах общие для всех, у кого есть пароль.</p>'
              f'<ul class="index">{lis}</ul>')
     (out / "index.html").write_text(page("Документы", salt, encrypt(key, index), back=False),
                                     encoding="utf-8")
@@ -133,6 +136,9 @@ def main() -> None:
         '  Header set Cache-Control "no-store"\n'
         '  Header set Referrer-Policy "no-referrer"\n'
         "</IfModule>\n", encoding="utf-8")
+    (out / "state.php").write_text(
+        STATE.read_text(encoding="utf-8").replace(
+            "{{AUTH_HASH}}", hashlib.sha256(token.encode()).hexdigest()), encoding="utf-8")
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
     print(f"Готово: {out}/ — {len(items)} документов")
 
