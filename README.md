@@ -40,6 +40,8 @@ scripts/audit.sh            # аудит следов и зашитых рекв
 
 На сайт попадают только эти папки. `docs/`, `scripts/`, `content/`, `seo/`, `design/` не выкладываются.
 
+Выкладку делает GitHub Actions (`.github/workflows/deploy.yml`): ветка `dev` → тестовый сайт, `main` → прод. Настройка — `docs/deploy.md`.
+
 ## Правила
 
 - Бренд, контакты и реквизиты в коде — только через `podval_brand()` и `podval_url()`.
