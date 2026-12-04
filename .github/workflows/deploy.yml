@@ -14,6 +14,7 @@ on:
     paths:
       - 'theme/**'
       - 'plugins/**'
+      - 'checklists/site/**'
   workflow_dispatch:
     inputs:
       target:
@@ -103,7 +104,7 @@ jobs:
             ServerAliveInterval 15
           EOF
 
-      - name: Архив темы и плагинов
+      - name: Архив темы, плагинов и чек-листов
         if: steps.cfg.outputs.skip == '0'
         run: |
           mkdir -p stage/themes stage/plugins
@@ -111,7 +112,13 @@ jobs:
           for d in plugins/*/; do cp -a "$d" stage/plugins/; done
           find stage -name tests -type d -prune -exec rm -rf {} +
           find stage \( -name '.DS_Store' -o -name 'Thumbs.db' \) -delete
-          tar -czf payload.tgz -C stage themes plugins
+          parts=(themes plugins)
+          # Закрытые чек-листы (статика, уже зашифрована) — только на тестовый сайт, в <корень>/check-list.
+          if [[ "$TARGET" == dev && -f checklists/site/index.html ]]; then
+            cp -a checklists/site stage/check-list
+            parts+=(check-list)
+          fi
+          tar -czf payload.tgz -C stage "${parts[@]}"
           tar -tzf payload.tgz | awk -F/ 'NF>2 && $3=="" {print "  " $1 "/" $2}' | sort -u
 
       - name: Выкладка (${{ env.TARGET }})
