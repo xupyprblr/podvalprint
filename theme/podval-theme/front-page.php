@@ -104,23 +104,46 @@ $podval_head = function ( array $sec, string $tag = 'h2' ) {
 				<?php echo $podval_head( $sec ); // phpcs:ignore ?>
 				<?php if ( ! empty( $sec['text'] ) ) : ?><p class="pp-text pp-muted" style="max-width:440px"><?php echo esc_html( $sec['text'] ); ?></p><?php endif; ?>
 			</div>
-			<div class="pp-cards pp-cards--3">
+			<div class="pp-cards pp-cards--3 pp-garments">
 				<?php foreach ( $sec['items'] as $item ) :
-					$price = podval_price_garment( (string) $item['garment'] );
-					$url   = podval_pp_link( (string) ( $item['link'] ?? '' ) );
+					$price  = podval_price_garment( (string) $item['garment'] );
+					$url    = podval_pp_link( (string) ( $item['link'] ?? '' ) );
+					$photos = array_values( array_filter( (array) ( $item['photos'] ?? array() ), static function ( $ph ) {
+						return '' !== podval_pp_garment_img( (string) ( $ph['img'] ?? '' ) );
+					} ) );
+					$first  = $photos[0] ?? array();
+					$alt    = static function ( array $ph ) use ( $item ): string {
+						return trim( $item['title'] . ', ' . mb_strtolower( (string) ( $ph['name'] ?? '' ) ), ', ' );
+					};
 					?>
 					<article class="pp-card pp-card--garment">
-						<div class="pp-card__media pp-tex-concrete">
+						<div class="pp-card__media pp-garment__media">
 							<?php if ( ! empty( $item['badge'] ) ) : ?><div class="pp-card__badges"><span class="pp-badge pp-badge--limit"><?php echo esc_html( $item['badge'] ); ?></span></div><?php endif; ?>
-							<?php echo podval_pp_svg( (string) ( $item['art'] ?? '' ) ); // phpcs:ignore ?>
+							<?php if ( ! empty( $item['sizes'] ) ) : ?><span class="pp-garment__sizes"><?php echo esc_html( $item['sizes'] ); ?></span><?php endif; ?>
+							<?php if ( $first ) : ?>
+								<img src="<?php echo esc_url( podval_pp_garment_img( $first['img'] ) ); ?>" alt="<?php echo esc_attr( $alt( $first ) ); ?>" width="720" height="720" loading="lazy" decoding="async" data-pp-garment-img>
+							<?php else : ?>
+								<?php echo podval_pp_svg( 'card-' . sanitize_key( (string) $item['garment'] ) ); // phpcs:ignore ?>
+							<?php endif; ?>
 						</div>
 						<div class="pp-card__body">
-							<h3 class="pp-card__title"><?php if ( $url ) : ?><a href="<?php echo esc_url( $url ); ?>"><?php endif; ?><?php echo esc_html( $item['title'] ); ?><?php if ( $url ) : ?></a><?php endif; ?></h3>
-							<?php if ( ! empty( $item['meta'] ) ) : ?><p class="pp-card__meta"><?php echo esc_html( $item['meta'] ); ?></p><?php endif; ?>
-							<?php if ( ! empty( $item['colors'] ) ) : ?>
-								<div class="pp-card__colors">
-									<div class="pp-mini-dots" aria-hidden="true"><?php foreach ( $item['colors'] as $c ) : ?><i style="--swatch:<?php echo esc_attr( $c ); ?>"></i><?php endforeach; ?></div>
-									<?php if ( ! empty( $item['colors_text'] ) ) : ?><span class="pp-small"><?php echo esc_html( $item['colors_text'] ); ?></span><?php endif; ?>
+							<div class="pp-garment__head">
+								<h3 class="pp-card__title"><?php if ( $url ) : ?><a href="<?php echo esc_url( $url ); ?>"><?php endif; ?><?php echo esc_html( $item['title'] ); ?><?php if ( $url ) : ?></a><?php endif; ?></h3>
+								<?php if ( ! empty( $item['lead'] ) ) : ?><p class="pp-small pp-muted"><?php echo esc_html( $item['lead'] ); ?></p><?php endif; ?>
+							</div>
+							<?php if ( ! empty( $item['specs'] ) ) : ?>
+								<dl class="pp-garment__specs">
+									<?php foreach ( $item['specs'] as $spec ) : ?>
+										<div><dt><?php echo esc_html( $spec[0] ?? '' ); ?></dt><dd><?php echo esc_html( $spec[1] ?? '' ); ?></dd></div>
+									<?php endforeach; ?>
+								</dl>
+							<?php endif; ?>
+							<?php if ( count( $photos ) > 1 ) : ?>
+								<div class="pp-garment__colors" role="group" aria-label="<?php esc_attr_e( 'Цвет', 'podval-print' ); ?>">
+									<?php foreach ( $photos as $i => $ph ) : ?>
+										<button type="button" class="pp-garment__swatch" style="--swatch:<?php echo esc_attr( $ph['hex'] ?? '#888' ); ?>" aria-pressed="<?php echo 0 === $i ? 'true' : 'false'; ?>" aria-label="<?php echo esc_attr( $ph['name'] ?? '' ); ?>" data-src="<?php echo esc_url( podval_pp_garment_img( $ph['img'] ) ); ?>" data-alt="<?php echo esc_attr( $alt( $ph ) ); ?>" data-name="<?php echo esc_attr( $ph['name'] ?? '' ); ?>"></button>
+									<?php endforeach; ?>
+									<span class="pp-small pp-muted" data-pp-garment-color><?php echo esc_html( $first['name'] ?? '' ); ?></span>
 								</div>
 							<?php endif; ?>
 							<div class="pp-card__foot">
@@ -133,15 +156,29 @@ $podval_head = function ( array $sec, string $tag = 'h2' ) {
 				<?php if ( ! empty( $sec['soon']['title'] ) ) : $soon = $sec['soon']; ?>
 					<article class="pp-soon">
 						<div class="pp-stack pp-gap-12">
-							<span class="pp-label pp-muted"><?php echo esc_html( $soon['label'] ?? '' ); ?></span>
+							<span class="pp-soon__label"><?php echo esc_html( $soon['label'] ?? '' ); ?></span>
 							<h3 class="pp-h pp-h--3"><?php echo esc_html( $soon['title'] ); ?></h3>
 							<?php if ( ! empty( $soon['text'] ) ) : ?><p class="pp-text pp-muted"><?php echo esc_html( $soon['text'] ); ?></p><?php endif; ?>
 						</div>
-						<?php echo podval_pp_svg( 'soon-outline' ); // phpcs:ignore ?>
-						<?php echo $podval_btn( array( 'label' => $soon['button'] ?? '', 'link' => $soon['link'] ?? '' ), 'pp-btn pp-btn--text' ); // phpcs:ignore ?>
+						<?php if ( ! empty( $soon['items'] ) ) : ?>
+							<ul class="pp-soon__items">
+								<?php foreach ( $soon['items'] as $si ) : $src = podval_pp_garment_img( (string) ( $si['img'] ?? '' ) ); ?>
+									<li>
+										<?php if ( $src ) : ?><img src="<?php echo esc_url( $src ); ?>" alt="<?php echo esc_attr( $si['title'] ?? '' ); ?>" width="400" height="400" loading="lazy" decoding="async"><?php endif; ?>
+										<span><?php echo esc_html( $si['title'] ?? '' ); ?></span>
+									</li>
+								<?php endforeach; ?>
+							</ul>
+						<?php endif; ?>
+						<?php echo $podval_btn( array( 'label' => $soon['button'] ?? '', 'link' => $soon['link'] ?? '' ), 'pp-btn pp-btn--secondary pp-btn--block' ); // phpcs:ignore ?>
 					</article>
 				<?php endif; ?>
 			</div>
+			<?php if ( ! empty( $sec['perks'] ) ) : ?>
+				<ul class="pp-garments__perks">
+					<?php foreach ( $sec['perks'] as $perk ) : ?><li><?php echo podval_pp_icon( 'check' ); // phpcs:ignore ?><?php echo esc_html( $perk ); ?></li><?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
 		</div>
 	</section>
 <?php endif; ?>
