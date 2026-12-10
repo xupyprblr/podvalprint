@@ -692,7 +692,7 @@
 .tplb-optrow.is-major {
 	border: 1px solid color-mix(in srgb, var(--tplb-accent) 35%, transparent);
 	border-radius: 8px;
-	background: color-mix(in srgb, var(--tplb-accent) 60%, transparent);
+	background: color-mix(in srgb, var(--tplb-accent) 6%, transparent);
 	padding: 12px 14px;
 	margin: 10px 0;
 }
@@ -772,7 +772,7 @@
 	transition: border-color .16s, background .16s;
 }
 
-.tplb-drop.is-over { border-color: var(--tplb-accent); background: color-mix(in srgb, var(--tplb-accent) 60%, transparent); }
+.tplb-drop.is-over { border-color: var(--tplb-accent); background: color-mix(in srgb, var(--tplb-accent) 6%, transparent); }
 
 .tplb-drop__btn {
 	display: inline-flex;
@@ -1644,7 +1644,7 @@
 	margin: 0 0 12px;
 	padding: 10px 12px;
 	border-radius: 8px;
-	background: color-mix(in srgb, var(--tplb-accent) 80%, transparent);
+	background: color-mix(in srgb, var(--tplb-accent) 8%, transparent);
 	border: 1px solid color-mix(in srgb, var(--tplb-accent) 25%, transparent);
 	font-size: 12px;
 	line-height: 1.45;
@@ -2066,7 +2066,7 @@
    как действие, а не как очередной пустой слот. */
 .tplb-slot.is-add {
 	border-color: color-mix(in srgb, var(--tplb-accent) 50%, transparent);
-	background: color-mix(in srgb, var(--tplb-accent) 60%, transparent);
+	background: color-mix(in srgb, var(--tplb-accent) 6%, transparent);
 	transition: border-color .16s, background .16s;
 }
 
@@ -2125,7 +2125,7 @@
 
 .tplb-slot.is-empty:hover {
 	border-color: var(--tplb-accent);
-	background: color-mix(in srgb, var(--tplb-accent) 60%, transparent);
+	background: color-mix(in srgb, var(--tplb-accent) 6%, transparent);
 }
 
 .tplb-slot__plus {
