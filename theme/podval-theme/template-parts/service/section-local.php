@@ -1,7 +1,7 @@
 <?php
 /**
  * Лендинг · 14 ЛОКАЛЬНЫЙ БЛОК — адрес, часы, карты, самовывоз.
- * Данные из Customizer (футер): podval_footer_address, podval_footer_hours, podval_footer_maps.
+ * Адрес, часы, телефон и координаты — из бренда (podval_brand), правятся в Кастомайзере «Контакты и реквизиты».
  *
  * @var array $args post_id, sl, h1, calc, from
  */
@@ -11,10 +11,11 @@ $local = $args['sl']['local'];
 if ( empty( $local['show'] ) ) {
 	return;
 }
-$address = trim( (string) get_theme_mod( 'podval_footer_address', '' ) );
-$hours   = (string) get_theme_mod( 'podval_footer_hours', "Пн–Пт: 11:00–21:00\nСб: 12:00–18:00\nВс: выходной" );
-$gmaps   = (string) get_theme_mod( 'podval_footer_maps', '' );
-$phone   = (string) get_theme_mod( 'podval_header_phone', get_theme_mod( 'podval_footer_phone', '' ) );
+$address = trim( (string) podval_brand( 'address' ) );
+$hours   = implode( "\n", array_map( function ( $l ) { return is_array( $l ) ? implode( ' ', $l ) : (string) $l; }, (array) podval_brand( 'hours', array() ) ) );
+$geo     = array( (string) podval_brand( 'geo_lat' ), (string) podval_brand( 'geo_lng' ) );
+$gmaps   = ( '' !== $geo[0] && '' !== $geo[1] ) ? 'https://www.google.com/maps?q=' . rawurlencode( $geo[0] . ',' . $geo[1] ) : '';
+$phone   = (string) podval_brand( 'phone' );
 $tg      = podval_sl_tg_url();
 $ymaps   = $address !== '' ? 'https://yandex.by/maps/?text=' . rawurlencode( 'Минск, ' . $address ) : '';
 $img     = podval_sl_img( (int) $local['image_id'], 'medium_large', array( 'class' => 'sl-local__img', 'alt' => 'Точка самовывоза ' . podval_brand( 'name' ) . ' — Минске' ) );

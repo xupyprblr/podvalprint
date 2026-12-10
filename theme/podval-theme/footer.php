@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 
 $podval_footer = (array) podval_copy( 'footer', array() );
 $podval_hours  = (array) podval_brand( 'hours', array() );
-$podval_addr   = (string) get_theme_mod( 'podval_footer_address', podval_brand( 'address' ) );
+$podval_addr   = (string) podval_brand( 'address' );
 $podval_legal  = array_filter( array(
 	(string) podval_brand( 'legal_name' ),
 	podval_brand( 'unp' ) ? sprintf( __( 'УНП %s', 'podval-print' ), podval_brand( 'unp' ) ) : '',

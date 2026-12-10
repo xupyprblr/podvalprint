@@ -529,7 +529,7 @@ function podval_sl_hub_url(): string {
 
 /** Контакт Telegram для текстов «напишите нам». */
 function podval_sl_tg_url(): string {
-	return (string) get_theme_mod( 'podval_header_tg', get_theme_mod( 'podval_footer_tg', '' ) );
+	return (string) podval_brand( 'telegram' );
 }
 
 /* ═══════════════════════════════════════════

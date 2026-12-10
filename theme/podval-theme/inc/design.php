@@ -174,7 +174,7 @@ function podval_pp_link( string $spec ): string {
 		case 'cart':
 			return function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : '';
 		case 'tel':
-			$tel = podval_brand_tel( (string) get_theme_mod( 'podval_header_phone', podval_brand( 'phone' ) ) );
+			$tel = podval_brand_tel( (string) podval_brand( 'phone' ) );
 			return '' !== $tel ? 'tel:' . $tel : '';
 		case 'telegram':
 		case 'instagram':
@@ -254,6 +254,27 @@ function podval_pp_menu_items( string $location ): ?array {
 }
 
 /**
+ * Опубликованные SEO-лендинги для меню и подвала: [ label, desc, url, current, children ].
+ * Подпись — «Короткое название» из мета-бокса лендинга, иначе H1.
+ */
+function podval_pp_landing_links(): array {
+	if ( ! function_exists( 'podval_sl_landings' ) ) {
+		return array();
+	}
+	$out = array();
+	foreach ( podval_sl_landings() as $row ) {
+		$out[] = array(
+			'label'    => '' !== $row['short_title'] ? $row['short_title'] : $row['title'],
+			'desc'     => (string) $row['excerpt'],
+			'url'      => $row['url'],
+			'current'  => is_page( $row['id'] ),
+			'children' => array(),
+		);
+	}
+	return $out;
+}
+
+/**
  * Основное меню. Пока меню «Основное» не собрано в админке, строится из того,
  * что уже есть на сайте: каталог с корневыми категориями и служебные страницы.
  */
@@ -289,6 +310,17 @@ function podval_pp_primary_nav(): array {
 		'children' => count( $children ) > 1 ? $children : array(),
 	);
 
+	$landings = podval_pp_landing_links();
+	if ( $landings ) {
+		$nav[] = array(
+			'label'    => __( 'Печать', 'podval-print' ),
+			'desc'     => '',
+			'url'      => $landings[0]['url'],
+			'current'  => (bool) array_filter( wp_list_pluck( $landings, 'current' ) ),
+			'children' => count( $landings ) > 1 ? $landings : array(),
+		);
+	}
+
 	$labels = array(
 		'delivery' => __( 'Доставка', 'podval-print' ),
 		'about'    => __( 'О нас', 'podval-print' ),
@@ -323,6 +355,9 @@ function podval_pp_footer_columns(): array {
 			}
 		}
 	}
+	foreach ( podval_pp_landing_links() as $l ) {
+		$shop[] = array( 'label' => $l['label'], 'url' => $l['url'] );
+	}
 	$cols[] = array( 'title' => __( 'Печать', 'podval-print' ), 'items' => $shop );
 
 	$info = podval_pp_menu_items( 'footer_2' );
@@ -345,7 +380,7 @@ function podval_pp_footer_columns(): array {
 	$cols[] = array( 'title' => __( 'Покупателям', 'podval-print' ), 'items' => $info );
 
 	$contact = array();
-	$phone   = (string) get_theme_mod( 'podval_header_phone', podval_brand( 'phone' ) );
+	$phone   = (string) podval_brand( 'phone' );
 	if ( '' !== $phone ) {
 		$contact[] = array( 'label' => $phone, 'url' => 'tel:' . podval_brand_tel( $phone ) );
 	}
@@ -490,3 +525,144 @@ add_action( 'customize_register', function ( WP_Customize_Manager $wp_customize 
 		'mime_type'   => 'image',
 	) ) );
 } );
+
+/* =============================================
+   КАТАЛОГ И РАЗДЕЛЫ (woocommerce/archive-product.php)
+   Тексты — inc/copy-data.php → 'catalog'.
+   ============================================= */
+
+/**
+ * Настройки текущего раздела каталога: общие подписи + раздел из 'cats'
+ * по слагу категории. На общем каталоге — только общие подписи.
+ */
+function podval_pp_catalog(): array {
+	$base = (array) podval_copy( 'catalog', array() );
+	$cats = (array) ( $base['cats'] ?? array() );
+	unset( $base['cats'] );
+	$base['shop_title'] = (string) ( $base['title'] ?? '' );
+
+	$term = function_exists( 'is_product_category' ) && is_product_category() ? get_queried_object() : null;
+	if ( ! $term instanceof WP_Term ) {
+		return $base + array( 'term' => null );
+	}
+	$own = (array) ( $cats[ $term->slug ] ?? array() );
+	if ( empty( $own['title'] ) ) {
+		$own['title'] = $term->name;
+	}
+	if ( empty( $own['lead'] ) ) {
+		$own['lead'] = wp_strip_all_tags( (string) term_description( $term ) );
+	}
+	return array_merge( $base, $own, array( 'term' => $term ) );
+}
+
+/** Раздел с theme = dark (Deadlock) открывается в тёмной теме. */
+add_filter( 'podval_pp_body_theme', function ( $theme ) {
+	if ( function_exists( 'is_product_category' ) && is_product_category() ) {
+		$cfg = podval_pp_catalog();
+		if ( 'dark' === ( $cfg['theme'] ?? '' ) ) {
+			return 'dark';
+		}
+	}
+	return $theme;
+} );
+
+/* Заголовок и описание раздела для поиска — из copy-data, бренд добавляет код. */
+add_filter( 'wpseo_title', function ( $title ) {
+	if ( function_exists( 'is_product_category' ) && is_product_category() ) {
+		$cfg = podval_pp_catalog();
+		if ( ! empty( $cfg['seo_title'] ) ) {
+			return $cfg['seo_title'] . ' | ' . podval_brand( 'name' );
+		}
+	}
+	return $title;
+}, 15 );
+add_filter( 'wpseo_metadesc', function ( $desc ) {
+	if ( function_exists( 'is_product_category' ) && is_product_category() ) {
+		$cfg = podval_pp_catalog();
+		if ( ! empty( $cfg['seo_desc'] ) ) {
+			return $cfg['seo_desc'];
+		}
+	}
+	return $desc;
+}, 15 );
+add_filter( 'wpseo_opengraph_title', function ( $title ) {
+	return ( function_exists( 'is_product_category' ) && is_product_category() && ! empty( podval_pp_catalog()['seo_title'] ) )
+		? podval_pp_catalog()['seo_title'] . ' | ' . podval_brand( 'name' ) : $title;
+}, 15 );
+add_filter( 'wpseo_opengraph_desc', function ( $desc ) {
+	return ( function_exists( 'is_product_category' ) && is_product_category() && ! empty( podval_pp_catalog()['seo_desc'] ) )
+		? podval_pp_catalog()['seo_desc'] : $desc;
+}, 15 );
+
+/**
+ * Блок «короткий ответ» (ShortAnswer): абзац + факты. Пустой — ничего.
+ *
+ * @param array $answer array( 'text' => …, 'facts' => array( array( подпись, значение ), … ) ).
+ * @param string $tag   Подпись бейджа.
+ */
+function podval_pp_answer( array $answer, string $tag ): string {
+	if ( empty( $answer['text'] ) ) {
+		return '';
+	}
+	$out = '<aside class="pp-answer" aria-label="' . esc_attr( $tag ) . '"><span class="pp-badge pp-badge--new pp-answer__tag">' . esc_html( $tag ) . '</span>';
+	$out .= '<p>' . podval_pp_text( (string) $answer['text'] ) . '</p>';
+	if ( ! empty( $answer['facts'] ) ) {
+		$out .= '<dl>';
+		foreach ( (array) $answer['facts'] as $fact ) {
+			$value = podval_pp_text( (string) ( $fact[1] ?? '' ) );
+			if ( '' === trim( wp_strip_all_tags( $value ) ) ) {
+				continue;
+			}
+			$out .= '<div><dt>' . esc_html( (string) ( $fact[0] ?? '' ) ) . '</dt><dd>' . $value . '</dd></div>';
+		}
+		$out .= '</dl>';
+	}
+	return $out . '</aside>';
+}
+
+/**
+ * SEO-текст и FAQ раздела в разметке системы (формат блока — как у podval_copy_render()).
+ *
+ * @param array $hub    Блок из copy-data: title, sections, benefits, faq.
+ * @param array $labels array( 'faq_label' => …, 'faq_title' => … ).
+ */
+function podval_pp_hub( array $hub, array $labels ): void {
+	if ( ! empty( $hub['sections'] ) || ! empty( $hub['benefits'] ) ) {
+		echo '<section class="pp-wrap pp-sec pp-split"><div class="pp-split__aside">';
+		if ( ! empty( $hub['title'] ) ) {
+			echo '<h2 class="pp-h pp-h--2">' . esc_html( $hub['title'] ) . '</h2>';
+		}
+		echo '</div><div class="pp-split__main pp-prose">';
+		foreach ( (array) ( $hub['sections'] ?? array() ) as $s ) {
+			if ( ! empty( $s['title'] ) ) {
+				echo '<h3>' . esc_html( $s['title'] ) . '</h3>';
+			}
+			if ( ! empty( $s['text'] ) ) {
+				echo '<p>' . podval_pp_text( (string) $s['text'] ) . '</p>'; // phpcs:ignore
+			}
+		}
+		if ( ! empty( $hub['benefits'] ) ) {
+			echo '<ul class="pp-checks">';
+			foreach ( (array) $hub['benefits'] as $b ) {
+				echo '<li>' . podval_pp_icon( 'check', 's' ) . esc_html( $b ) . '</li>'; // phpcs:ignore
+			}
+			echo '</ul>';
+		}
+		echo '</div></section>';
+	}
+
+	if ( ! empty( $hub['faq'] ) ) {
+		echo '<section class="pp-wrap pp-sec pp-split"><div class="pp-split__aside">';
+		if ( ! empty( $labels['faq_label'] ) ) {
+			echo '<span class="pp-label pp-muted">' . esc_html( $labels['faq_label'] ) . '</span>';
+		}
+		echo '<h2 class="pp-h pp-h--2">' . esc_html( $labels['faq_title'] ?? '' ) . '</h2></div><div class="pp-split__main pp-faq">';
+		foreach ( (array) $hub['faq'] as $n => $item ) {
+			echo '<details' . ( 0 === $n ? ' open' : '' ) . '><summary>' . esc_html( $item['q'] ) . '</summary><div class="pp-faq__a">' . podval_pp_text( (string) $item['a'] ) . '</div></details>'; // phpcs:ignore
+		}
+		echo '</div></section>';
+		if ( function_exists( 'podval_seo_faq_schema' ) ) {
+			podval_seo_faq_schema( $hub['faq'] );
+		}
+	}
+}

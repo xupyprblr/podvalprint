@@ -215,3 +215,14 @@ body.podval-pp { margin: 0; background: var(--bg); color: var(--ink); font-famil
 .pp-prose img { max-width: 100%; height: auto; }
 .pp-crumbs { margin-bottom: 24px; }
 .pp-footer .pp-footer__title { margin: 0 0 12px; font: 600 12px/1.2 var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+
+/* Каталог и разделы (woocommerce/archive-product.php) */
+.pp-catalog__head { display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: flex-start; justify-content: space-between; padding-top: 24px; padding-bottom: 32px; }
+.pp-catalog__head .pp-answer { flex: 0 1 480px; margin: 0; }
+.pp-catalog__chips { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 28px; }
+.pp-catalog__chips .pp-chip { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.pp-catalog__grid { padding-bottom: 64px; }
+.pp-catalog__grid .pp-pager { margin-top: 32px; }
+.pp-checks { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 10px; }
+.pp-checks li { display: flex; gap: 10px; align-items: flex-start; }
+.pp-checks .pp-icon { flex: none; margin-top: 4px; }

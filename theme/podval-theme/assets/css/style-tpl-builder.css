@@ -65,18 +65,20 @@
 	/* Шрифт печатного макета. Те же две строки продублированы в
 	   tpl-builder.js (TPL_FONT / TPL_FONT_OUTLINE) — растр для заказа
 	   рисуется на canvas и до CSS не достаёт. Менять вместе. */
-	--tplp-display: 'Horizon', 'Oswald', sans-serif;
-	--tplp-display-outline: 'Horizon Outlined', 'Oswald', sans-serif;
+	--tplp-display: 'Horizon', var(--font-display);
+	--tplp-display-outline: 'Horizon Outlined', var(--font-display);
 
-	--tplb-accent: #ff6a00;
-	--tplb-bg: #0d0d0d;
-	--tplb-card: #171717;
-	--tplb-line: #2a2a2a;
-	--tplb-text: #f2f2f2;
-	--tplb-dim: #8d8d8d;
-	/* Зелёный «пройдено» — тот же, что в таймлайне наборов. */
-	--tplb-ok: #6cc46c;
-	--tplb-ok-bg: rgba(46, 160, 67, .12);
+	/* Цвета — токены дизайн-системы (assets/css/pp/tokens.css). Это перекраска
+	   старой вёрстки; новая вёрстка конструктора — по design/screens/Constructor*.html.
+	   Акцент интерфейса — чернила: жёлтая заливка только у кнопки «В корзину». */
+	--tplb-accent: var(--ink);
+	--tplb-bg: var(--bg);
+	--tplb-card: var(--surface);
+	--tplb-line: var(--line);
+	--tplb-text: var(--ink);
+	--tplb-dim: var(--ink-2);
+	--tplb-ok: var(--success);
+	--tplb-ok-bg: var(--success-soft);
 	/* ⚠️ Рукописный шрифт для подписей типа «Vintage 1994».
 	   Кириллического курсива в теме нет — подставь свой web-font
 	   и обнови эту переменную. */
@@ -98,7 +100,7 @@
 .tplb-head { margin-bottom: 28px; }
 
 .tplb-title {
-	font-family: 'Oswald', sans-serif;
+	font-family: var(--font-display);
 	font-weight: 700;
 	font-size: clamp(26px, 4vw, 44px);
 	line-height: 1.05;
@@ -115,7 +117,7 @@
 }
 
 .tplb-price {
-	font-family: 'Oswald', sans-serif;
+	font-family: var(--font-display);
 	font-size: 26px;
 	font-weight: 700;
 	color: var(--tplb-accent);
@@ -183,7 +185,7 @@
 	height: 56px;
 	margin-bottom: 10px;
 	border-radius: 4px;
-	background: linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 100%);
+	background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-2) 50%, var(--surface-2) 100%);
 	background-size: 200% 100%;
 	animation: tplb-boot 1.2s ease-in-out infinite;
 }
@@ -353,7 +355,7 @@
 	border-radius: 8px;
 	background: transparent;
 	color: var(--tplb-accent);
-	font-family: 'Oswald', sans-serif;
+	font-family: var(--font-display);
 	font-weight: 700;
 	font-size: 14px;
 	text-transform: uppercase;
@@ -371,7 +373,7 @@
 	transform: rotate(-45deg);
 }
 
-.tplb-step__next:hover { background: var(--tplb-accent); color: #000; }
+.tplb-step__next:hover { background: var(--tplb-accent); color: var(--on-ink); }
 .tplb-step__next[hidden] { display: none; }
 .tplb-step__nav[hidden] { display: none; }
 
@@ -382,7 +384,7 @@
    Зелёный берём из языка таймлайна наборов (style-bundle-single.css). */
 
 .tplb-step.is-todo .tplb-step__num {
-	background: rgba(255, 255, 255, .09);
+	background: var(--surface-2);
 	color: var(--tplb-dim);
 }
 
@@ -390,7 +392,7 @@
    Специфичность (0,4,0) сознательно выше .is-todo (0,3,0). */
 .tplb-step.is-open:not(.is-done) .tplb-step__num {
 	background: var(--tplb-accent);
-	color: #000;
+	color: var(--on-ink);
 }
 
 /* Подсветка всей карточки шага. Градиент поверх --tplb-card, а не сплошной
@@ -399,7 +401,7 @@
 	background:
 		linear-gradient(var(--tplb-ok-bg), var(--tplb-ok-bg)),
 		var(--tplb-card);
-	border-color: rgba(108, 196, 108, .28);
+	border-color: color-mix(in srgb, var(--success) 28%, transparent);
 }
 
 /* Галочка вместо цифры. Трюк «два бордера + rotate(-45deg)» на 28px давал
@@ -419,8 +421,8 @@
 .tplb-step.is-done .tplb-step__counter { color: var(--tplb-ok); }
 
 .tplb-step.is-done .tplb-step__chevron {
-	border-right-color: rgba(108, 196, 108, .55);
-	border-bottom-color: rgba(108, 196, 108, .55);
+	border-right-color: color-mix(in srgb, var(--success) 55%, transparent);
+	border-bottom-color: color-mix(in srgb, var(--success) 55%, transparent);
 }
 
 .tplb-step__num {
@@ -429,8 +431,8 @@
 	height: 28px;
 	border-radius: 50%;
 	background: var(--tplb-accent);
-	color: #000;
-	font-family: 'Oswald', sans-serif;
+	color: var(--on-ink);
+	font-family: var(--font-display);
 	font-weight: 700;
 	font-size: 15px;
 	display: grid;
@@ -438,7 +440,7 @@
 }
 
 .tplb-step__title {
-	font-family: 'Oswald', sans-serif;
+	font-family: var(--font-display);
 	font-weight: 700;
 	font-size: 19px;
 	text-transform: uppercase;
@@ -466,7 +468,7 @@
 	display: flex;
 	flex-direction: column;
 	text-align: left;
-	background: #0f0f0f;
+	background: var(--bg);
 	border: 2px solid var(--tplb-line);
 	border-radius: 10px;
 	padding: 0;
@@ -477,13 +479,13 @@
 	font: inherit;
 }
 
-.tplb-base:hover { border-color: #555; }
+.tplb-base:hover { border-color: var(--line-strong); }
 .tplb-base.is-active { border-color: var(--tplb-accent); }
 
 .tplb-base__img {
 	display: block;
 	aspect-ratio: 3 / 4;
-	background: #1c1c1c;
+	background: var(--surface-2);
 	overflow: hidden;
 }
 
@@ -494,10 +496,10 @@
 	height: 100%;
 	display: grid;
 	place-items: center;
-	font-family: 'Oswald', sans-serif;
+	font-family: var(--font-display);
 	font-size: 56px;
 	font-weight: 700;
-	color: #333;
+	color: var(--line);
 }
 
 .tplb-base__body { padding: 10px 12px 12px; display: block; }
@@ -534,7 +536,7 @@
    Плитка раскладки называется .tplb-laytile — при совпадении имён она
    наследовала grid-template-columns:…400px и вылезала за контейнер. */
 .tplb-laytile {
-	background: #0f0f0f;
+	background: var(--bg);
 	border: 2px solid var(--tplb-line);
 	border-radius: 8px;
 	padding: 7px;
@@ -546,7 +548,7 @@
 	transition: border-color .16s;
 }
 
-.tplb-laytile:hover { border-color: #555; }
+.tplb-laytile:hover { border-color: var(--line-strong); }
 .tplb-laytile.is-active { border-color: var(--tplb-accent); }
 
 .tplb-laytile__mini {
@@ -554,12 +556,12 @@
 	position: relative;
 	width: 100%;
 	aspect-ratio: 1 / 1.05;
-	background: #1c1c1c;
+	background: var(--surface-2);
 	border-radius: 3px;
 	margin-bottom: 5px;
 }
 
-.tplb-laytile__mini i { position: absolute; background: #4a4a4a; border-radius: 1px; }
+.tplb-laytile__mini i { position: absolute; background: var(--line-strong); border-radius: 1px; }
 .tplb-laytile.is-active .tplb-laytile__mini i { background: var(--tplb-accent); }
 .tplb-laytile__label { display: block; font-size: 11px; text-align: center; color: var(--tplb-dim); }
 .tplb-laytile.is-active .tplb-laytile__label { color: var(--tplb-text); }
@@ -568,7 +570,7 @@
    иначе плитка читается как ещё одна фиксированная раскладка. */
 .tplb-laytile.is-free .tplb-laytile__mini i {
 	background: transparent;
-	border: 1px dashed rgba(255, 255, 255, .38);
+	border: 1px dashed var(--line-strong);
 }
 
 .tplb-laytile.is-free.is-active .tplb-laytile__mini i {
@@ -607,7 +609,7 @@
 .tplb-field input,
 .tplb-comment textarea {
 	width: 100%;
-	background: #0d0d0d;
+	background: var(--bg);
 	border: 1px solid var(--tplb-line);
 	border-radius: 8px;
 	padding: 11px 13px;
@@ -639,7 +641,7 @@
 .tplb-field.is-locked .tplb-presets { margin-top: 6px; gap: 8px; }
 
 .tplb-field.is-locked .tplb-preset {
-	font-family: 'Oswald', sans-serif;
+	font-family: var(--font-display);
 	font-weight: 700;
 	font-size: 14px;
 	text-transform: uppercase;
@@ -651,12 +653,12 @@
 
 .tplb-field.is-locked .tplb-preset.is-active {
 	border-color: var(--tplb-accent);
-	background: rgba(255, 106, 0, .14);
+	background: color-mix(in srgb, var(--tplb-accent) 14%, transparent);
 	color: var(--tplb-accent);
 }
 
 .tplb-preset {
-	background: #0d0d0d;
+	background: var(--bg);
 	border: 1px solid var(--tplb-line);
 	border-radius: 20px;
 	padding: 4px 11px;
@@ -688,9 +690,9 @@
    однотипных строк опций такой выбор читался как мелкая настройка вроде
    «2 или 3 строки», хотя перестраивает низ макета и половину полей. */
 .tplb-optrow.is-major {
-	border: 1px solid rgba(255, 106, 0, .35);
+	border: 1px solid color-mix(in srgb, var(--tplb-accent) 35%, transparent);
 	border-radius: 8px;
-	background: rgba(255, 106, 0, .06);
+	background: color-mix(in srgb, var(--tplb-accent) 60%, transparent);
 	padding: 12px 14px;
 	margin: 10px 0;
 }
@@ -711,7 +713,7 @@
 }
 
 .tplb-chip {
-	background: #0d0d0d;
+	background: var(--bg);
 	border: 1px solid var(--tplb-line);
 	border-radius: 6px;
 	padding: 7px 13px;
@@ -722,14 +724,14 @@
 	transition: border-color .16s, background .16s;
 }
 
-.tplb-chip:hover { border-color: #555; }
-.tplb-chip.is-active { border-color: var(--tplb-accent); background: rgba(255, 106, 0, .12); }
+.tplb-chip:hover { border-color: var(--line-strong); }
+.tplb-chip.is-active { border-color: var(--tplb-accent); background: color-mix(in srgb, var(--tplb-accent) 12%, transparent); }
 
 .tplb-swatch {
 	display: inline-flex;
 	align-items: center;
 	gap: 7px;
-	background: #0d0d0d;
+	background: var(--bg);
 	border: 1px solid var(--tplb-line);
 	border-radius: 6px;
 	padding: 6px 12px 6px 7px;
@@ -744,7 +746,7 @@
 	width: 18px;
 	height: 18px;
 	border-radius: 50%;
-	border: 1px solid #444;
+	border: 1px solid var(--line);
 	display: block;
 }
 
@@ -770,7 +772,7 @@
 	transition: border-color .16s, background .16s;
 }
 
-.tplb-drop.is-over { border-color: var(--tplb-accent); background: rgba(255, 106, 0, .06); }
+.tplb-drop.is-over { border-color: var(--tplb-accent); background: color-mix(in srgb, var(--tplb-accent) 60%, transparent); }
 
 .tplb-drop__btn {
 	display: inline-flex;
@@ -778,11 +780,11 @@
 	gap: 7px;
 	flex: 0 0 auto;
 	background: var(--tplb-accent);
-	color: #000;
+	color: var(--on-ink);
 	border: none;
 	border-radius: 8px;
 	padding: 9px 15px;
-	font-family: 'Oswald', sans-serif;
+	font-family: var(--font-display);
 	font-weight: 700;
 	font-size: 13px;
 	text-transform: uppercase;
@@ -850,7 +852,7 @@
 	aspect-ratio: 1;
 	border-radius: 8px;
 	overflow: hidden;
-	background: #0d0d0d;
+	background: var(--bg);
 	border: 2px dashed var(--tplb-line);
 	cursor: pointer;
 	padding: 0;
@@ -858,7 +860,7 @@
 	font: inherit;
 }
 
-.tplb-slot.is-filled { border-style: solid; border-color: #3a3a3a; }
+.tplb-slot.is-filled { border-style: solid; border-color: var(--line); }
 .tplb-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 /* Слот — единственный список фото, поэтому в нём же живут удаление,
@@ -867,7 +869,7 @@
 	display: grid;
 	place-items: center;
 	border-style: solid;
-	border-color: #3a3a3a;
+	border-color: var(--line);
 	cursor: default;
 }
 
@@ -906,7 +908,7 @@
 	height: 18px;
 	border-radius: 50%;
 	background: var(--tplb-accent);
-	color: #000;
+	color: var(--on-ink);
 	font-size: 12px;
 	font-weight: 700;
 	display: grid;
@@ -917,7 +919,7 @@
 .tplb-slot.is-picked {
 	border-color: var(--tplb-accent);
 	border-style: solid;
-	box-shadow: 0 0 0 2px rgba(255, 106, 0, .28);
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--tplb-accent) 28%, transparent);
 }
 
 .tplb-slot.is-dragging { opacity: .45; cursor: grabbing; }
@@ -925,7 +927,7 @@
 .tplb-slot.is-drop {
 	border-color: var(--tplb-accent);
 	border-style: dashed;
-	background: rgba(255, 106, 0, .12);
+	background: color-mix(in srgb, var(--tplb-accent) 12%, transparent);
 }
 
 /* Пока тащим — картинки не должны перехватывать elementFromPoint. */
@@ -949,7 +951,7 @@
 	display: grid;
 	place-items: center;
 	color: var(--tplb-dim);
-	font-family: 'Oswald', sans-serif;
+	font-family: var(--font-display);
 	font-size: 15px;
 }
 
@@ -1642,8 +1644,8 @@
 	margin: 0 0 12px;
 	padding: 10px 12px;
 	border-radius: 8px;
-	background: rgba(255, 106, 0, .08);
-	border: 1px solid rgba(255, 106, 0, .25);
+	background: color-mix(in srgb, var(--tplb-accent) 80%, transparent);
+	border: 1px solid color-mix(in srgb, var(--tplb-accent) 25%, transparent);
 	font-size: 12px;
 	line-height: 1.45;
 	color: var(--tplb-text);
@@ -1688,7 +1690,7 @@
 }
 
 .tplb-total__row strong {
-	font-family: 'Oswald', sans-serif;
+	font-family: var(--font-display);
 	font-size: 24px;
 	color: var(--tplb-accent);
 }
@@ -1696,12 +1698,12 @@
 .tplb-submit,
 .tplb-sticky__btn {
 	width: 100%;
-	background: var(--tplb-accent);
-	color: #000;
+	background: var(--accent);
+	color: var(--on-accent);
 	border: none;
 	border-radius: 8px;
 	padding: 14px;
-	font-family: 'Oswald', sans-serif;
+	font-family: var(--font-display);
 	font-weight: 700;
 	font-size: 16px;
 	text-transform: uppercase;
@@ -1716,11 +1718,11 @@
 .tplb-error {
 	margin-top: 10px;
 	padding: 9px 11px;
-	background: rgba(200, 40, 40, .12);
-	border: 1px solid rgba(200, 40, 40, .4);
+	background: var(--danger-soft);
+	border: 1px solid var(--danger);
 	border-radius: 6px;
 	font-size: 13px;
-	color: #ff9a9a;
+	color: var(--danger);
 }
 
 /* ── SEO-блок ──────────────────────────── */
@@ -1728,14 +1730,14 @@
 .tplb-seo { margin-top: 48px; max-width: 800px; }
 
 .tplb-seo__title {
-	font-family: 'Oswald', sans-serif;
+	font-family: var(--font-display);
 	font-weight: 700;
 	font-size: 22px;
 	text-transform: uppercase;
 	margin: 0 0 12px;
 }
 
-.tplb-seo__body { color: #c4c4c4; line-height: 1.65; font-size: 15px; }
+.tplb-seo__body { color: var(--ink-2); line-height: 1.65; font-size: 15px; }
 
 /* ── Sticky (мобилка) ──────────────────── */
 
@@ -1766,7 +1768,7 @@
 		z-index: 5;
 		background: var(--tplb-bg);
 		padding: 0 0 8px;
-		box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .9);
+		box-shadow: 0 6px 14px -6px rgba(18, 18, 18, .12);
 		border-bottom: 1px solid var(--tplb-line);
 	}
 
@@ -1925,14 +1927,14 @@
 		right: 0;
 		bottom: 0;
 		z-index: 40;
-		background: rgba(13, 13, 13, .97);
+		background: color-mix(in srgb, var(--bg) 97%, transparent);
 		border-top: 1px solid var(--tplb-line);
 		padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
 	}
 
 	.tplb-sticky__price { display: flex; flex-direction: column; line-height: 1.2; }
 	.tplb-sticky__price span { font-size: 11px; color: var(--tplb-dim); }
-	.tplb-sticky__price strong { font-family: 'Oswald', sans-serif; font-size: 19px; color: var(--tplb-accent); }
+	.tplb-sticky__price strong { font-family: var(--font-display); font-size: 19px; color: var(--tplb-accent); }
 	.tplb-sticky__btn { width: auto; flex: 1 1 auto; padding: 12px 18px; font-size: 14px; }
 
 	.tplb-page { padding-bottom: 90px; }
@@ -1967,7 +1969,7 @@
 	border-radius: 4px;
 	background-size: cover;
 	background-position: center;
-	background-color: #0d0d0d;
+	background-color: var(--bg);
 }
 
 .tplb-step__thumbs i.is-empty {
@@ -2063,14 +2065,14 @@
    это единственный явный способ добрать кадры, и он должен читаться
    как действие, а не как очередной пустой слот. */
 .tplb-slot.is-add {
-	border-color: rgba(255, 106, 0, .5);
-	background: rgba(255, 106, 0, .06);
+	border-color: color-mix(in srgb, var(--tplb-accent) 50%, transparent);
+	background: color-mix(in srgb, var(--tplb-accent) 60%, transparent);
 	transition: border-color .16s, background .16s;
 }
 
 .tplb-slot.is-add:hover {
 	border-color: var(--tplb-accent);
-	background: rgba(255, 106, 0, .14);
+	background: color-mix(in srgb, var(--tplb-accent) 14%, transparent);
 }
 
 .tplb-slot.is-add .tplb-slot__plus {
@@ -2114,7 +2116,7 @@
 	margin-top: 1px;
 	border-radius: 50%;
 	background: var(--tplb-accent);
-	color: #000;
+	color: var(--on-ink);
 	font-size: 12px;
 	font-weight: 700;
 	line-height: 18px;
@@ -2123,7 +2125,7 @@
 
 .tplb-slot.is-empty:hover {
 	border-color: var(--tplb-accent);
-	background: rgba(255, 106, 0, .06);
+	background: color-mix(in srgb, var(--tplb-accent) 60%, transparent);
 }
 
 .tplb-slot__plus {
@@ -2174,7 +2176,7 @@
 .tplb-field.is-word .tplb-presets { margin-top: 6px; gap: 8px; }
 
 .tplb-field.is-word .tplb-preset {
-	font-family: 'Oswald', sans-serif;
+	font-family: var(--font-display);
 	font-weight: 700;
 	font-size: 14px;
 	text-transform: uppercase;
@@ -2186,7 +2188,7 @@
 
 .tplb-field.is-word .tplb-preset.is-active {
 	border-color: var(--tplb-accent);
-	background: rgba(255, 106, 0, .14);
+	background: color-mix(in srgb, var(--tplb-accent) 14%, transparent);
 	color: var(--tplb-accent);
 }
 
@@ -2209,7 +2211,7 @@
 	width: auto;
 	min-width: 0;
 	max-width: 220px;
-	font-family: 'Oswald', sans-serif;
+	font-family: var(--font-display);
 	font-weight: 700;
 	font-size: 16px;
 	letter-spacing: .08em;
@@ -2334,8 +2336,8 @@
 		padding: 7px 16px;
 		font-size: 12px;
 		line-height: 1.35;
-		color: var(--tplb-text, #eee);
-		background: rgba(13, 13, 13, .97);
+		color: var(--tplb-text);
+		background: color-mix(in srgb, var(--bg) 97%, transparent);
 		border-top: 1px solid var(--tplb-line);
 		text-align: center;
 	}
@@ -2379,7 +2381,7 @@
 	padding: 9px 12px;
 	font-size: 13px;
 	line-height: 1.4;
-	color: var(--tplb-text, #eee);
+	color: var(--tplb-text);
 	text-align: center;
 	background: color-mix(in srgb, var(--tplb-accent) 12%, transparent);
 	border: 1px solid color-mix(in srgb, var(--tplb-accent) 55%, transparent);
@@ -2404,9 +2406,9 @@
 
 @media (max-width: 1024px) {
 	.tplb-sticky__why {
-		background: #1c1a12;
+		background: var(--surface);
 		border-top: 1px solid var(--tplb-accent);
-		color: var(--tplb-text, #eee);
+		color: var(--tplb-text);
 	}
 }
 
@@ -2443,8 +2445,8 @@
 	width: 16px;
 	height: 16px;
 	flex: 0 0 auto;
-	border: 2.5px solid rgba(0, 0, 0, .25);
-	border-top-color: #000;
+	border: 2.5px solid color-mix(in srgb, var(--on-accent) 25%, transparent);
+	border-top-color: var(--on-accent);
 	border-radius: 50%;
 	animation: tplb-spin .7s linear infinite;
 	will-change: transform;
@@ -2554,14 +2556,14 @@
 	.tplp-crop__badge { padding: 0 8px 0 6px; }
 	.tplp-crop__badge b { display: inline; }
 }
-.tplp-crop:hover .tplp-crop__badge { background: var(--tplb-accent, #ff6a00); color: #000; }
+.tplp-crop:hover .tplp-crop__badge { background: var(--tplb-accent); color: var(--on-ink); }
 .tplp-crop:hover .tplp-crop__badge i { filter: invert(1); }
 
 /* Пока редактор ни разу не открывали — значки мягко пульсируют. */
 .tplc-new .tplp-crop__badge { animation: tplc-pulse 1.6s ease-in-out infinite; }
 @keyframes tplc-pulse {
-	0%, 100% { box-shadow: 0 0 0 0 rgba(255, 106, 0, .0); }
-	50% { box-shadow: 0 0 0 4px rgba(255, 106, 0, .55); }
+	0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tplb-accent) 1%, transparent); }
+	50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tplb-accent) 55%, transparent); }
 }
 
 /* Уменьшили до «вписать»: поля ячейки — цвет футболки, как на печати,
@@ -2582,7 +2584,7 @@
 	border: 1px dashed color-mix(in srgb, var(--tplb-accent, #ff6a00) 60%, transparent);
 	border-radius: 10px;
 	background: color-mix(in srgb, var(--tplb-accent, #ff6a00) 10%, transparent);
-	color: var(--tplb-text, #f2f2f2);
+	color: var(--tplb-text);
 	font: inherit;
 	font-size: 12.5px;
 	line-height: 1.35;
@@ -2595,7 +2597,7 @@
 	width: 18px;
 	height: 18px;
 	flex: 0 0 auto;
-	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14' fill='none' stroke='%23ff6a00' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14' fill='none' stroke='%23121212' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 /* Кнопка на слоте в списке — слева от крестика. */
@@ -2629,6 +2631,7 @@ html.tplc-lock,
 html.tplc-lock body { overflow: hidden; overscroll-behavior: none; }
 
 .tplc {
+	--tplb-accent: var(--accent);
 	position: fixed;
 	top: 0; right: 0; bottom: 0; left: 0;
 	z-index: 100000;

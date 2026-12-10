@@ -11,8 +11,8 @@ $legal_name = podval_brand( 'legal_name' );
 if ( ! $legal_name ) {
 	return;
 }
-$phone = get_theme_mod( 'podval_header_phone', podval_brand( 'phone' ) );
-$email = get_theme_mod( 'podval_footer_email', podval_brand( 'email' ) );
+$phone = podval_brand( 'phone' );
+$email = podval_brand( 'email' );
 $rows  = array(
 	'УНП'               => podval_brand( 'unp' ),
 	'Юридический адрес' => podval_brand( 'legal_address' ),

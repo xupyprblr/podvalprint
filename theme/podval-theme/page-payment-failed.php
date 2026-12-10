@@ -25,7 +25,7 @@ get_header();
   </div>
 
   <div class="podval-pay-result__contact">
-    <?php $phone = get_theme_mod( 'podval_header_phone', podval_brand( 'phone' ) ); ?>
+    <?php $phone = podval_brand( 'phone' ); ?>
     <p>Нужна помощь? Напишите нам:</p>
     <?php if ( $phone ) : ?>
     <a href="tel:<?php echo esc_attr( preg_replace('/[^\d+]/', '', $phone) ); ?>"><?php echo esc_html( $phone ); ?></a>

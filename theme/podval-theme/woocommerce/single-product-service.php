@@ -14,7 +14,7 @@ $images      = $product->get_gallery_image_ids();
 $main_img    = $product->get_image_id();
 
 // Telegram link
-$tg = get_theme_mod( 'podval_footer_tg', '' );
+$tg = podval_brand( 'telegram' );
 
 // Breadcrumbs
 $cats = wc_get_product_cat_ids( $product_id );

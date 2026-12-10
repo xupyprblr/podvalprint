@@ -39,7 +39,7 @@ get_header();
 /* ------------------------------------------------------------------
  * Контактные данные / хелперы
  * ------------------------------------------------------------------ */
-$tg_url      = get_theme_mod( 'podval_header_tg', get_theme_mod( 'podval_footer_tg', podval_brand( 'telegram' ) ) );
+$tg_url      = podval_brand( 'telegram' );
 $bundles_url = podval_url( 'bundles' );
 
 /* ------------------------------------------------------------------
