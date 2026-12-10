@@ -323,7 +323,7 @@ return array(
 					array( 'title' => 'Кепки', 'img' => 'soon-kepka' ),
 				),
 				'button' => 'Узнать о запуске',
-				'link'   => 'telegram',
+				'link'   => 'telegram|route:contacts',
 			),
 		),
 		'steps'     => array(
