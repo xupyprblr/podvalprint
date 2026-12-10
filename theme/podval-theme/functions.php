@@ -567,20 +567,6 @@ add_filter( 'style_loader_tag', function( $tag, $handle, $href, $media ) {
     return $new_tag;
 }, 10, 4 );
 
-/* =============================================
-   WIDGET AREAS
-   ============================================= */
-function podval_widgets_init() {
-    register_sidebar( [
-        'name'          => __( 'Sidebar каталога', 'podval-print' ),
-        'id'            => 'catalog-sidebar',
-        'before_widget' => '<div class="widget %2$s">',
-        'after_widget'  => '</div>',
-        'before_title'  => '<h3 class="widget-title">',
-        'after_title'   => '</h3>',
-    ] );
-}
-add_action( 'widgets_init', 'podval_widgets_init' );
 
 /* =============================================
    КАСТОМНЫЕ МЕТАПОЛЯ В РЕДАКТОРЕ ТОВАРА

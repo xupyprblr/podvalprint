@@ -42,8 +42,9 @@ function podval_analytics_customizer( $wp_customize ) {
 
     /* ---------- Секция ---------- */
     $wp_customize->add_section( 'podval_analytics', [
-        'title'    => '📊 Аналитика и трекинг',
-        'priority' => 25,
+        'title'    => 'Аналитика и трекинг',
+        'panel'    => 'podval_panel',
+        'priority' => 90,
     ] );
 
     /* --- Google Ads ID (AW-XXXXXXXXX) --- */

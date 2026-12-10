@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
 add_action( 'customize_register', function( WP_Customize_Manager $wp_customize ) {
 
     $wp_customize->add_section( 'podval_currency', [
-        'title'       => '💱 Валюта (RUB)',
+        'title'       => 'Валюта: курс RUB',
         'panel'       => 'podval_panel',
         'description' => 'Переключатель BYN / RUB для российских покупателей. Оплата всегда в BYN.',
         'priority'    => 26,
