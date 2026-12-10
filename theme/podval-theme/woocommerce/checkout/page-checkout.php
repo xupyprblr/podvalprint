@@ -121,51 +121,32 @@ $checkout   = WC()->checkout();
         <section class="podval-co__section podval-co__section--shipping">
           <button type="button" class="podval-co__section-title podval-co__section-toggle" id="podval-shipping-toggle">
             <span>Способ доставки</span>
-            <span class="podval-co__section-preview" id="podval-shipping-preview">Самовывоз</span>
+            <?php
+            $podval_ship_opts    = podval_delivery_options();
+            $podval_ship_default = podval_delivery_default();
+            ?>
+            <span class="podval-co__section-preview" id="podval-shipping-preview"><?php echo esc_html( $podval_ship_opts[ $podval_ship_default ]['title'] ?? '' ); ?></span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" class="podval-co__section-chevron"><path d="M6 9l6 6 6-6"/></svg>
           </button>
           <div class="podval-co__section-body" id="podval-shipping-body">
 
           <div class="podval-co__select-group" id="podval-shipping-methods">
-            <label class="podval-co__select-card is-selected" data-value="pickup">
-              <input type="radio" name="podval_shipping" value="pickup" checked>
+            <?php
+            // Способы и тексты — inc/delivery.php и copy-data 'delivery'. «Скоро» — затемнён, выбрать нельзя.
+            foreach ( $podval_ship_opts as $ship_key => $ship ) :
+              $ship_soon = ! empty( $ship['soon'] );
+              $ship_on   = ( $ship_key === $podval_ship_default );
+              ?>
+            <label class="podval-co__select-card<?php echo $ship_on ? ' is-selected' : ' is-collapsed'; ?><?php echo $ship_soon ? ' is-disabled is-soon' : ''; ?>" data-value="<?php echo esc_attr( $ship_key ); ?>"<?php echo ! empty( $ship['fee'] ) ? ' data-fee="' . esc_attr( (string) $ship['fee'] ) . '"' : ''; ?>>
+              <input type="radio" name="podval_shipping" value="<?php echo esc_attr( $ship_key ); ?>"<?php checked( $ship_on ); ?><?php disabled( $ship_soon ); ?>>
               <div class="podval-co__select-content">
                 <div class="podval-co__select-info">
-                  <div class="podval-co__select-title">Самовывоз</div>
-                  <div class="podval-co__select-desc">Бесплатно</div>
+                  <div class="podval-co__select-title"><?php echo esc_html( $ship['title'] ); ?><?php if ( '' !== $ship['badge'] ) : ?> <span class="podval-co__select-badge"><?php echo esc_html( $ship['badge'] ); ?></span><?php endif; ?></div>
+                  <div class="podval-co__select-desc"><?php echo esc_html( trim( $ship['desc'] . ( '' !== $ship['side'] ? ' · ' . $ship['side'] : '' ) ) ); ?></div>
                 </div>
               </div>
             </label>
-
-            <label class="podval-co__select-card is-collapsed" data-value="yandex">
-              <input type="radio" name="podval_shipping" value="yandex">
-              <div class="podval-co__select-content">
-                <div class="podval-co__select-info">
-                  <div class="podval-co__select-title">Яндекс доставка</div>
-                  <div class="podval-co__select-desc">Оплата клиентом</div>
-                </div>
-              </div>
-            </label>
-
-            <label class="podval-co__select-card is-collapsed" data-value="europost">
-              <input type="radio" name="podval_shipping" value="europost">
-              <div class="podval-co__select-content">
-                <div class="podval-co__select-info">
-                  <div class="podval-co__select-title">Евро-Почта до отделения</div>
-                  <div class="podval-co__select-desc">Оплата посылки — 5 Br</div>
-                </div>
-              </div>
-            </label>
-
-            <label class="podval-co__select-card is-collapsed" data-value="cdek">
-              <input type="radio" name="podval_shipping" value="cdek">
-              <div class="podval-co__select-content">
-                <div class="podval-co__select-info">
-                  <div class="podval-co__select-title">СДЭК до ПВЗ</div>
-                  <div class="podval-co__select-desc">Стоимость по тарифам перевозчика</div>
-                </div>
-              </div>
-            </label>
+            <?php endforeach; ?>
           </div>
 
           </div><!-- /.podval-co__section-body (shipping) -->
@@ -186,7 +167,7 @@ $checkout   = WC()->checkout();
               <div class="podval-co__select-content">
                 <div class="podval-co__select-info">
                   <div class="podval-co__select-title">Оплата наличными</div>
-                  <div class="podval-co__select-desc">При самовывозе</div>
+                  <div class="podval-co__select-desc">При получении</div>
                 </div>
               </div>
             </label>
@@ -195,8 +176,8 @@ $checkout   = WC()->checkout();
               <input type="radio" name="payment_method" value="terminal">
               <div class="podval-co__select-content">
                 <div class="podval-co__select-info">
-                  <div class="podval-co__select-title">Оплата картой через терминал</div>
-                  <div class="podval-co__select-desc">При самовывозе</div>
+                  <div class="podval-co__select-title">Оплата картой</div>
+                  <div class="podval-co__select-desc">При получении</div>
                 </div>
               </div>
             </label>
@@ -226,15 +207,15 @@ $checkout   = WC()->checkout();
 
         </div><!-- /.podval-co__shipping-payment-row -->
 
-        <!-- Адрес доставки — панель появляется при выборе Яндекс/Евро-Почты -->
+        <!-- Адрес доставки — панель появляется при выборе Европочты или подвальной доставки -->
         <!-- Структура полей переключается JS в зависимости от выбранной доставки -->
         <div class="podval-co__address-panel" id="podval-address-panel" style="display:none;" aria-hidden="true">
           <div class="podval-co__address-panel-title" id="podval-address-panel-title">Адрес доставки</div>
 
-          <!-- Yandex: одна строка адреса -->
-          <div class="podval-co__field podval-co__address-yandex" id="podval-address-yandex" style="display:none;">
-            <label for="podval_address_yandex_full" class="podval-co__label">Адрес <abbr class="required">*</abbr></label>
-            <input type="text" id="podval_address_yandex_full" class="podval-co__input"
+          <!-- Подвальная доставка по Минску: одна строка адреса -->
+          <div class="podval-co__field podval-co__address-line" id="podval-address-line" style="display:none;">
+            <label for="podval_address_line_full" class="podval-co__label">Адрес в Минске <abbr class="required">*</abbr></label>
+            <input type="text" id="podval_address_line_full" class="podval-co__input"
                    placeholder="Улица, дом, квартира" autocomplete="street-address">
           </div>
 
@@ -265,7 +246,7 @@ $checkout   = WC()->checkout();
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16" aria-hidden="true">
                 <circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>
               </svg>
-              <span>Подберём ближайший пункт выдачи Евро-Почты по указанному адресу</span>
+              <span>Подберём ближайшее отделение Европочты по указанному адресу</span>
             </div>
           </div>
 

@@ -6,11 +6,13 @@
   var radios = document.querySelectorAll('input[name="svc_delivery"]');
   var addrDiv = document.getElementById('svc-delivery-addr');
   if (radios.length && addrDiv) {
-    radios.forEach(function(r) {
-      r.addEventListener('change', function() {
-        addrDiv.style.display = this.value === 'delivery' ? 'block' : 'none';
-      });
-    });
+    // Поле адреса — только у способов с data-address="1" (inc/delivery.php).
+    var syncAddr = function() {
+      var on = document.querySelector('input[name="svc_delivery"]:checked');
+      addrDiv.hidden = !(on && on.getAttribute('data-address') === '1');
+    };
+    radios.forEach(function(r) { r.addEventListener('change', syncAddr); });
+    syncAddr();
   }
 
   // Service upload zone (reuse checkout upload logic)

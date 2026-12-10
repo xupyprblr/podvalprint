@@ -448,12 +448,12 @@ get_header();
         <span class="cd-step__num">4</span>
         <div class="cd-step__arrow"><svg viewBox="0 0 40 12" fill="none"><path d="M0 6h36M32 1l5 5-5 5" stroke="currentColor" stroke-width="1.2"/></svg></div>
         <h3 class="cd-step__title">Оплатите</h3>
-        <p class="cd-step__text">Онлайн картой, наличными или через терминал при самовывозе</p>
+        <p class="cd-step__text">Наличными или картой при получении</p>
       </div>
       <div class="cd-step">
         <span class="cd-step__num">5</span>
         <h3 class="cd-step__title">Получите</h3>
-        <p class="cd-step__text">Самовывоз в Минске, доставка Евро-Почтой, СДЭК или Яндекс Доставкой по всей Беларуси</p>
+        <p class="cd-step__text"><?php echo esc_html( podval_copy( 'delivery' )['short'] ?? '' ); ?></p>
       </div>
     </div>
   </div>

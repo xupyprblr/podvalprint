@@ -104,7 +104,7 @@ function podval_sl_schema(): array {
 			array( 'key' => 'garments', 'type' => 'keys', 'label' => 'Изделия «Наша вещь»', 'options' => $garment_opts ),
 			array( 'key' => 'placements', 'type' => 'keys', 'label' => 'Доплаты', 'options' => $placement_opts ),
 			array( 'key' => 'own', 'type' => 'bool', 'label' => 'Режим «Своя вещь»', 'default' => true ),
-			array( 'key' => 'roll', 'type' => 'bool', 'label' => 'Режим «Трансферы на плёнке» (метраж DTF)', 'default' => false, 'help' => 'Метраж считается по числу принтов A6–A3 и ширине плёнки из реестра; цена за метр — «Подвальный Принт → Цены», таблица «DTF: печать в рулон».' ),
+			array( 'key' => 'roll', 'type' => 'bool', 'label' => 'Режим «Трансферы на плёнке» (метраж DTF)', 'default' => false, 'help' => 'Сейчас выключено для всего сайта (podval_roll_on_site). Метраж считается по числу принтов A6–A3 и ширине плёнки из реестра; цена за метр — «Подвальный Принт → Цены», таблица «DTF: печать в рулон».' ),
 			array( 'key' => 'note', 'type' => 'textarea', 'label' => 'Примечание' ),
 		) ),
 		array( 'key' => 'prices_note', 'type' => 'html', 'label' => '03 · Текст под таблицами цен' ),
@@ -420,8 +420,18 @@ function podval_sl_get( $post_id ): array {
 	static $cache = array();
 	$post_id = (int) $post_id;
 	if ( ! isset( $cache[ $post_id ] ) ) {
-		$raw               = get_post_meta( $post_id, '_podval_sl', true );
-		$cache[ $post_id ] = podval_sl_sanitize( is_array( $raw ) ? $raw : array() );
+		$raw = get_post_meta( $post_id, '_podval_sl', true );
+		$sl  = podval_sl_sanitize( is_array( $raw ) ? $raw : array() );
+		// Печать в рулон на сайте не продаём: цены живут в центре цен, но калькулятор
+		// и таблица метража выключены у всех лендингов, что бы ни стояло в их настройках.
+		if ( ! podval_roll_on_site() ) {
+			$sl['calc']['roll'] = false;
+			$sl['prices_roll']  = false;
+			if ( 'roll' === ( $sl['calc']['mode_default'] ?? '' ) ) {
+				$sl['calc']['mode_default'] = 'ours';
+			}
+		}
+		$cache[ $post_id ] = $sl;
 	}
 	return $cache[ $post_id ];
 }

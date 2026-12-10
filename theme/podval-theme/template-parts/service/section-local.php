@@ -28,7 +28,7 @@ if ( $address === '' && trim( $hours ) === '' ) {
 	<div class="sl-wrap">
 		<div class="sl-local<?php echo $img ? ' sl-local--img' : ''; ?>">
 			<div class="sl-local__info">
-				<h2 class="sl-h2">Самовывоз в Минске</h2>
+				<h2 class="sl-h2"><?php echo esc_html( podval_copy( 'delivery' )['local']['title'] ?? '' ); ?></h2>
 				<?php if ( $address !== '' ) : ?>
 				<p class="sl-local__addr"><?php echo esc_html( $address ); ?></p>
 				<?php endif; ?>
@@ -39,7 +39,7 @@ if ( $address === '' && trim( $hours ) === '' ) {
 					<?php endforeach; ?>
 				</ul>
 				<?php endif; ?>
-				<p class="sl-local__text">Забрать заказ можно бесплатно в рабочее время. По Беларуси отправляем Яндекс Доставкой, Евро-Почтой и СДЭК.</p>
+				<p class="sl-local__text"><?php echo esc_html( podval_copy( 'delivery' )['local']['text'] ?? '' ); ?></p>
 				<div class="sl-local__links">
 					<?php if ( $gmaps ) : ?><a class="sl-btn sl-btn--ghost" href="<?php echo esc_url( $gmaps ); ?>" target="_blank" rel="noopener">Google Карты</a><?php endif; ?>
 					<?php if ( $ymaps ) : ?><a class="sl-btn sl-btn--ghost" href="<?php echo esc_url( $ymaps ); ?>" target="_blank" rel="noopener">Яндекс Карты</a><?php endif; ?>

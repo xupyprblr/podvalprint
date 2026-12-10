@@ -161,12 +161,14 @@
   // чтобы не сворачиваться вместе с ней на мобиле — баг прежней версии)
   var addressPanel    = document.getElementById('podval-address-panel');
   var addressTitle    = document.getElementById('podval-address-panel-title');
-  var addressYandex   = document.getElementById('podval-address-yandex');
+  var addressLine     = document.getElementById('podval-address-line');
   var addressEuropost = document.getElementById('podval-address-europost');
   var addressHidden   = document.getElementById('shipping_address');
   if (!shippingGroup || !paymentGroup) return;
 
-  var pickupOnlyMethods = ['podval_cash', 'terminal'];
+  // Наличные и карта — при получении любым способом, поэтому ограничений по доставке нет.
+  // Если способ оплаты понадобится только для самовывоза — добавить его сюда.
+  var pickupOnlyMethods = [];
 
   // Accordion: выбранный раскрыт, остальные свёрнуты
   function updateSelectGroup(group) {
@@ -187,7 +189,7 @@
 
   function getSelectedShipping() {
     var checked = shippingGroup.querySelector('input[name="podval_shipping"]:checked');
-    return checked ? checked.value : 'pickup';
+    return checked ? checked.value : '';
   }
 
   // Обновление текста превью в свёрнутом заголовке "Способ оплаты"
@@ -233,8 +235,8 @@
 
   // Заголовки панели для разных способов доставки
   var addressTitles = {
-    yandex:   'Адрес для Яндекс доставки',
-    europost: 'Адрес для Евро-Почты'
+    podval:   'Адрес в Минске',
+    europost: 'Получатель Европочты'
   };
 
   function setRequired(container, isRequired) {
@@ -250,8 +252,8 @@
     if (!addressHidden) return;
     var shipping = getSelectedShipping();
     var val = '';
-    if (shipping === 'yandex') {
-      var y = document.getElementById('podval_address_yandex_full');
+    if (shipping === 'podval') {
+      var y = document.getElementById('podval_address_line_full');
       val = y ? y.value.trim() : '';
     } else if (shipping === 'europost') {
       var fio    = (document.getElementById('podval_address_eu_fio')    || {}).value || '';
@@ -272,12 +274,12 @@
   function updateAddressField() {
     if (!addressPanel) return;
     var shipping = getSelectedShipping();
-    var needsAddress = (shipping === 'yandex' || shipping === 'europost');
+    var needsAddress = (shipping === 'podval' || shipping === 'europost');
 
     if (!needsAddress) {
       addressPanel.style.display = 'none';
       addressPanel.setAttribute('aria-hidden', 'true');
-      setRequired(addressYandex, false);
+      setRequired(addressLine, false);
       setRequired(addressEuropost, false);
       // На pickup/cdek чужие данные в скрытом поле не нужны — чистим,
       // CDEK сам кладёт ПВЗ в свои метаполя, pickup адреса не требует.
@@ -292,15 +294,15 @@
       addressTitle.textContent = addressTitles[shipping];
     }
 
-    if (shipping === 'yandex') {
-      if (addressYandex)   addressYandex.style.display   = 'block';
+    if (shipping === 'podval') {
+      if (addressLine)     addressLine.style.display     = 'block';
       if (addressEuropost) addressEuropost.style.display = 'none';
-      setRequired(addressYandex, true);
+      setRequired(addressLine, true);
       setRequired(addressEuropost, false);
     } else {
-      if (addressYandex)   addressYandex.style.display   = 'none';
+      if (addressLine)     addressLine.style.display     = 'none';
       if (addressEuropost) addressEuropost.style.display = 'block';
-      setRequired(addressYandex, false);
+      setRequired(addressLine, false);
       setRequired(addressEuropost, true);
     }
 
@@ -329,8 +331,11 @@
     addressPanel.addEventListener('input', syncAddressHidden);
   }
 
-  /* Shipping cost: Евро-Почта = +5 BYN, СДЭК = dynamic from plugin */
-  var shippingCosts = { europost: 5 };
+  /* Shipping cost: Европочта — data-fee карточки (реестр цен, extras.europost), СДЭК — из плагина */
+  var shippingCosts = {};
+  shippingGroup.querySelectorAll('.podval-co__select-card[data-fee]').forEach(function(card) {
+    shippingCosts[card.dataset.value] = parseFloat(card.dataset.fee) || 0;
+  });
   function updateShippingCost() {
     var shipping = getSelectedShipping();
     var costRow = document.getElementById('podval-shipping-cost-row');
@@ -369,7 +374,7 @@
     var extra = shippingCosts[shipping] || 0;
 
     if (costRow) costRow.style.display = extra > 0 ? 'flex' : 'none';
-    if (costLabelEl) costLabelEl.textContent = 'Оплата посылки';
+    if (costLabelEl) costLabelEl.textContent = 'Пересылка Европочтой';
 
     // Update shipping cost value with data-orig-byn for currency switcher
     if (costValEl && extra > 0) {

@@ -14,7 +14,7 @@ Tags: woocommerce, Магазин, Тёмная, streetwear
  html,body,.site-wrapper,.site-topbar,.hero,.brands-strip,.collections-grid,.promo-banner,.site-footer,.category-bar,.mobile-bottom-nav{width:100% !important;max-width:100% !important;box-sizing:border-box}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;width:100%}
-body{background:var(--black);color:var(--white);font-family:var(--font-text);font-size:14px;line-height:1.6;overflow-x:hidden;width:100%;min-width:320px;cursor:default;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}
+body{background:var(--black);color:var(--white);font-family:var(--font-text);font-size:14px;line-height:1.6;overflow-x:hidden;width:100%;min-width:320px}
 a{color:inherit;text-decoration:none;cursor:pointer}
 img{display:block;max-width:100%;height:auto}
 button{cursor:pointer;border:none;background:none;font:inherit}

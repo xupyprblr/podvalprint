@@ -119,7 +119,7 @@ $tg = podval_brand( 'telegram' );
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
           </div>
           <h3>Доставка по Беларуси</h3>
-          <p>Самовывоз из Минска, Евро-Почта и Яндекс Доставка. Оптовые заказы доставляем бесплатно.</p>
+          <p><?php echo esc_html( podval_copy( 'delivery' )['short'] ?? '' ); ?>.</p>
         </div>
 
       </div>
@@ -214,7 +214,7 @@ $tg = podval_brand( 'telegram' );
         <div class="podval-svc__process-step">
           <div class="podval-svc__process-num">5</div>
           <h3>Получение</h3>
-          <p>Самовывоз или доставка по Беларуси</p>
+          <p>Европочта, СДЭК или подвальная доставка по Минску</p>
         </div>
       </div>
     </div>

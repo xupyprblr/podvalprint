@@ -72,7 +72,12 @@ body.podval-pp { margin: 0; background: var(--bg); color: var(--ink); font-famil
 .pp-site-header .pp-logo svg { height: 40px; width: auto; display: block; }
 .pp-site-header nav { flex: 1; min-width: 0; }
 .pp-nav > li { position: relative; }
-.pp-nav .pp-dropdown { left: 0; top: calc(100% + 8px); z-index: 5; }
+.pp-nav .pp-dropdown { left: -12px; top: calc(100% + 10px); z-index: 5; width: 320px; padding: 8px; gap: 2px; }
+.pp-nav .pp-dropdown::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 14px; } /* мостик: курсор не теряет меню в зазоре */
+.pp-nav .pp-dropdown a { gap: 4px; padding: 12px 14px; line-height: 1.25; border: 0; font-size: 15px; }
+.pp-nav .pp-dropdown a span { display: block; line-height: 1.4; font-size: 13px; }
+.pp-nav .pp-dropdown a:first-child:not(:only-child) { border-bottom: 1.5px solid var(--line); border-radius: var(--radius-sm) var(--radius-sm) 0 0; margin-bottom: 4px; }
+.pp-nav .pp-dropdown a[aria-current="page"] { background: var(--surface); }
 .pp-nav .pp-dropdown[hidden] { display: none; }
 .pp-nav button[aria-expanded="true"] .pp-icon { transform: rotate(180deg); }
 .pp-header__tools .pp-header__phone { white-space: nowrap; }
@@ -226,3 +231,21 @@ body.podval-pp { margin: 0; background: var(--bg); color: var(--ink); font-famil
 .pp-checks { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 10px; }
 .pp-checks li { display: flex; gap: 10px; align-items: flex-start; }
 .pp-checks .pp-icon { flex: none; margin-top: 4px; }
+
+/* ---------- Способы получения (inc/delivery.php) ---------- */
+.pp-options { display: grid; gap: 8px; }
+.pp-option--plain { grid-template-columns: 1fr auto; padding: 12px 14px; }
+.pp-option--plain:has(input:checked) { padding: 11.5px 13.5px; }
+.pp-option--plain .pp-option__desc { grid-column: 1; }
+.pp-option--plain .pp-option__side { grid-row: 1 / span 2; grid-column: 2; align-content: start; }
+.pp-option__badge { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; vertical-align: 2px; }
+.pp-option__price { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.pp-option.is-disabled .pp-option__price { color: var(--disabled-ink); }
+.pp-option.is-disabled .pp-option__radio { opacity: .5; }
+.pp-option:has(input:checked) .pp-option__radio::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+/* Старые стили формы заявки красили любой label внутри поля как подпись — карточки отвязываем. */
+.podval-svc-form__field .pp-option { font: inherit; font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.podval-svc-form__field .pp-option.is-disabled { color: var(--disabled-ink); }
+.podval-svc-form__label { display: block; margin-bottom: 8px; font-family: var(--font-body, var(--font-text)); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.podval-svc-form__delivery-addr { margin-top: 10px; }
+.podval-svc-form__delivery-addr[hidden] { display: none; }
