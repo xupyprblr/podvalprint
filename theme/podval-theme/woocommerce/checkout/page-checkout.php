@@ -137,12 +137,12 @@ $checkout   = WC()->checkout();
               $ship_soon = ! empty( $ship['soon'] );
               $ship_on   = ( $ship_key === $podval_ship_default );
               ?>
-            <label class="podval-co__select-card<?php echo $ship_on ? ' is-selected' : ' is-collapsed'; ?><?php echo $ship_soon ? ' is-disabled is-soon' : ''; ?>" data-value="<?php echo esc_attr( $ship_key ); ?>"<?php echo ! empty( $ship['fee'] ) ? ' data-fee="' . esc_attr( (string) $ship['fee'] ) . '"' : ''; ?>>
+            <label class="podval-co__select-card<?php echo $ship_on ? ' is-selected' : ' is-collapsed'; ?><?php echo $ship_soon ? ' is-disabled is-soon' : ''; ?>" data-value="<?php echo esc_attr( $ship_key ); ?>"<?php echo ! empty( $ship['fee'] ) ? ' data-fee="' . esc_attr( (string) $ship['fee'] ) . '"' : ''; ?><?php echo ! empty( $ship['old'] ) ? ' data-fee-old="' . esc_attr( (string) $ship['old'] ) . '"' : ''; ?> data-fee-label="<?php echo esc_attr( $ship['title'] ); ?>" data-fee-side="<?php echo esc_attr( $ship['side'] ); ?>">
               <input type="radio" name="podval_shipping" value="<?php echo esc_attr( $ship_key ); ?>"<?php checked( $ship_on ); ?><?php disabled( $ship_soon ); ?>>
               <div class="podval-co__select-content">
                 <div class="podval-co__select-info">
                   <div class="podval-co__select-title"><?php echo esc_html( $ship['title'] ); ?><?php $ship_badge = $ship_soon ? $ship['side'] : $ship['badge']; ?><?php if ( '' !== $ship_badge ) : ?> <span class="podval-co__select-badge<?php echo $ship_soon ? ' is-soon' : ''; ?>"><?php echo esc_html( $ship_badge ); ?></span><?php endif; ?></div>
-                  <div class="podval-co__select-desc"><?php echo esc_html( trim( $ship['desc'] . ( '' !== $ship['side'] && ! $ship_soon ? ' · ' . $ship['side'] : '' ) ) ); ?></div>
+                  <div class="podval-co__select-desc"><?php echo esc_html( $ship['desc'] ); ?><?php if ( '' !== $ship['side'] && ! $ship_soon ) : ?> · <?php echo podval_delivery_side_html( $ship ); // phpcs:ignore WordPress.Security.EscapeOutput -- экранируется внутри ?><?php endif; ?></div>
                 </div>
               </div>
             </label>
@@ -388,7 +388,7 @@ $checkout   = WC()->checkout();
           <!-- Строка стоимости доставки (скрыта по умолчанию) -->
           <div class="podval-co__summary-row podval-co__summary-shipping" id="podval-shipping-cost-row" style="display:none;">
             <span id="podval-shipping-cost-label">Оплата посылки</span>
-            <span id="podval-shipping-cost-value">5,00&nbsp;Br</span>
+            <span><s class="podval-old-price" id="podval-shipping-cost-old" hidden></s> <span id="podval-shipping-cost-value">5,00&nbsp;Br</span></span>
           </div>
 
           <div class="podval-co__summary-row podval-co__summary-total">

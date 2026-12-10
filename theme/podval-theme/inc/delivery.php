@@ -2,8 +2,8 @@
 /**
  * Способы получения заказа: один список для формы заявки, оформления заказа и заказа в админке.
  *
- * Тексты — inc/copy-data.php, блок 'delivery'. Плата за пересылку Европочтой — реестр цен,
- * extras.europost (её можно поменять или выключить в «Подвальный Принт → Цены»).
+ * Тексты — inc/copy-data.php, блок 'delivery'. Цены способов — реестр цен, раздел delivery
+ * («Подвальный Принт → Цены → Доставка»): цена, 0 — бесплатно, «акция» — бесплатно с зачёркнутой ценой.
  *
  * @package Podval Print
  */
@@ -14,7 +14,8 @@ defined( 'ABSPATH' ) || exit;
  * Способы получения в порядке показа.
  *
  * @param bool $with_discuss Добавить в конец «Обсудим позже» (форма заявки).
- * @return array<string, array> ключ => title, desc, side, badge, soon, address.
+ * @return array<string, array> ключ => title, desc, side, badge, soon, address,
+ *                              fee (добавляется к заказу), old (зачёркнутая цена акции).
  */
 function podval_delivery_options( bool $with_discuss = false ): array {
 	$copy = (array) podval_copy( 'delivery' );
@@ -22,13 +23,20 @@ function podval_delivery_options( bool $with_discuss = false ): array {
 	foreach ( (array) ( $copy['options'] ?? array() ) as $key => $o ) {
 		$o = wp_parse_args(
 			(array) $o,
-			array( 'title' => '', 'desc' => '', 'side' => '', 'badge' => '', 'soon' => false, 'address' => false )
+			array( 'title' => '', 'desc' => '', 'side' => '', 'badge' => '', 'promo_badge' => '', 'soon' => false, 'address' => false, 'fee' => 0.0, 'old' => 0.0 )
 		);
-		if ( 'europost' === $key ) {
-			$fee = podval_delivery_europost_fee();
-			if ( $fee > 0 ) {
-				$o['side'] = '+' . podval_price_num( $fee ) . ' Br';
-				$o['fee']  = $fee;
+		$p = podval_delivery_price( (string) $key );
+		if ( null !== $p && empty( $o['soon'] ) ) {
+			$free = podval_copy( 'delivery' )['free'] ?? 'Бесплатно';
+			if ( $p['fee'] > 0 ) {
+				$o['side'] = '+' . podval_price_num( $p['fee'] ) . ' Br';
+				$o['fee']  = $p['fee'];
+			} else {
+				$o['side'] = (string) $free;
+			}
+			if ( $p['promo'] ) {
+				$o['old']   = $p['price'];
+				$o['badge'] = '' !== $o['badge'] ? $o['badge'] : $o['promo_badge'];
 			}
 		}
 		$out[ $key ] = $o;
@@ -43,11 +51,42 @@ function podval_delivery_options( bool $with_discuss = false ): array {
 }
 
 /**
- * Плата за пересылку Европочтой (BYN); 0 — если выключена в центре цен.
+ * Цена способа из реестра.
+ *
+ * @return array{price: float, fee: float, promo: bool}|null price — обычная цена, fee — сколько
+ *         добавить к заказу, promo — акция «бесплатно». null — способа нет в реестре (СДЭК, самовывоз).
  */
-function podval_delivery_europost_fee(): float {
-	$x = function_exists( 'podval_prices' ) ? ( podval_prices()['extras']['europost'] ?? array() ) : array();
-	return ! empty( $x['enabled'] ) && ! empty( $x['price'] ) ? (float) $x['price'] : 0.0;
+function podval_delivery_price( string $key ): ?array {
+	$x = function_exists( 'podval_prices' ) ? ( podval_prices()['delivery'][ $key ] ?? null ) : null;
+	if ( ! is_array( $x ) ) {
+		return null;
+	}
+	$price = is_numeric( $x['price'] ?? null ) ? max( 0.0, (float) $x['price'] ) : 0.0;
+	$promo = ! empty( $x['promo'] ) && $price > 0;
+	return array(
+		'price' => $price,
+		'fee'   => $promo ? 0.0 : $price,
+		'promo' => $promo,
+	);
+}
+
+/**
+ * Сколько добавить к заказу за способ (BYN); 0 — бесплатно или считается отдельно (СДЭК).
+ */
+function podval_delivery_fee( string $key ): float {
+	$p = podval_delivery_price( $key );
+	return $p ? $p['fee'] : 0.0;
+}
+
+/**
+ * Подпись цены способа: «+5 Br», «Бесплатно», «<s>10 Br</s> Бесплатно» (акция). Готовый HTML.
+ */
+function podval_delivery_side_html( array $o ): string {
+	$html = esc_html( (string) ( $o['side'] ?? '' ) );
+	if ( ! empty( $o['old'] ) && empty( $o['soon'] ) ) {
+		$html = '<s class="podval-old-price">' . esc_html( podval_price_num( (float) $o['old'] ) . ' Br' ) . '</s> ' . $html;
+	}
+	return $html;
 }
 
 /**
@@ -96,7 +135,7 @@ function podval_delivery_render( string $name, bool $with_discuss = false ): voi
 			! empty( $o['address'] ) ? '1' : '0',
 			esc_html( $o['title'] ),
 			'' !== $o['badge'] ? ' <span class="pp-option__badge">' . esc_html( $o['badge'] ) . '</span>' : '',
-			'' !== $o['side'] ? '<span class="pp-option__price">' . esc_html( $o['side'] ) . '</span>' : '',
+			'' !== $o['side'] ? '<span class="pp-option__price">' . podval_delivery_side_html( $o ) . '</span>' : '',
 			'' !== $o['desc'] ? '<span class="pp-option__desc">' . esc_html( $o['desc'] ) . '</span>' : ''
 		);
 	}

@@ -121,7 +121,13 @@ function podval_prices( bool $reset = false ): array {
 		// enabled = false прячет опцию.
 		'extras'   => array(
 			'rush' => array( 'label' => 'Срочно — готово за 4 часа', 'price' => 20, 'enabled' => true, 'hint' => 'Только самовывоз, в рабочие часы' ),
-			'europost' => array( 'label' => 'Европочта — оплата пересылки', 'price' => 5, 'enabled' => true, 'hint' => 'Добавляется к заказу при доставке Европочтой' ),
+		),
+		// Доставка (inc/delivery.php): цена способа в BYN. promo — акция «бесплатно»: цена
+		// показывается зачёркнутой рядом с «Бесплатно», к заказу не добавляется.
+		// Пусто или 0 — бесплатно без зачёркивания. СДЭК считает плагин по тарифу, самовывоз бесплатный.
+		'delivery' => array(
+			'europost' => array( 'label' => 'Европочта — оплата пересылки', 'price' => 5, 'promo' => false, 'hint' => 'Добавляется к заказу при доставке Европочтой' ),
+			'podval'   => array( 'label' => 'Подвальная доставка по Минску', 'price' => 10, 'promo' => true, 'hint' => 'Пока идёт акция — бесплатно, цена показывается зачёркнутой' ),
 		),
 		'transfer' => podval_prices_parse_transfer( $t2 ),
 		// Размеры принтов в сантиметрах — общие для переноса и раскладки на плёнке.
@@ -292,7 +298,8 @@ function podval_price_from( array $garment_keys ): ?float {
 
 /**
  * Значение реестра по пути: 'garments.classic' → price, 'placements.sleeve',
- * 'transfer.A4.1' → ячейка тира, 'roll.0', 'extras.europost'. Заглушки на проде → null.
+ * 'transfer.A4.1' → ячейка тира, 'roll.0', 'extras.rush',
+ * 'delivery.podval' — обычная цена доставки (и во время акции). Заглушки на проде → null.
  */
 function podval_price_get( string $path ) {
 	$parts = array_values( array_filter( explode( '.', trim( $path ) ), 'strlen' ) );
@@ -317,7 +324,14 @@ function podval_price_get( string $path ) {
 			}
 			$c = podval_prices()['roll']['price'][ (int) $parts[1] ] ?? null;
 			return is_numeric( $c ) ? (float) $c : null;
+		case 'delivery':
+			$x = isset( $parts[1] ) ? ( podval_prices()['delivery'][ $parts[1] ] ?? null ) : null;
+			return is_array( $x ) && is_numeric( $x['price'] ?? null ) && (float) $x['price'] > 0 ? (float) $x['price'] : null;
 		case 'extras':
+			// Старый ключ: плата Европочты жила в extras.
+			if ( 'europost' === ( $parts[1] ?? '' ) ) {
+				return podval_price_get( 'delivery.europost' );
+			}
 			// Выключенная доплата — цены нет.
 			$x = isset( $parts[1] ) ? ( podval_prices()['extras'][ $parts[1] ] ?? null ) : null;
 			return is_array( $x ) && ! empty( $x['enabled'] ) && is_numeric( $x['price'] ?? null ) ? (float) $x['price'] : null;

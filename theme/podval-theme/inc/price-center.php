@@ -65,6 +65,22 @@ add_filter( 'podval_prices', function ( $d ) {
 			$d['extras'][ $key ]['enabled'] = (bool) $x['enabled'];
 		}
 	}
+	// Плата Европочты раньше хранилась в extras.europost — берём её, пока цены доставки не сохранены.
+	if ( ! isset( $o['delivery']['europost'] ) && isset( $o['extras']['europost']['price'] ) ) {
+		$old                       = $o['extras']['europost'];
+		$o['delivery']['europost'] = array( 'price' => empty( $old['enabled'] ) ? 0 : $old['price'] );
+	}
+	foreach ( (array) ( $o['delivery'] ?? array() ) as $key => $x ) {
+		if ( ! isset( $d['delivery'][ $key ] ) ) {
+			continue;
+		}
+		if ( array_key_exists( 'price', (array) $x ) ) {
+			$d['delivery'][ $key ]['price'] = is_numeric( $x['price'] ) ? (float) $x['price'] : 0.0;
+		}
+		if ( isset( $x['promo'] ) ) {
+			$d['delivery'][ $key ]['promo'] = (bool) $x['promo'];
+		}
+	}
 	if ( isset( $o['transfer'] ) && is_array( $o['transfer'] ) ) {
 		foreach ( $d['transfer'] as $size => $cells ) {
 			if ( isset( $o['transfer'][ $size ] ) ) {
@@ -324,6 +340,21 @@ function podval_pc_page(): void {
 			</table>
 			<p class="description">Оверсайз в конструкторе шаблонов стоит как разница «оверсайз − классика», вторая сторона — как доплата выше.</p>
 
+			<h2>Доставка</h2>
+			<p class="description">Цена добавляется к заказу при выборе способа. Пусто или 0 — бесплатно. «Акция» — доставка бесплатная, а цена показывается зачёркнутой рядом с «Бесплатно». СДЭК считается по тарифу в своём плагине, самовывоз бесплатный.</p>
+			<table class="widefat striped" style="max-width:760px">
+				<thead><tr><th>Способ</th><th>Цена</th><th>Акция: бесплатно</th></tr></thead>
+				<tbody>
+				<?php foreach ( (array) ( $d['delivery'] ?? array() ) as $key => $x ) : ?>
+					<tr>
+						<td><?php echo esc_html( $x['label'] ); ?> <code><?php echo esc_html( $key ); ?></code><?php if ( ! empty( $x['hint'] ) ) : ?><br><span class="description"><?php echo esc_html( $x['hint'] ); ?></span><?php endif; ?></td>
+						<td><?php echo podval_pc_input( "delivery[$key][price]", $x['price'] ?? '', '0' ); // phpcs:ignore ?></td>
+						<td><input type="checkbox" name="delivery[<?php echo esc_attr( $key ); ?>][promo]" value="1" <?php checked( ! empty( $x['promo'] ) ); ?>></td>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table>
+
 			<h2>DTF: печать с переносом</h2>
 			<p class="description">Цена за один принт по формату и тиражу. Пустая ячейка — «договорная».</p>
 			<table class="widefat striped" style="max-width:760px">
@@ -418,6 +449,12 @@ add_action( 'admin_post_podval_price_center', function () {
 		$o['extras'][ $key ] = array(
 			'price'   => podval_pc_num( $in['extras'][ $key ]['price'] ?? '' ),
 			'enabled' => ! empty( $in['extras'][ $key ]['enabled'] ),
+		);
+	}
+	foreach ( array_keys( (array) ( $d['delivery'] ?? array() ) ) as $key ) {
+		$o['delivery'][ $key ] = array(
+			'price' => podval_pc_num( $in['delivery'][ $key ]['price'] ?? '' ),
+			'promo' => ! empty( $in['delivery'][ $key ]['promo'] ),
 		);
 	}
 	foreach ( $d['transfer'] as $size => $cells ) {
