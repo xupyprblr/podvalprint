@@ -69,7 +69,7 @@ $order_id = $order ? $order->get_id() : 0;
         <?php endif; ?>
       </div>
       <?php endif; ?>
-      <?php if ( $shipping_label && $shipping_label !== 'Обсудим позже' ) : ?>
+      <?php if ( $shipping_label && 'discuss' !== $order->get_meta( '_podval_shipping_method' ) ) : ?>
       <div class="podval-ty__info-block">
         <h3 class="podval-ty__info-label">Доставка</h3>
         <div class="podval-ty__info-value"><?php echo esc_html( $shipping_label ); ?></div>

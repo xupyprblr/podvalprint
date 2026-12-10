@@ -84,14 +84,10 @@ $tg = podval_sl_tg_url();
 			</div>
 
 			<div class="podval-svc-form__field">
-				<label>Получение</label>
-				<div class="podval-svc-form__delivery-options">
-					<label class="podval-svc-form__radio"><input type="radio" name="svc_delivery" value="discuss" checked> Обсудим позже</label>
-					<label class="podval-svc-form__radio"><input type="radio" name="svc_delivery" value="pickup"> Самовывоз в Минске (бесплатно)</label>
-					<label class="podval-svc-form__radio"><input type="radio" name="svc_delivery" value="delivery"> Доставка по Беларуси</label>
-				</div>
-				<div class="podval-svc-form__delivery-addr" id="svc-delivery-addr" style="display:none;margin-top:10px">
-					<input type="text" name="svc_delivery_address" placeholder="Город, адрес или отделение Евро-Почты">
+				<span class="podval-svc-form__label">Получение</span>
+				<?php podval_delivery_render( 'svc_delivery', true ); ?>
+				<div class="podval-svc-form__delivery-addr" id="svc-delivery-addr">
+					<input type="text" name="svc_delivery_address" placeholder="<?php echo esc_attr( podval_delivery_address_hint() ); ?>" aria-label="<?php echo esc_attr( podval_delivery_address_hint() ); ?>">
 				</div>
 			</div>
 

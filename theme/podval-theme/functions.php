@@ -854,7 +854,8 @@ require get_template_directory() . '/inc/customizer.php';
 
 /* Реестр цен — раньше лендингов: они строятся на его API */
 require get_template_directory() . '/inc/prices.php';
-require get_template_directory() . '/inc/price-center.php'; // «Подвальный Принт → Цены»: правка реестра и сверка товаров
+require get_template_directory() . '/inc/price-center.php';
+require get_template_directory() . '/inc/delivery.php'; // способы получения заказа: форма заявки, оформление, подписи // «Подвальный Принт → Цены»: правка реестра и сверка товаров
 
 /* Лендинги услуг: мета-бокс, хелперы, schema, редиректы, сидер */
 require get_template_directory() . '/inc/service-landing.php';
@@ -1122,7 +1123,7 @@ add_filter( 'woocommerce_payment_gateways', function( $gateways ) {
             public function __construct() {
                 $this->id                 = 'podval_cash';
                 $this->method_title       = 'Оплата наличными';
-                $this->method_description = 'Оплата наличными при самовывозе';
+                $this->method_description = 'Оплата наличными при получении';
                 $this->has_fields         = false;
 
                 $this->init_form_fields();
@@ -1155,13 +1156,13 @@ add_filter( 'woocommerce_payment_gateways', function( $gateways ) {
             public function __construct() {
                 $this->id                 = 'terminal';
                 $this->method_title       = 'Оплата картой через терминал';
-                $this->method_description = 'Оплата банковской картой через терминал при самовывозе';
+                $this->method_description = 'Оплата банковской картой при получении';
                 $this->has_fields         = false;
 
                 $this->init_form_fields();
                 $this->init_settings();
 
-                $this->title   = $this->get_option( 'title', 'Оплата картой через терминал' );
+                $this->title   = $this->get_option( 'title', 'Оплата картой' );
                 $this->enabled = $this->get_option( 'enabled', 'yes' );
 
                 add_action( 'woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'process_admin_options' ) );
@@ -1177,7 +1178,7 @@ add_filter( 'woocommerce_payment_gateways', function( $gateways ) {
                     'title' => array(
                         'title'   => 'Название',
                         'type'    => 'text',
-                        'default' => 'Оплата картой через терминал',
+                        'default' => 'Оплата картой',
                     ),
                 );
             }
@@ -1763,23 +1764,24 @@ add_action( 'woocommerce_checkout_create_order', function( $order, $data ) {
     }
     // Сохраняем способ доставки
     if ( ! empty( $_POST['podval_shipping'] ) ) {
-        $shipping_labels = array(
-            'pickup'   => 'Самовывоз',
-            'yandex'   => 'Яндекс доставка (оплата клиентом)',
-            'europost' => 'Евро-Почта до отделения',
-        );
-        $method = sanitize_text_field( $_POST['podval_shipping'] );
+        // Способы — inc/delivery.php. Недоступный («Скоро») или чужой ключ — способ по умолчанию.
+        $method    = sanitize_key( wp_unslash( $_POST['podval_shipping'] ) );
+        $ship_opts = podval_delivery_options();
+        if ( empty( $ship_opts[ $method ] ) || ! empty( $ship_opts[ $method ]['soon'] ) ) {
+            $method = podval_delivery_default();
+        }
         $order->update_meta_data( '_podval_shipping_method', $method );
-        $order->update_meta_data( '_podval_shipping_label', $shipping_labels[ $method ] ?? $method );
+        $order->update_meta_data( '_podval_shipping_label', podval_delivery_label( $method ) );
 
-        // Евро-Почта: +5 BYN за оплату посылки
-        if ( $method === 'europost' ) {
+        // Европочта: плата за пересылку из реестра цен (extras.europost), выключается в центре цен.
+        $europost_fee = podval_delivery_europost_fee();
+        if ( 'europost' === $method && $europost_fee > 0 ) {
             $fee = new \WC_Order_Item_Fee();
-            $fee->set_name( 'Оплата посылки (Евро-Почта)' );
-            $fee->set_amount( 5 );
-            $fee->set_total( 5 );
+            $fee->set_name( 'Пересылка Европочтой' );
+            $fee->set_amount( $europost_fee );
+            $fee->set_total( $europost_fee );
             $order->add_item( $fee );
-            $order->set_total( (float) $order->get_total() + 5 );
+            $order->set_total( (float) $order->get_total() + $europost_fee );
         }
 
         // СДЭК: стоимость рассчитывает плагин podval-cdek и пишет её в hidden input
@@ -1836,7 +1838,7 @@ add_action( 'woocommerce_loaded', function() {
     if ( empty( $cod_settings ) || ! isset( $cod_settings['enabled'] ) ) {
         $cod_settings['enabled'] = 'yes';
         $cod_settings['title']   = 'Оплата наличными';
-        $cod_settings['description'] = 'Оплата наличными при самовывозе';
+        $cod_settings['description'] = 'Оплата наличными при получении';
         update_option( 'woocommerce_cod_settings', $cod_settings );
     }
 });
@@ -2854,6 +2856,10 @@ function podval_handle_service_order() {
     $comment    = sanitize_textarea_field( wp_unslash( $_POST['svc_comment'] ?? '' ) );
     $delivery   = sanitize_text_field( wp_unslash( $_POST['svc_delivery'] ?? 'discuss' ) );
     $del_addr   = sanitize_text_field( wp_unslash( $_POST['svc_delivery_address'] ?? '' ) );
+    $del_opts   = podval_delivery_options( true );
+    if ( empty( $del_opts[ $delivery ] ) || ! empty( $del_opts[ $delivery ]['soon'] ) ) {
+        $delivery = 'discuss';
+    }
     $qty        = max( 0, min( 100000, absint( $_POST['svc_qty'] ?? 0 ) ) );
 
     if ( ! $name || ! $messenger || ! $phone ) {
@@ -2966,13 +2972,8 @@ function podval_handle_service_order() {
         $order->update_meta_data( '_podval_sl_calc', $calc );
     }
 
-    $delivery_labels = array(
-        'discuss'  => 'Обсудим позже',
-        'pickup'   => 'Самовывоз',
-        'delivery' => 'Нужна доставка',
-    );
     $order->update_meta_data( '_podval_shipping_method', $delivery );
-    $order->update_meta_data( '_podval_shipping_label', $delivery_labels[ $delivery ] ?? $delivery );
+    $order->update_meta_data( '_podval_shipping_label', podval_delivery_label( $delivery ) );
     if ( $del_addr ) {
         $order->set_shipping_address_1( $del_addr );
     }

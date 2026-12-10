@@ -121,6 +121,7 @@ function podval_prices( bool $reset = false ): array {
 		// enabled = false прячет опцию.
 		'extras'   => array(
 			'rush' => array( 'label' => 'Срочно — готово за 4 часа', 'price' => 20, 'enabled' => true, 'hint' => 'Только самовывоз, в рабочие часы' ),
+			'europost' => array( 'label' => 'Европочта — оплата пересылки', 'price' => 5, 'enabled' => true, 'hint' => 'Добавляется к заказу при доставке Европочтой' ),
 		),
 		'transfer' => podval_prices_parse_transfer( $t2 ),
 		// Размеры принтов в сантиметрах — общие для переноса и раскладки на плёнке.
@@ -291,7 +292,7 @@ function podval_price_from( array $garment_keys ): ?float {
 
 /**
  * Значение реестра по пути: 'garments.classic' → price, 'placements.sleeve',
- * 'transfer.A4.1' → ячейка тира, 'roll.0'. Заглушки на проде → null.
+ * 'transfer.A4.1' → ячейка тира, 'roll.0', 'extras.europost'. Заглушки на проде → null.
  */
 function podval_price_get( string $path ) {
 	$parts = array_values( array_filter( explode( '.', trim( $path ) ), 'strlen' ) );
@@ -316,8 +317,20 @@ function podval_price_get( string $path ) {
 			}
 			$c = podval_prices()['roll']['price'][ (int) $parts[1] ] ?? null;
 			return is_numeric( $c ) ? (float) $c : null;
+		case 'extras':
+			// Выключенная доплата — цены нет.
+			$x = isset( $parts[1] ) ? ( podval_prices()['extras'][ $parts[1] ] ?? null ) : null;
+			return is_array( $x ) && ! empty( $x['enabled'] ) && is_numeric( $x['price'] ?? null ) ? (float) $x['price'] : null;
 	}
 	return null;
+}
+
+/**
+ * Продаём ли печать в рулон на сайте. Пока нет: цены за метр хранятся в центре цен,
+ * но калькулятор и таблицы лендингов их не показывают. Включить — фильтром podval_roll_on_site.
+ */
+function podval_roll_on_site(): bool {
+	return (bool) apply_filters( 'podval_roll_on_site', false );
 }
 
 /** 55.0 → «55», 62.5 → «62,5». Для текстов (шорткод, сводки). */

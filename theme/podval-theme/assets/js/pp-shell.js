@@ -1,4 +1,4 @@
-/* Шапка и главная в дизайн-системе: выпадающее меню по клику, мобильное меню, карта по клику. */
+/* Шапка и главная в дизайн-системе: выпадающее меню (наведение и клик), мобильное меню, карта по клику. */
 (function () {
 	'use strict';
 
@@ -25,6 +25,28 @@
 	document.addEventListener('click', function (e) {
 		if (!e.target.closest('.pp-dropdown')) closeAll(null);
 	});
+
+	/* На устройствах с мышью меню раскрывается при наведении; клик и клавиатура работают как раньше. */
+	if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+		toggles.forEach(function (btn) {
+			var li = btn.parentElement;
+			var menu = document.getElementById(btn.getAttribute('aria-controls'));
+			var timer = null;
+			if (!li || !menu) return;
+			li.addEventListener('mouseenter', function () {
+				clearTimeout(timer);
+				closeAll(btn);
+				btn.setAttribute('aria-expanded', 'true');
+				menu.hidden = false;
+			});
+			li.addEventListener('mouseleave', function () {
+				timer = setTimeout(function () {
+					btn.setAttribute('aria-expanded', 'false');
+					menu.hidden = true;
+				}, 180);
+			});
+		});
+	}
 
 	/* Мобильное меню под шапкой. */
 	var burger = document.querySelector('.js-pp-burger');
