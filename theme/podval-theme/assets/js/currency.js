@@ -77,6 +77,10 @@
       if (currency === 'RUB') {
         var rub = roundUp(byn * RATE, ROUND_STEP);
         el.innerHTML = formatNum(rub) + '&nbsp;' + RUB_SYM;
+      } else if (el.hasAttribute('data-price-short')) {
+        // Цена в тексте (podval_price_money): «55 Br», дробная — «12,5 Br»
+        var short = (Math.abs(byn - Math.round(byn)) < 0.001 ? String(Math.round(byn)) : byn.toFixed(2).replace(/0$/, ''));
+        el.innerHTML = formatNum(short.replace('.', ',')) + '&nbsp;' + BYN_SYM;
       } else {
         // Restore BYN — use WooCommerce native format
         var formatted = byn.toFixed(2).replace('.', ',');

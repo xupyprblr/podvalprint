@@ -389,7 +389,7 @@ function podval_pp_price_html( ?float $price, string $from = '', string $size = 
 	if ( '' !== $from ) {
 		$out .= '<span class="pp-price__from">' . esc_html( $from ) . '</span>';
 	}
-	return $out . esc_html( podval_price_num( $price ) ) . "\u{00A0}Br</span>";
+	return $out . podval_price_money( $price ) . '</span>';
 }
 
 /**
@@ -468,3 +468,25 @@ function podval_pp_create_service_pages(): void {
 	}
 }
 add_action( 'after_switch_theme', 'podval_pp_create_service_pages' );
+
+/* =============================================
+   КАСТОМАЙЗЕР: картинка первого экрана главной
+   front-page.php читает podval_pp_hero_image (ID вложения); без картинки — рисунок футболки.
+   ============================================= */
+add_action( 'customize_register', function ( WP_Customize_Manager $wp_customize ) {
+	$wp_customize->add_section( 'podval_pp_home', array(
+		'title'    => 'Главная: первый экран',
+		'panel'    => 'podval_panel',
+		'priority' => 6,
+	) );
+	$wp_customize->add_setting( 'podval_pp_hero_image', array(
+		'default'           => 0,
+		'sanitize_callback' => 'absint',
+	) );
+	$wp_customize->add_control( new WP_Customize_Media_Control( $wp_customize, 'podval_pp_hero_image', array(
+		'label'       => 'Фото футболки на первом экране',
+		'description' => 'Вертикальное 4:5, от 1200 px по ширине. Alt берётся из текстов главной.',
+		'section'     => 'podval_pp_home',
+		'mime_type'   => 'image',
+	) ) );
+} );

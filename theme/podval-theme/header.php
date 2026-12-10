@@ -63,6 +63,9 @@ $podval_cart_url   = podval_pp_link( 'cart' );
 			<?php if ( '' !== $podval_phone ) : ?>
 				<a class="pp-btn pp-btn--text pp-header__phone" href="tel:<?php echo esc_attr( podval_brand_tel( $podval_phone ) ); ?>"><?php echo esc_html( $podval_phone ); ?></a>
 			<?php endif; ?>
+			<?php if ( get_theme_mod( 'podval_currency_enabled', true ) ) : // кнопки BYN / RUB рисует assets/js/currency.js ?>
+				<div class="currency-switch pp-currency js-currency-switch" role="group" aria-label="<?php esc_attr_e( 'Валюта цен', 'podval-print' ); ?>"></div>
+			<?php endif; ?>
 			<?php if ( '' !== $podval_cart_url ) : ?>
 				<a class="pp-btn pp-btn--accent pp-cart js-cart-icon" href="<?php echo esc_url( $podval_cart_url ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Корзина, товаров: %d', 'podval-print' ), $podval_cart_count ) ); ?>">
 					<?php echo podval_pp_icon( 'cart' ); // phpcs:ignore ?><span class="pp-cart__label"><?php esc_html_e( 'Корзина', 'podval-print' ); ?></span>

@@ -119,7 +119,7 @@ function podval_seo_faq_schema( $faq_items ) {
             'name'  => wp_strip_all_tags( $item['q'] ),
             'acceptedAnswer' => [
                 '@type' => 'Answer',
-                'text'  => wp_strip_all_tags( $item['a'] ),
+                'text'  => trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( do_shortcode( $item['a'] ) ) ) ),
             ],
         ];
     }
@@ -250,3 +250,25 @@ function podval_seo_search_title( $title ) {
 add_filter( 'wpseo_robots', function( $robots ) {
     return is_search() ? 'noindex, follow' : $robots;
 } );
+
+/* =============================================
+   Мета Yoast в REST API
+   title, description и ключевой запрос страниц и товаров можно задать
+   через /wp/v2/pages и /wc/v3/products (meta_data) — нужно для наполнения
+   сайта скриптами без ручного обхода метабоксов. Права — как у правки записи.
+   ============================================= */
+add_action( 'init', function() {
+    foreach ( array( 'page', 'post', 'product' ) as $type ) {
+        foreach ( array( '_yoast_wpseo_title', '_yoast_wpseo_metadesc', '_yoast_wpseo_focuskw' ) as $key ) {
+            register_post_meta( $type, $key, array(
+                'type'              => 'string',
+                'single'            => true,
+                'show_in_rest'      => true,
+                'sanitize_callback' => 'sanitize_text_field',
+                'auth_callback'     => function( $allowed, $meta_key, $post_id ) {
+                    return current_user_can( 'edit_post', $post_id );
+                },
+            ) );
+        }
+    }
+}, 20 );
