@@ -162,7 +162,7 @@
 .sp-go-cart-btn{display:none;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px 24px;background:transparent;border:2px solid var(--accent-legacy);border-radius:4px;color:var(--accent-legacy);font-family:var(--font-body);font-size:13px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;text-align:center;transition:background 0.2s,color 0.2s;cursor:pointer}
 .sp-go-cart-btn:hover{background:var(--accent-legacy);color:var(--black)}
 .sp-go-cart-btn svg{flex-shrink:0}
-.sp-custom-hint{display:none;text-align:center;width:100%;font-size:13px;color:rgba(255,255,255,0.45);margin-top:12px;letter-spacing:0.03em}
+.sp-custom-hint{display:none;text-align:center;width:100%;font-size:13px;color:var(--ink-2);margin-top:12px;letter-spacing:0.03em}
 .sp-care-list{list-style:none;padding:0;margin:0}
 .sp-care-list li{padding:6px 0 6px 24px;position:relative;font-size:14px;line-height:1.5}
 .sp-care-list li::before{content:"•";position:absolute;left:8px;color:var(--accent-legacy)}
@@ -170,7 +170,7 @@
 .sp-size-chart-link:hover{color:var(--accent-legacy)}
 .sp-section__label{display:flex;align-items:center;gap:8px}
 /* Стили попапа таблицы размеров переехали в style-size-chart.css */
-.sp-seo{padding:56px 0 80px;background:#111;border-top:1px solid var(--border)}
+.sp-seo{padding:56px 0 80px;background:var(--surface);border-top:1px solid var(--border)}
 .sp-seo__inner{max-width:760px;margin:0 auto;padding:0 24px}
 .sp-seo__title{font-family:var(--font-display);font-size:22px;font-weight:800;letter-spacing:0.02em;text-transform:uppercase;color:var(--white);margin:0 0 20px;line-height:1.25}
 .sp-seo__title--faq{margin-top:48px}
