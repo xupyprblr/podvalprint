@@ -37,6 +37,7 @@ function podval_brand_defaults(): array {
 		'email'          => '',
 		'telegram'       => '',
 		'instagram'      => '',
+		'youtube'        => '', // канал «Подвальный Акробат» (раздел Deadlock, подвал)
 		'city'           => 'Минск',
 		'country'        => 'BY',
 		'street_address' => '',

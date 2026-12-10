@@ -105,6 +105,16 @@ function podval_pp_svg( string $name ): string {
 }
 
 /**
+ * Фото изделия из темы: assets/img/pp/garments/<имя>.webp (720 или 400 px, квадрат).
+ */
+function podval_pp_garment_img( string $name ): string {
+	$name = sanitize_file_name( $name );
+	return '' !== $name && is_readable( get_template_directory() . '/assets/img/pp/garments/' . $name . '.webp' )
+		? get_template_directory_uri() . '/assets/img/pp/garments/' . $name . '.webp'
+		: '';
+}
+
+/**
  * Словесный знак — inline, цвет берётся из темы (fill: currentColor).
  * Если в Customizer задан свой логотип, выводится он.
  */
@@ -178,6 +188,7 @@ function podval_pp_link( string $spec ): string {
 			return '' !== $tel ? 'tel:' . $tel : '';
 		case 'telegram':
 		case 'instagram':
+		case 'youtube':
 			return (string) podval_brand( $type );
 		case 'route':
 			$page = podval_route_slug( $arg ) ? get_page_by_path( podval_route_slug( $arg ) ) : null;
@@ -286,6 +297,10 @@ function podval_pp_primary_nav(): array {
 
 	$nav      = array();
 	$children = array();
+	// Раздел Deadlock — отдельной кнопкой меню, не внутри «Каталога».
+	$dl_slug  = (string) ( podval_copy( 'home' )['dark']['category'] ?? '' );
+	$dl_term  = '' !== $dl_slug ? get_term_by( 'slug', $dl_slug, 'product_cat' ) : false;
+	$dl_term  = $dl_term && ! is_wp_error( $dl_term ) && $dl_term->count > 0 ? $dl_term : null;
 	$cats     = get_terms( array(
 		'taxonomy'   => 'product_cat',
 		'parent'     => 0,
@@ -296,6 +311,9 @@ function podval_pp_primary_nav(): array {
 	) );
 	if ( ! is_wp_error( $cats ) ) {
 		foreach ( $cats as $cat ) {
+			if ( $dl_term && $cat->term_id === $dl_term->term_id ) {
+				continue;
+			}
 			$link = get_term_link( $cat );
 			if ( is_string( $link ) ) {
 				$children[] = array( 'label' => $cat->name, 'desc' => '', 'url' => $link, 'current' => is_tax( 'product_cat', $cat->term_id ), 'children' => array() );
@@ -319,6 +337,19 @@ function podval_pp_primary_nav(): array {
 			'current'  => (bool) array_filter( wp_list_pluck( $landings, 'current' ) ),
 			'children' => count( $landings ) > 1 ? $landings : array(),
 		);
+	}
+
+	if ( $dl_term ) {
+		$link = get_term_link( $dl_term );
+		if ( is_string( $link ) ) {
+			$nav[] = array(
+				'label'    => $dl_term->name,
+				'desc'     => '',
+				'url'      => $link,
+				'current'  => is_tax( 'product_cat', $dl_term->term_id ) || ( is_singular( 'product' ) && has_term( $dl_term->term_id, 'product_cat' ) ),
+				'children' => array(),
+			);
+		}
 	}
 
 	$labels = array(
@@ -388,7 +419,7 @@ function podval_pp_footer_columns(): array {
 	if ( '' !== $email ) {
 		$contact[] = array( 'label' => $email, 'url' => 'mailto:' . $email );
 	}
-	foreach ( array( 'telegram' => 'Telegram', 'instagram' => 'Instagram' ) as $key => $label ) {
+	foreach ( array( 'telegram' => 'Telegram', 'instagram' => 'Instagram', 'youtube' => 'YouTube' ) as $key => $label ) {
 		$url = (string) podval_brand( $key );
 		if ( '' !== $url ) {
 			$contact[] = array( 'label' => $label, 'url' => $url );

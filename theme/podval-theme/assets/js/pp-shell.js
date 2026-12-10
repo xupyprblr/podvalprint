@@ -89,4 +89,26 @@
 			btn.parentNode.replaceChild(frame, btn);
 		});
 	});
+
+	/* Изделия на главной: кружки цвета меняют фото карточки. */
+	document.addEventListener('click', function (e) {
+		var sw = e.target.closest ? e.target.closest('.pp-garment__swatch') : null;
+		if (!sw) return;
+		var card = sw.closest('.pp-card');
+		var img = card && card.querySelector('[data-pp-garment-img]');
+		if (!img || sw.getAttribute('aria-pressed') === 'true') return;
+		card.querySelectorAll('.pp-garment__swatch').forEach(function (b) {
+			b.setAttribute('aria-pressed', b === sw ? 'true' : 'false');
+		});
+		var label = card.querySelector('[data-pp-garment-color]');
+		if (label) label.textContent = sw.getAttribute('data-name') || '';
+		var next = new Image();
+		img.classList.add('is-swapping');
+		next.onload = next.onerror = function () {
+			img.src = sw.getAttribute('data-src');
+			img.alt = sw.getAttribute('data-alt') || img.alt;
+			img.classList.remove('is-swapping');
+		};
+		next.src = sw.getAttribute('data-src');
+	});
 })();

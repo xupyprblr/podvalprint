@@ -26,6 +26,7 @@ function podval_brand_customizer_fields(): array {
 		'email'          => array( 'E-mail', 'email', '' ),
 		'telegram'       => array( 'Telegram', 'url', 'Ссылка вида https://t.me/имя.' ),
 		'instagram'      => array( 'Instagram', 'url', 'Ссылка на профиль.' ),
+		'youtube'        => array( 'YouTube-канал', 'url', 'Канал «Подвальный Акробат»: раздел Deadlock и подвал сайта.' ),
 		'street_address' => array( 'Улица и дом', 'text', 'Для разметки: «ул. Примерная, 1».' ),
 		'address'        => array( 'Адрес для посетителей', 'text', 'Как показывать на сайте: «Минск, ул. Примерная, 1, вход со двора».' ),
 		'hours'          => array( 'Часы работы', 'lines', 'Каждая строка — отдельная строка на сайте: «Пн–Пт 10:00–19:00».' ),
