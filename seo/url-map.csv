@@ -1,1 +1,19 @@
 url,type,main_query,wave,status
+/,home,печать на футболках минск,1,ready
+/futbolka-so-svoim-printom/,landing,футболка со своим принтом минск,1,ready
+/pechat-foto-na-futbolke/,landing,печать фото на футболке минск,1,ready
+/dtf-pechat/,landing,dtf печать минск,1,ready
+/product/pechat-na-futbolke/,product,печать на футболке,1,ready
+/product-category/custom-design/,category,футболка со своим дизайном,1,ready
+/product-category/deadlock/,category,футболка deadlock,1,ready
+/shop/,catalog,,1,ready
+/o-nas/,page,,1,ready
+/kontakty/,page,,1,ready
+/dostavka-i-oplata/,page,,1,ready
+/garantiya-i-vozvrat/,page,,1,ready
+/oferta/,page,,1,ready
+/politika-konfidencialnosti/,page,,1,ready
+/pechat-na-hudi/,landing,печать на худи минск,2,backlog
+/pechat-na-shopperah/,landing,печать на шопперах минск,2,backlog
+/futbolki-s-logotipom/,landing,корпоративные футболки с логотипом минск,2,backlog
+/futbolki-na-vypusknoj/,landing,футболки на выпускной минск,3,backlog

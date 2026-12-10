@@ -67,9 +67,9 @@ $podval_head = function ( array $sec, string $tag = 'h2' ) {
 			</div>
 			<?php if ( ! empty( $hero['facts'] ) ) : ?>
 				<dl class="pp-facts">
-					<?php foreach ( $hero['facts'] as $fact ) : $value = trim( wp_strip_all_tags( do_shortcode( $fact['value'] ) ) ); ?>
-						<?php if ( preg_match( '/\d/', $value ) ) : // пустая цена — без цифр, факт не выводим ?>
-							<div><dt class="pp-label pp-muted"><?php echo esc_html( $fact['label'] ); ?></dt><dd><?php echo esc_html( $value ); ?></dd></div>
+					<?php foreach ( $hero['facts'] as $fact ) : $value = podval_pp_text( (string) $fact['value'] ); ?>
+						<?php if ( preg_match( '/\d/', wp_strip_all_tags( $value ) ) ) : // пустая цена — без цифр, факт не выводим ?>
+							<div><dt class="pp-label pp-muted"><?php echo esc_html( $fact['label'] ); ?></dt><dd><?php echo $value; // phpcs:ignore -- wp_kses_post в podval_pp_text ?></dd></div>
 						<?php endif; ?>
 					<?php endforeach; ?>
 				</dl>
@@ -246,9 +246,9 @@ if ( ! empty( $sec['title'] ) && $rows ) :
 						<?php foreach ( $rows as $row ) : ?>
 							<tr<?php echo $row['hl'] ? ' class="is-hl"' : ''; ?>>
 								<td><?php echo esc_html( $row['label'] ); ?></td>
-								<td class="is-num"><?php echo esc_html( sprintf( __( 'от %s Br', 'podval-print' ), podval_price_num( $row['price'] ) ) ); ?></td>
-								<?php if ( null !== $second ) : ?><td class="is-num">+<?php echo esc_html( podval_price_num( $second ) ); ?>&nbsp;Br</td><?php endif; ?>
-								<?php if ( null !== $sleeve ) : ?><td class="is-num">+<?php echo esc_html( podval_price_num( $sleeve ) ); ?>&nbsp;Br</td><?php endif; ?>
+								<td class="is-num"><?php echo esc_html__( 'от', 'podval-print' ) . ' ' . podval_price_money( $row['price'] ); // phpcs:ignore ?></td>
+								<?php if ( null !== $second ) : ?><td class="is-num">+<?php echo podval_price_money( $second ); // phpcs:ignore ?></td><?php endif; ?>
+								<?php if ( null !== $sleeve ) : ?><td class="is-num">+<?php echo podval_price_money( $sleeve ); // phpcs:ignore ?></td><?php endif; ?>
 							</tr>
 						<?php endforeach; ?>
 					</tbody>

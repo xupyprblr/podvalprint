@@ -81,6 +81,14 @@ WordPress + WooCommerce, своя тема и три плагина. Код им
 - Деплой из GitHub Actions по SSH (PR #3, #4); выложено на оба сайта, тема и плагины на проде
   ещё нужно активировать в админке.
 - Закрытые чек-листы на `dev.podvalny.by/check-list/` (PR #7, #8, ветка `dev`).
+- Наполнение dev (ветка `claude/content-setup`): тексты `copy-data.php`, три лендинга первой волны
+  (`futbolka-so-svoim-printom`, `pechat-foto-na-futbolke`, `dtf-pechat`), SEO-ядро и карта URL в `seo/`,
+  служебные страницы в `content/pages/`. Контакты и реквизиты — в Кастомайзере поверх `brand.php`
+  (`inc/brand-customizer.php`), шорткод `[podval_brand key="…"]` для текстов страниц. Переключатель
+  BYN / RUB вернулся в шапку; цены в текстах — `[podval_price key="…" unit="1"]`, их пересчитывает currency.js.
+  Добавлены `page.php` и `page-kontakty.php` (раньше страница без шаблона открывала старую главную).
+  На dev: Yoast SEO, русский язык, статическая главная, товары «Печать на футболке» (12 вариаций),
+  6 шаблонов, 3 модели Deadlock, картинки-заглушки сгенерированы Codex.
 
 ## Что не заполнено до запуска
 

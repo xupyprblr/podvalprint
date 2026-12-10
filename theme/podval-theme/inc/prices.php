@@ -345,7 +345,24 @@ function podval_price_shortcode( $atts ): string {
 		error_log( '[podval-theme] [podval_price] unknown key or no price: "' . $key . '"' );
 		return '';
 	}
+	// unit="1" — сумма вместе с валютой, её пересчитывает переключатель BYN / RUB.
+	if ( is_array( $atts ) && ! empty( $atts['unit'] ) ) {
+		return podval_price_money( (float) $v );
+	}
 	return podval_price_num( (float) $v );
+}
+
+/**
+ * Сумма с валютой для текста: «55 Br» в span[data-price-byn], который пересчитывает
+ * assets/js/currency.js. data-price-short — вернуть BYN в том же коротком виде, без «,00».
+ */
+function podval_price_money( ?float $v ): string {
+	if ( null === $v ) {
+		return '';
+	}
+	$raw = rtrim( rtrim( number_format( $v, 2, '.', '' ), '0' ), '.' );
+	return '<span data-price-byn="' . esc_attr( $raw ) . '" data-price-short="1">'
+		. esc_html( podval_price_num( $v ) ) . "\u{00A0}Br</span>";
 }
 if ( function_exists( 'add_shortcode' ) ) {
 	add_shortcode( 'podval_price', 'podval_price_shortcode' );

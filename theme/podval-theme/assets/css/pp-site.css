@@ -79,6 +79,22 @@ body.podval-pp { margin: 0; background: var(--bg); color: var(--ink); font-famil
 .pp-header__burger { display: none; }
 .pp-cart .pp-badge--count.is-empty { display: none; }
 
+/* Контакты на странице «Контакты» (template-parts/contacts.php) */
+.podval-contacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px 32px; margin: 0 0 32px; }
+.podval-contacts dt { font: 600 12px/1.3 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 6px; }
+.podval-contacts dd { margin: 0; font: 500 17px/1.45 var(--font-text); color: var(--ink); }
+.podval-contacts a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.podval-contacts__map { aspect-ratio: 16 / 9; border: 1.5px solid var(--line); margin-bottom: 40px; }
+.podval-contacts__map iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+/* Переключатель BYN / RUB: кнопки рисует currency.js, классы currency-switch__btn — его. */
+.pp-header .pp-currency { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 2px; margin: 0; background: transparent; border: 1.5px solid var(--line); border-radius: 0; flex: none; }
+.pp-header .pp-currency:empty { display: none; }
+.pp-header .pp-currency .currency-switch__btn { height: 100%; padding: 0 8px; border: 0; border-radius: 0; background: transparent; color: var(--ink-2); font: 600 12px/1 var(--font-text); letter-spacing: .02em; cursor: pointer; }
+.pp-header .pp-currency .currency-switch__btn:hover { color: var(--ink); }
+.pp-header .pp-currency .currency-switch__btn.is-active { background: var(--ink); color: var(--on-ink); pointer-events: none; }
+.pp-header .pp-currency .currency-switch__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
 .pp-mnav-panel { display: none; border-bottom: 1.5px solid var(--line); background: var(--bg); max-height: calc(100vh - var(--size-header-m)); overflow-y: auto; }
 .pp-mnav-panel.is-open { display: block; }
 .pp-mnav .pp-icon { flex: none; }

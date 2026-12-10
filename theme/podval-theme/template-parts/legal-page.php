@@ -30,6 +30,11 @@ while ( have_posts() ) :
   </div>
 
   <div class="podval-legal__content" itemprop="text">
+    <?php
+    if ( ! empty( $args['contacts'] ) ) {
+    	get_template_part( 'template-parts/contacts' );
+    }
+    ?>
     <?php the_content(); ?>
     <?php
     if ( $show_requisites ) {

@@ -389,7 +389,7 @@ function podval_pp_price_html( ?float $price, string $from = '', string $size = 
 	if ( '' !== $from ) {
 		$out .= '<span class="pp-price__from">' . esc_html( $from ) . '</span>';
 	}
-	return $out . esc_html( podval_price_num( $price ) ) . "\u{00A0}Br</span>";
+	return $out . podval_price_money( $price ) . '</span>';
 }
 
 /**

@@ -55,7 +55,7 @@ function podval_copy_render( array $block, string $class = 'sp-seo' ): void {
 			echo '<h3 class="' . $c . '__subtitle">' . esc_html( $s['title'] ) . '</h3>';
 		}
 		if ( ! empty( $s['text'] ) ) {
-			echo '<p class="' . $c . '__text">' . wp_kses_post( $s['text'] ) . '</p>';
+			echo '<p class="' . $c . '__text">' . wp_kses_post( do_shortcode( $s['text'] ) ) . '</p>';
 		}
 	}
 	if ( ! empty( $block['benefits'] ) ) {
@@ -70,7 +70,7 @@ function podval_copy_render( array $block, string $class = 'sp-seo' ): void {
 		foreach ( (array) $block['faq'] as $f ) {
 			echo '<div class="cd-faq__item"><button class="cd-faq__q js-cd-faq"><span>' . esc_html( $f['q'] ) . '</span>'
 				. '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9l6 6 6-6"/></svg></button>'
-				. '<div class="cd-faq__a"><p>' . wp_kses_post( $f['a'] ) . '</p></div></div>';
+				. '<div class="cd-faq__a"><p>' . wp_kses_post( do_shortcode( $f['a'] ) ) . '</p></div></div>';
 		}
 		echo '</div>';
 	}

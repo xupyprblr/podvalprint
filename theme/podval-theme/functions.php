@@ -21,6 +21,7 @@ $old_error_handler = set_error_handler( function( $errno, $errstr, $errfile ) us
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 require_once __DIR__ . '/inc/brand.php'; // бренд, реквизиты, маршруты — до всего остального
+require_once __DIR__ . '/inc/brand-customizer.php'; // контакты и реквизиты из Кастомайзера поверх brand.php
 
 /* =============================================
    ДЕВ-ОКРУЖЕНИЕ — закрыто от индексации.
