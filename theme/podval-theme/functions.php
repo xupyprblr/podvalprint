@@ -854,6 +854,7 @@ require get_template_directory() . '/inc/customizer.php';
 
 /* Реестр цен — раньше лендингов: они строятся на его API */
 require get_template_directory() . '/inc/prices.php';
+require get_template_directory() . '/inc/price-center.php'; // «Подвальный Принт → Цены»: правка реестра и сверка товаров
 
 /* Лендинги услуг: мета-бокс, хелперы, schema, редиректы, сидер */
 require get_template_directory() . '/inc/service-landing.php';

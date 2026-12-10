@@ -5,7 +5,8 @@
  * Остальные разделы панели регистрируют свои модули:
  *   Контакты и реквизиты — inc/brand-customizer.php (единственный источник контактов);
  *   Главная: первый экран — inc/design.php;
- *   Валюта — inc/currency.php; аналитика — inc/analytics.php.
+ *   аналитика — inc/analytics.php.
+ * Цены, таблицы DTF и курс RUB — «Подвальный Принт → Цены» (inc/price-center.php).
  * Тексты страниц здесь не хранятся: они в inc/copy-data.php и редакторе WordPress.
  *
  * @package Podval Print
@@ -146,40 +147,5 @@ add_action( 'customize_register', function( WP_Customize_Manager $wp_customize )
     'active_callback' => $bundles_on,
     'mime_type'   => 'image',
   ] ) );
-
-  /* ════════════════════════════════════════
-     Цены DTF-печати: таблицы реестра цен (inc/prices.php) —
-     калькулятор и таблицы на лендинге DTF-печати.
-  ════════════════════════════════════════ */
-  $wp_customize->add_section( 'podval_dtf_prices', [
-    'title'       => 'Цены DTF-печати',
-    'panel'       => 'podval_panel',
-    'priority'    => 80,
-    'description' => 'Цены за печать трансферов и за печать с нанесением. Их читает реестр цен: калькулятор и таблицы лендинга DTF-печати.',
-  ] );
-
-  // Таблица 1: Печать трансферов (в рулон)
-  $wp_customize->add_setting( 'podval_dtf_table1', [
-    'default'           => '40|35|32|30|25',
-    'sanitize_callback' => 'sanitize_text_field',
-  ] );
-  $wp_customize->add_control( 'podval_dtf_table1', [
-    'label'       => 'Печать трансферов (цены через |)',
-    'description' => 'Формат: до1м|1-5м|5-10м|10-50м|50м+. Пример: 40|35|32|30|25',
-    'section'     => 'podval_dtf_prices',
-    'type'        => 'text',
-  ] );
-
-  // Таблица 2: Печать + нанесение
-  $wp_customize->add_setting( 'podval_dtf_table2', [
-    'default'           => "10|9|8|7|Договорная\n12|11|10|9|Договорная\n15|13|11|10|Договорная\n20|18|16|14|Договорная",
-    'sanitize_callback' => 'sanitize_textarea_field',
-  ] );
-  $wp_customize->add_control( 'podval_dtf_table2', [
-    'label'       => 'Печать + нанесение (строки)',
-    'description' => 'Каждая строка = размер (A6, A5, A4, A3). Цены через |: 1-4шт|5-10|11-20|21-50|50+',
-    'section'     => 'podval_dtf_prices',
-    'type'        => 'textarea',
-  ] );
 
 } );

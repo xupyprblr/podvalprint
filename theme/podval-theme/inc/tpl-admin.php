@@ -5,7 +5,7 @@
  * Товары → Конструктор шаблонов. Четыре вкладки:
  *   Основы      — превью из медиатеки, названия, видимость, порядок
  *   Раскладки   — визуальный редактор слотов (drag + resize)
- *   Цены        — суммы надбавок
+ *   Цены надбавок — в «Подвальный Принт → Цены» (inc/price-center.php)
  *   Оформление  — рукописный шрифт, дефолтный тон фото
  *
  * ВАЖНО: код остаётся источником структуры. В БД (опция podval_tpl_overrides)
@@ -161,35 +161,6 @@ add_filter( 'podval_tpl_registry', function( $registry ) {
 
 	return $registry;
 }, 5 );
-
-/* ── Цены надбавок ──────────────────────────── */
-
-add_filter( 'podval_tpl_addons', 'podval_tpl_apply_addon_overrides', 5 );
-
-/**
- * Наложение цен из админки на определения надбавок.
- *
- * @param array $addons Дефолтные надбавки.
- * @return array
- */
-function podval_tpl_apply_addon_overrides( $addons ) {
-	$ov = podval_tpl_overrides();
-	if ( empty( $ov['addons'] ) ) {
-		return $addons;
-	}
-	foreach ( $ov['addons'] as $code => $a ) {
-		if ( ! isset( $addons[ $code ] ) ) {
-			continue;
-		}
-		if ( isset( $a['amount'] ) ) {
-			$addons[ $code ]['amount'] = (float) $a['amount'];
-		}
-		if ( isset( $a['enabled'] ) && ! $a['enabled'] && empty( $addons[ $code ]['auto'] ) ) {
-			unset( $addons[ $code ] );
-		}
-	}
-	return $addons;
-}
 
 /** Сколько слотов под рукописные шрифты показывать в админке. */
 define( 'PODVAL_TPL_FONT_SLOTS', 3 );
@@ -455,7 +426,6 @@ function podval_tpl_settings_page() {
 		'bases'      => 'Основы',
 		'layouts'    => 'Раскладки',
 		'texts'      => 'Надписи',
-		'prices'     => 'Цены',
 		'appearance' => 'Оформление',
 	);
 	$tab = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'bases';
@@ -523,8 +493,6 @@ function podval_tpl_settings_page() {
 		podval_tpl_tab_layouts( $group, $ov );
 	} elseif ( 'texts' === $tab ) {
 		podval_tpl_tab_texts( $group, $ov );
-	} elseif ( 'prices' === $tab ) {
-		podval_tpl_tab_prices( $ov );
 	} else {
 		podval_tpl_tab_appearance( $ov );
 	}
@@ -748,44 +716,6 @@ function podval_tpl_tab_texts( $group, $ov ) {
 	}
 }
 
-/* ── Вкладка: цены ─────────────────────────── */
-
-function podval_tpl_tab_prices( $ov ) {
-	// Дефолты «из кода» — снимаем только собственный оверрайд-фильтр.
-	remove_filter( 'podval_tpl_addons', 'podval_tpl_apply_addon_overrides', 5 );
-	$addons = podval_tpl_addons();
-	add_filter( 'podval_tpl_addons', 'podval_tpl_apply_addon_overrides', 5 );
-
-	echo '<table class="widefat mtpl-prices"><thead><tr>';
-	echo '<th>Надбавка</th><th>Тип</th><th style="width:140px">Сумма, Br</th><th style="width:120px">Показывать</th>';
-	echo '</tr></thead><tbody>';
-
-	foreach ( $addons as $code => $a ) {
-		$cur     = $ov['addons'][ $code ] ?? array();
-		$amount  = isset( $cur['amount'] ) ? (float) $cur['amount'] : (float) $a['amount'];
-		$enabled = ! isset( $cur['enabled'] ) || $cur['enabled'];
-
-		echo '<tr>';
-		echo '<td><strong>' . esc_html( $a['title'] ) . '</strong><br><code>' . esc_html( $code ) . '</code>';
-		if ( ! empty( $a['hint'] ) ) {
-			echo '<br><span class="description">' . esc_html( $a['hint'] ) . '</span>';
-		}
-		echo '</td>';
-		echo '<td>' . ( ! empty( $a['auto'] ) ? 'авто' : 'чекбокс' ) . '</td>';
-		echo '<td><input type="number" step="0.01" min="0" name="addons[' . esc_attr( $code ) . '][amount]" value="' . esc_attr( $amount ) . '"></td>';
-		echo '<td>';
-		if ( empty( $a['auto'] ) ) {
-			echo '<input type="checkbox" name="addons[' . esc_attr( $code ) . '][enabled]" value="1"' . checked( $enabled, true, false ) . '>';
-		} else {
-			echo '<span class="description">всегда</span>';
-		}
-		echo '</td></tr>';
-	}
-
-	echo '</tbody></table>';
-	echo '<p class="description">Авто-надбавки применяются по условию (тип изделия, размер). Условия задаются в коде — <code>inc/print-templates.php</code>, функция <code>podval_tpl_addons()</code>.</p>';
-}
-
 /* ── Вкладка: оформление ───────────────────── */
 
 function podval_tpl_tab_appearance( $ov ) {
@@ -945,18 +875,6 @@ function podval_tpl_settings_save( $tab ) {
 			}
 		}
 		$ov['texts'] = $clean;
-	}
-
-	if ( 'prices' === $tab && isset( $_POST['addons'] ) ) {
-		$clean = array();
-		foreach ( (array) wp_unslash( $_POST['addons'] ) as $code => $a ) {
-			$code = sanitize_key( $code );
-			$clean[ $code ] = array(
-				'amount'  => round( (float) ( $a['amount'] ?? 0 ), 2 ),
-				'enabled' => ! empty( $a['enabled'] ),
-			);
-		}
-		$ov['addons'] = $clean;
 	}
 
 	if ( 'appearance' === $tab && isset( $_POST['appearance'] ) ) {
