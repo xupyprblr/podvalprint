@@ -79,6 +79,7 @@
 .sp-size-btn:hover:not(:disabled):not(.is-unavailable){border-color:var(--accent-legacy);color:var(--accent-legacy)}
 .sp-size-btn.is-selected{background:var(--accent-legacy) !important;border-color:var(--accent-legacy) !important;color:var(--black) !important}
 .sp-size-btn.is-unavailable{opacity:0.3;cursor:not-allowed;text-decoration:line-through}
+.sp-size-btn[hidden]{display:none}
 .sp-actions{border-top:1px solid var(--border);padding:20px 0;display:flex;gap:8px;flex-wrap:wrap}
 .podval-add-to-cart-form{flex:1}
 .sp-add-btn{width:100%;padding:16px 24px;background:var(--accent-legacy);color:var(--black);border:none;cursor:pointer;font-family:var(--font-body);font-size:10px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;transition:background var(--transition),color var(--transition);display:flex;align-items:center;justify-content:center;text-decoration:none}
