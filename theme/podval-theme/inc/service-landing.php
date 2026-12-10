@@ -104,7 +104,7 @@ function podval_sl_schema(): array {
 			array( 'key' => 'garments', 'type' => 'keys', 'label' => 'Изделия «Наша вещь»', 'options' => $garment_opts ),
 			array( 'key' => 'placements', 'type' => 'keys', 'label' => 'Доплаты', 'options' => $placement_opts ),
 			array( 'key' => 'own', 'type' => 'bool', 'label' => 'Режим «Своя вещь»', 'default' => true ),
-			array( 'key' => 'roll', 'type' => 'bool', 'label' => 'Режим «Трансферы на плёнке» (метраж DTF)', 'default' => false, 'help' => 'Метраж считается по числу принтов A6–A3 и ширине плёнки из реестра; цена за метр — из таблицы «DTF — Цены».' ),
+			array( 'key' => 'roll', 'type' => 'bool', 'label' => 'Режим «Трансферы на плёнке» (метраж DTF)', 'default' => false, 'help' => 'Метраж считается по числу принтов A6–A3 и ширине плёнки из реестра; цена за метр — «Подвальный Принт → Цены», таблица «DTF: печать в рулон».' ),
 			array( 'key' => 'note', 'type' => 'textarea', 'label' => 'Примечание' ),
 		) ),
 		array( 'key' => 'prices_note', 'type' => 'html', 'label' => '03 · Текст под таблицами цен' ),

@@ -1377,8 +1377,8 @@ function podval_tpl_fit_size( array $garment, array $defs ) {
 /**
  * Надбавки к цене.
  *
- * Суммы по умолчанию считаются из реестра цен; в админке («Конструктор шаблонов → Цены»)
- * их можно переопределить, фильтр podval_tpl_addons — тоже.
+ * Суммы — из реестра цен (inc/prices.php), правятся в «Подвальный Принт → Цены»
+ * (inc/price-center.php). Фильтр podval_tpl_addons — для кода.
  *
  * Каждая надбавка: code => [ title, amount, auto ]
  *   auto = true  → применяется автоматически по условию (тип/размер)
@@ -1393,7 +1393,8 @@ function podval_tpl_addons() {
 	$classic  = function_exists( 'podval_price_garment' ) ? podval_price_garment( 'classic' ) : null;
 	$oversize = function_exists( 'podval_price_garment' ) ? podval_price_garment( 'oversize' ) : null;
 	$second   = function_exists( 'podval_price_placement' ) ? podval_price_placement( 'second_side' ) : null;
-	return apply_filters( 'podval_tpl_addons', array(
+	$rush     = function_exists( 'podval_prices' ) ? ( podval_prices()['extras']['rush'] ?? array() ) : array();
+	$addons   = array(
 		'oversize'    => array(
 			'title'  => 'Оверсайз',
 			'amount' => ( null !== $classic && null !== $oversize ) ? max( 0.0, $oversize - $classic ) : 20.0,
@@ -1406,13 +1407,16 @@ function podval_tpl_addons() {
 			'auto'   => false,
 			'hint'   => 'Второй принт согласуем в переписке',
 		),
-		'rush'        => array(
-			'title'  => 'Срочно — готово за 4 часа',
-			'amount' => 20.0,
+	);
+	if ( ! empty( $rush['enabled'] ) && isset( $rush['price'] ) ) {
+		$addons['rush'] = array(
+			'title'  => (string) ( $rush['label'] ?? '' ),
+			'amount' => (float) $rush['price'],
 			'auto'   => false,
-			'hint'   => 'Только самовывоз, в рабочие часы',
-		),
-	) );
+			'hint'   => (string) ( $rush['hint'] ?? '' ),
+		);
+	}
+	return apply_filters( 'podval_tpl_addons', $addons );
 }
 
 /**
