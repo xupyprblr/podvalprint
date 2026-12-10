@@ -3338,6 +3338,113 @@
 			node.classList.toggle('is-done', done);
 			node.classList.toggle('is-todo', !seen);
 		});
+
+		renderWizard();
+	}
+
+	/* ───────────────────────── Мастер шагов ─────────────────────────
+	   Вёрстка по design/screens/TemplateEditor.html: справа виден один шаг,
+	   над ним полоса прогресса по видимым шагам, внизу «Дальше: …», а на
+	   последнем шаге — «В корзину». Сам аккордеон (openStep, updateSteps)
+	   не менялся: мастер только показывает открытый шаг и ведёт к соседнему. */
+
+	function stepLabel(node) {
+		if (!node) return '';
+		if (node.dataset.label) return node.dataset.label;
+		var t = node.querySelector('.tplb-step__title');
+		return t ? t.textContent.trim() : '';
+	}
+
+	function currentStep() {
+		var list = visibleSteps();
+		for (var i = 0; i < list.length; i++) {
+			if (list[i].classList.contains('is-open')) return list[i];
+		}
+		return list[0] || null;
+	}
+
+	function renderWizard() {
+		var box = $('tplb-progress-box');
+		var bar = $('tplb-progress');
+		if (!box || !bar) return;
+
+		var list = visibleSteps();
+		var cur = currentStep();
+		var idx = list.indexOf(cur);
+		var next = idx >= 0 ? list[idx + 1] || null : null;
+		box.hidden = !list.length;
+
+		var now = $('tplb-progress-now');
+		if (now) now.textContent = 'Шаг ' + (idx + 1) + ' из ' + list.length + ' · ' + stepLabel(cur);
+		var nx = $('tplb-progress-next');
+		if (nx) nx.textContent = next ? 'Дальше: ' + stepLabel(next).toLowerCase() : '';
+
+		var html = list.map(function (node, i) {
+			var cls = 'tplb-progress__seg';
+			if (i < idx) cls += ' is-past';
+			if (i === idx) cls += ' is-current';
+			if (node.classList.contains('is-done')) cls += ' is-done';
+			return '<button type="button" class="' + cls + '" data-go="' + esc(node.dataset.step) + '"' +
+				(i === idx ? ' aria-current="step"' : '') + '><span class="tplb-progress__line"></span>' +
+				'<span class="tplb-progress__label">' + esc(stepLabel(node)) + '</span></button>';
+		}).join('');
+		if (bar.innerHTML !== html) bar.innerHTML = html;
+
+		var btn = $('tplb-next');
+		if (btn) {
+			btn.hidden = !next;
+			if (next) {
+				btn.dataset.next = next.dataset.step;
+				btn.textContent = 'Дальше: ' + stepLabel(next).toLowerCase();
+			}
+		}
+		if (el.submit) el.submit.hidden = !!next;
+
+		// Комментарий менеджеру — на последнем шаге, рядом с «В корзину».
+		var comment = $('tplb-comment');
+		if (comment) comment.hidden = !!next;
+
+		// Под ценой — выбранное изделие из сводки шага «Изделие».
+		var meta = $('tplb-foot-meta');
+		var pick = el.steps.querySelector('[data-pick="garment"]');
+		if (meta && pick && pick.textContent.trim()) meta.textContent = pick.textContent.trim();
+	}
+
+	function goToStep(name) {
+		if (!name) return;
+		openStep(name);
+		var body = $('tplb-panel-body');
+		if (body) body.scrollTop = 0;
+		var panel = document.querySelector('.tplb-panel');
+		if (panel && window.innerWidth <= 1024) {
+			var top = panel.getBoundingClientRect().top + window.pageYOffset - 8;
+			if (window.pageYOffset > top) window.scrollTo({ top: top, behavior: 'smooth' });
+		}
+	}
+
+	function initWizard() {
+		var bar = $('tplb-progress');
+		if (bar) {
+			bar.addEventListener('click', function (e) {
+				var seg = e.target.closest ? e.target.closest('[data-go]') : null;
+				if (seg) goToStep(seg.dataset.go);
+			});
+		}
+		var btn = $('tplb-next');
+		if (btn) {
+			btn.addEventListener('click', function () { goToStep(btn.dataset.next); });
+		}
+
+		// «На футболке» / «Только принт»: второй режим убирает фон изделия.
+		Array.prototype.forEach.call(document.querySelectorAll('.tplb-modes__btn'), function (b) {
+			b.addEventListener('click', function () {
+				var print = b.dataset.mode === 'print';
+				if (el.preview) el.preview.classList.toggle('is-print-only', print);
+				Array.prototype.forEach.call(document.querySelectorAll('.tplb-modes__btn'), function (o) {
+					o.setAttribute('aria-pressed', o === b ? 'true' : 'false');
+				});
+			});
+		});
 	}
 
 	function openStep(name, exclusive) {
@@ -6155,6 +6262,7 @@
 		renderBases();
 		initUpload();
 		initAccordion();
+		initWizard();
 
 		// Шрифты макета подгружаются асинхронно — до этого замер ширины врёт.
 		// Horizon запрашивается ЯВНО, а не через fonts.ready: у него

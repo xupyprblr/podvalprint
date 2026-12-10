@@ -27,33 +27,96 @@ $group      = podval_tpl_product_group( $product_id );
 $templates  = podval_tpl_by_group( $group );
 $base_price = (float) $product->get_price();
 
-get_header();
-?>
+$c        = (array) podval_copy( 'tpl_builder' );
+$back_url = '';
+$back     = get_term_by( 'slug', (string) ( podval_copy( 'home' )['templates']['category'] ?? 'custom-design' ), 'product_cat' );
+if ( $back && ! is_wp_error( $back ) ) {
+	$back_link = get_term_link( $back );
+	$back_url  = is_wp_error( $back_link ) ? '' : $back_link;
+}
+$alt_url = podval_pp_link( 'product:pechat-na-futbolke|catalog' );
 
-<main class="tplb-page" id="tplb-page">
+/* Конструктор — полноэкранное приложение по макету design/screens/TemplateEditor.html:
+   своя строка сверху вместо шапки сайта, слева живое превью, справа шаги по одному. */
+?><!DOCTYPE html>
+<html <?php language_attributes(); ?>>
+<head>
+<meta charset="<?php bloginfo( 'charset' ); ?>">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<?php wp_head(); ?>
+</head>
+<body <?php body_class( 'tplb-body' ); ?> data-theme="light">
+<?php wp_body_open(); ?>
 
-	<div class="tplb-wrap">
+<main class="tplb-page tplb-app" id="tplb-page">
 
-		<?php
-		/* Шапка убрана из вида: название, цена и вводный текст человек уже
-		   прочитал на карточке товара, откуда сюда и пришёл. Повтор только
-		   отодвигал первый шаг вниз.
+	<header class="tplb-bar">
+		<a class="pp-btn pp-btn--text pp-btn--s tplb-bar__back" href="<?php echo esc_url( $back_url ? $back_url : home_url( '/' ) ); ?>"><?php echo podval_pp_icon( 'chevron-left', 's' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php echo esc_html( $c['back'] ?? '' ); ?></a>
+		<span class="tplb-bar__sep" aria-hidden="true"></span>
+		<h1 class="tplb-bar__title"><?php echo esc_html( $product->get_name() ); ?></h1>
+		<?php if ( $alt_url ) : ?>
+			<a class="pp-btn pp-btn--text pp-btn--s tplb-bar__alt" href="<?php echo esc_url( $alt_url ); ?>"><?php echo podval_pp_icon( 'layers', 's' ); // phpcs:ignore ?><span><?php echo esc_html( $c['alt'] ?? '' ); ?></span></a>
+		<?php endif; ?>
+	</header>
 
-		   Заголовок остаётся в разметке скрытым: страница без единственного
-		   h1 — дыра в структуре документа и для скринридеров, и для
-		   поисковиков. Цена живёт в блоке «Итого», она там пересчитывается. */
-		?>
-		<h1 class="tplb-title screen-reader-text"><?php echo esc_html( $product->get_name() ); ?></h1>
+	<noscript>
+		<div class="tplb-noscript"><?php echo esc_html( $c['noscript'] ?? '' ); ?></div>
+	</noscript>
 
-		<noscript>
-			<div class="tplb-noscript">
-				Конструктор требует JavaScript. Напишите нам в Telegram — соберём макет вместе.
+	<div class="tplb-layout">
+
+		<!-- ═══ СЛЕВА: живое превью ═══ -->
+		<aside class="tplb-side" id="tplb-side">
+			<div class="tplb-side__inner">
+				<div class="tplb-stage__top">
+					<span class="pp-label tplb-stage__label"><?php echo esc_html( $c['live'] ?? '' ); ?></span>
+				</div>
+
+				<!-- Обёртка-масштабатор: на мобильных превью уменьшается transform-ом,
+				     подгон кеглей (fitPreviewText) меряет фактические размеры. -->
+				<div class="tplb-previewfit" id="tplb-previewfit">
+					<div class="tplb-preview" id="tplb-preview" data-color="black">
+						<div class="tplb-preview__tee">
+							<div class="tplb-preview__area">
+							<div class="tplb-preview__art" id="tplb-art">
+								<div class="tplb-preview__empty" id="tplb-empty"><?php echo esc_html( $c['empty'] ?? '' ); ?></div>
+							</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<button type="button" class="tplb-crophint" id="tplb-crophint" hidden>
+					<span class="tplb-crophint__ico" aria-hidden="true"></span>
+					<span><?php echo esc_html( $c['crop_hint'] ?? '' ); ?></span>
+				</button>
+
+				<button type="button" class="tplb-zoom" id="tplb-zoom" aria-expanded="false">
+					<span class="tplb-zoom__open"><?php echo esc_html( $c['zoom_open'] ?? '' ); ?></span>
+					<span class="tplb-zoom__close"><?php echo esc_html( $c['zoom_close'] ?? '' ); ?></span>
+				</button>
+
+				<div class="tplb-stage__foot">
+					<div class="tplb-modes" role="group" aria-label="<?php echo esc_attr( $c['live'] ?? '' ); ?>">
+						<button type="button" class="tplb-modes__btn" data-mode="tee" aria-pressed="true"><?php echo esc_html( $c['mode_tee'] ?? '' ); ?></button>
+						<button type="button" class="tplb-modes__btn" data-mode="print" aria-pressed="false"><?php echo esc_html( $c['mode_print'] ?? '' ); ?></button>
+					</div>
+					<p class="pp-small tplb-side__note" id="tplb-note"><?php echo esc_html( $c['note'] ?? '' ); ?></p>
+				</div>
 			</div>
-		</noscript>
+		</aside>
 
-		<div class="tplb-layout">
+		<!-- ═══ СПРАВА: шаги по одному ═══ -->
+		<div class="tplb-panel">
+			<div class="tplb-progress" id="tplb-progress-box" hidden>
+				<div class="tplb-progress__head">
+					<span class="pp-label" id="tplb-progress-now"></span>
+					<span class="pp-small" id="tplb-progress-next"></span>
+				</div>
+				<div class="tplb-progress__bar" id="tplb-progress"></div>
+			</div>
 
-			<!-- ═══ ЛЕВАЯ КОЛОНКА: шаги ═══ -->
+			<div class="tplb-panel__body" id="tplb-panel-body">
 			<div class="tplb-steps" id="tplb-steps">
 
 				<?php
@@ -68,25 +131,9 @@ get_header();
 				</div>
 
 
-				<!-- Шаг 1: изделие. Идёт первым: цвет футболки задаёт фон превью,
-				     и собирать макет поверх незаданного цвета — лишний шаг назад. -->
-				<section class="tplb-step is-open" data-step="garment">
-					<button type="button" class="tplb-step__head" aria-expanded="true">
-						<span class="tplb-step__num">1</span>
-						<span class="tplb-step__title">Футболка</span>
-						<span class="tplb-step__pick" data-pick="garment"></span>
-						<span class="tplb-step__chevron" aria-hidden="true"></span>
-					</button>
-					<div class="tplb-step__body">
-					<div class="tplb-garment" id="tplb-garment"></div>
-					<div class="tplb-addons" id="tplb-addons"></div>
-						<div class="tplb-step__nav"><button type="button" class="tplb-step__next" hidden></button></div>
-					</div>
-				</section>
-
 				<!-- Шаг 1: основа -->
-				<section class="tplb-step" data-step="base">
-					<button type="button" class="tplb-step__head" aria-expanded="false">
+				<section class="tplb-step is-open" data-step="base" data-label="Основа">
+					<button type="button" class="tplb-step__head" aria-expanded="true">
 						<span class="tplb-step__num">2</span>
 						<span class="tplb-step__title">Выберите основу</span>
 						<span class="tplb-step__pick" data-pick="base"></span>
@@ -144,7 +191,7 @@ get_header();
 				     только сетка плиток внутри (renderLayouts), а заголовок
 				     переключается на «Ваши фото», чтобы не обещать выбор,
 				     которого в шаге не будет. -->
-				<section class="tplb-step tplb-step--media" data-step="layout" hidden>
+				<section class="tplb-step tplb-step--media" data-step="layout" data-label="Фото" hidden>
 					<button type="button" class="tplb-step__head" aria-expanded="false">
 						<span class="tplb-step__num">3</span>
 						<span class="tplb-step__title" id="tplb-media-title">Раскладка и фото</span>
@@ -195,7 +242,7 @@ get_header();
 				</section>
 
 				<!-- Шаг 4: тексты -->
-				<section class="tplb-step" data-step="texts" hidden>
+				<section class="tplb-step" data-step="texts" data-label="Текст" hidden>
 					<button type="button" class="tplb-step__head" aria-expanded="false">
 						<span class="tplb-step__num">4</span>
 						<span class="tplb-step__title">Надписи</span>
@@ -206,6 +253,22 @@ get_header();
 						<div class="tplb-fields" id="tplb-texts"></div>
 						<div class="tplb-styles" id="tplb-styles"></div>
 
+						<div class="tplb-step__nav"><button type="button" class="tplb-step__next" hidden></button></div>
+					</div>
+				</section>
+
+				<!-- Изделие — последним шагом, как в макете design/screens/TemplateEditor.html:
+				     цвет и размер приходят с карточки или по умолчанию, превью рисуется сразу. -->
+				<section class="tplb-step" data-step="garment" data-label="Изделие">
+					<button type="button" class="tplb-step__head" aria-expanded="false">
+						<span class="tplb-step__num">1</span>
+						<span class="tplb-step__title">Футболка</span>
+						<span class="tplb-step__pick" data-pick="garment"></span>
+						<span class="tplb-step__chevron" aria-hidden="true"></span>
+					</button>
+					<div class="tplb-step__body">
+					<div class="tplb-garment" id="tplb-garment"></div>
+					<div class="tplb-addons" id="tplb-addons"></div>
 						<div class="tplb-step__nav"><button type="button" class="tplb-step__next" hidden></button></div>
 					</div>
 				</section>
@@ -223,7 +286,7 @@ get_header();
 				   Карточка всегда раскрыта, поэтому после сворачивания последнего
 				   шага остаётся единственным открытым блоком внизу. */
 				?>
-				<section class="tplb-comment" aria-labelledby="tplb-comment-title">
+				<section class="tplb-comment" id="tplb-comment" aria-labelledby="tplb-comment-title">
 					<h2 class="tplb-comment__title" id="tplb-comment-title">
 						Комментарий менеджеру
 						<span>необязательно</span>
@@ -238,95 +301,29 @@ get_header();
 
 			</div><!-- /.tplb-steps -->
 
-			<!-- ═══ ПРАВАЯ КОЛОНКА: превью ═══ -->
-			<aside class="tplb-side" id="tplb-side">
-				<div class="tplb-side__inner">
+				<div class="tplb-summary" id="tplb-summary" hidden></div>
+			</div><!-- /.tplb-panel__body -->
 
-					<!-- Обёртка-масштабатор. На мобильных превью верстается в полную
-					     ширину колонки и уменьшается transform-ом: все кегли в макете
-					     заданы через vw и откалиброваны под эту ширину, поэтому сжимать
-					     сам контейнер нельзя — текст поехал бы относительно кадра.
-					     Высоту обёртки держит padding-top, доля включает масштаб. -->
-					<div class="tplb-previewfit" id="tplb-previewfit">
-						<div class="tplb-preview" id="tplb-preview" data-color="black">
-							<div class="tplb-preview__tee">
-								<div class="tplb-preview__area">
-								<div class="tplb-preview__art" id="tplb-art">
-									<div class="tplb-preview__empty" id="tplb-empty">
-										Выберите основу — здесь появится макет
-									</div>
-								</div>
-								</div>
-							</div>
-						</div>
-					</div>
-
-					<?php /* подсказка про кадрирование — пока человек ни разу не открыл редактор */ ?>
-					<button type="button" class="tplb-crophint" id="tplb-crophint" hidden>
-						<span class="tplb-crophint__ico" aria-hidden="true"></span>
-						<span>Нажмите на фото в макете — можно приблизить, уменьшить и сдвинуть</span>
-					</button>
-
-					<button type="button" class="tplb-zoom" id="tplb-zoom" aria-expanded="false">
-						<span class="tplb-zoom__open">Развернуть макет</span>
-						<span class="tplb-zoom__close">Свернуть</span>
-					</button>
-
-
-
-					<div class="tplb-summary" id="tplb-summary" hidden></div>
-
-					<?php
-					/* Оговорка переехала сюда из-под превью. Там она читалась
-					   как подпись к картинке и терялась; здесь стоит ровно
-					   перед решением «в корзину» — в момент, когда важно
-					   понимать, что уедет в заказ.
-
-					   Соседом, а не внутри «Итого»: на мобильных тот блок
-					   скрыт (цену и кнопку показывает нижняя панель), и
-					   вложенная оговорка исчезла бы вместе с ним. */
-					?>
-					<div class="tplb-side__note" id="tplb-note">
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16" aria-hidden="true">
-							<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/>
-						</svg>
-						<span>Превью — схематичное. Финальный макет пришлём на согласование до печати.</span>
-					</div>
-
-					<div class="tplb-total">
-						<div class="tplb-total__row">
-							<span>Итого</span>
-							<strong id="tplb-total-price"><?php echo esc_html( number_format( $base_price, 2, ',', ' ' ) ); ?> Br</strong>
-						</div>
-						<button type="button" class="tplb-submit" id="tplb-submit" disabled>
-							В корзину
-						</button>
-						<div class="tplb-error" id="tplb-error" hidden></div>
-					</div>
-
+			<div class="tplb-panel__foot tplb-total">
+				<div class="tplb-total__row">
+					<span class="pp-small" id="tplb-foot-meta"><?php echo esc_html( $c['total'] ?? '' ); ?></span>
+					<strong class="pp-price" id="tplb-total-price"><?php echo esc_html( number_format( $base_price, 2, ',', ' ' ) ); ?> Br</strong>
 				</div>
-			</aside>
-
-		</div><!-- /.tplb-layout -->
-
-		<!-- Мобильная нижняя панель -->
-		<div class="tplb-sticky" id="tplb-sticky">
-			<div class="tplb-sticky__price">
-				<span>Итого</span>
-				<strong id="tplb-sticky-price"><?php echo esc_html( number_format( $base_price, 2, ',', ' ' ) ); ?> Br</strong>
+				<div class="tplb-total__actions">
+					<button type="button" class="pp-btn pp-btn--primary pp-btn--l tplb-next" id="tplb-next" hidden></button>
+					<button type="button" class="pp-btn pp-btn--accent pp-btn--l tplb-submit" id="tplb-submit" disabled><?php echo podval_pp_icon( 'cart' ); // phpcs:ignore ?><?php echo esc_html( $c['submit'] ?? '' ); ?></button>
+				</div>
+				<div class="tplb-error" id="tplb-error" hidden></div>
 			</div>
-			<button type="button" class="tplb-sticky__btn" id="tplb-sticky-btn" disabled>В корзину</button>
-		</div>
+		</div><!-- /.tplb-panel -->
 
-		<?php
-		/* Описание товара здесь больше не выводится. Конструктор перестал
-		   быть страницей товара: с версии 2.9 человек сначала видит обычную
-		   карточку с описанием, характеристиками и галереей, и только потом
-		   нажимает «Создать принт». Повтор описания под формой сбивал —
-		   выглядел так, будто ниже есть ещё один товар. */
-		?>
+	</div><!-- /.tplb-layout -->
 
-	</div><!-- /.tplb-wrap -->
+	<?php /* Старая мобильная панель: цену и кнопку теперь держит низ правой колонки. Узлы оставлены для tpl-builder.js. */ ?>
+	<div class="tplb-sticky" id="tplb-sticky" hidden>
+		<strong id="tplb-sticky-price"></strong>
+		<button type="button" id="tplb-sticky-btn" disabled></button>
+	</div>
 
 	<script>
 	/* Страховка. Колонка шагов скрыта до тех пор, пока init() в
@@ -356,5 +353,6 @@ get_header();
 
 </main>
 
-<?php
-get_footer();
+<?php wp_footer(); ?>
+</body>
+</html>
