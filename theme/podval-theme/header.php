@@ -11,7 +11,7 @@
 defined( 'ABSPATH' ) || exit;
 
 $podval_nav        = podval_pp_primary_nav();
-$podval_phone      = (string) get_theme_mod( 'podval_header_phone', podval_brand( 'phone' ) );
+$podval_phone      = (string) podval_brand( 'phone' );
 $podval_wc         = function_exists( 'WC' ) && WC()->cart;
 $podval_cart_count = $podval_wc ? (int) WC()->cart->get_cart_contents_count() : 0;
 $podval_cart_url   = podval_pp_link( 'cart' );

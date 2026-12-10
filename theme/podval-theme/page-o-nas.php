@@ -12,11 +12,11 @@ defined( 'ABSPATH' ) || exit;
 
 get_header();
 
-$phone   = get_theme_mod( 'podval_header_phone', podval_brand( 'phone' ) );
-$email   = get_theme_mod( 'podval_footer_email', podval_brand( 'email' ) );
-$tg      = get_theme_mod( 'podval_footer_tg', podval_brand( 'telegram' ) );
-$ig      = get_theme_mod( 'podval_footer_ig', podval_brand( 'instagram' ) );
-$address = get_theme_mod( 'podval_footer_address', podval_brand( 'address' ) );
+$phone   = podval_brand( 'phone' );
+$email   = podval_brand( 'email' );
+$tg      = podval_brand( 'telegram' );
+$ig      = podval_brand( 'instagram' );
+$address = podval_brand( 'address' );
 $hours   = (array) podval_brand( 'hours', array() );
 $map     = podval_brand( 'map_embed_url' );
 $tagline = podval_brand( 'tagline' );

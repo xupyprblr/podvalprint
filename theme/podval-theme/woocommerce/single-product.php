@@ -867,7 +867,7 @@ if ( $raw_tags && ! is_wp_error( $raw_tags ) ) {
           </div>
         </div>
         <?php
-        $howto_tg = get_theme_mod( 'podval_header_tg', get_theme_mod( 'podval_footer_tg', '' ) );
+        $howto_tg = podval_brand( 'telegram' );
         if ( $howto_tg ) : ?>
         <div class="sp-howto__cta">
           <p class="sp-howto__cta-text">Не уверены, что выбрать? Поможем подобрать основу и&nbsp;кадры</p>
@@ -906,7 +906,7 @@ if ( $raw_tags && ! is_wp_error( $raw_tags ) ) {
           </div>
         </div>
         <?php
-        $howto_tg = get_theme_mod( 'podval_header_tg', get_theme_mod( 'podval_footer_tg', '' ) );
+        $howto_tg = podval_brand( 'telegram' );
         if ( $howto_tg ) : ?>
         <div class="sp-howto__cta">
           <p class="sp-howto__cta-text">Остались вопросы? Поможем с выбором и&nbsp;подготовкой макета</p>

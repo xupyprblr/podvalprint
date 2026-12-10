@@ -288,9 +288,9 @@ if ( ! empty( $sec['title'] ) && $rows ) :
 <?php /* ---------- Где мы ---------- */ ?>
 <?php
 $sec     = (array) ( $home['where'] ?? array() );
-$address = (string) get_theme_mod( 'podval_footer_address', podval_brand( 'address' ) );
+$address = (string) podval_brand( 'address' );
 $hours   = (array) podval_brand( 'hours', array() );
-$phone   = (string) get_theme_mod( 'podval_header_phone', podval_brand( 'phone' ) );
+$phone   = (string) podval_brand( 'phone' );
 $map     = (string) podval_brand( 'map_embed_url' );
 if ( ! empty( $sec['title'] ) && ( $address || $phone || $hours ) ) :
 	$labels = (array) ( $sec['labels'] ?? array() );

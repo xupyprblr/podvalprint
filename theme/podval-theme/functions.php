@@ -437,19 +437,6 @@ function podval_enqueue() {
         true
     );
 
-    // Home anchors JS — только на главной (~2 KB):
-    // sticky-меню якорей под header'ом для быстрой навигации между секциями.
-    // CSS прячет .home-anchors на десктопе (>1024px), так что грузим везде на front,
-    // но скрипт на десктопе фактически no-op (nav невидим, observer работает в пустую — но мы его всё равно создаём дёшево).
-    if ( is_front_page() || is_home() ) {
-        wp_enqueue_script(
-            'podval-home-anchors',
-            podval_js_file( 'home-anchors.js' ),
-            [ 'podval-main' ],
-            $theme_ver,
-            true
-        );
-    }
 
     // Product page JS — только на странице товара (~4 KB):
     // галерея, аккордеон, выбор вариаций, цены, размеры
@@ -813,21 +800,6 @@ function podval_register_brand_taxonomy() {
 add_action( 'init', 'podval_register_brand_taxonomy' );
 add_action( 'init', function() { if(get_option('woocommerce_coming_soon')==='yes') update_option('woocommerce_coming_soon','no'); if(get_option('woocommerce_store_pages_only')==='yes') update_option('woocommerce_store_pages_only','no'); } );
 
-/* =============================================
-   HELPER: SVG ICONS
-   ============================================= */
-function podval_icon( $name, $class = '' ) {
-    $icons = [
-        'cart'   => '<svg class="icon ' . $class . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
-        'heart'  => '<svg class="icon ' . $class . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
-        'search' => '<svg class="icon ' . $class . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>',
-        'user'   => '<svg class="icon ' . $class . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
-        'arrow'  => '<svg class="icon ' . $class . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>',
-        'home'   => '<svg class="icon ' . $class . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
-        'grid'   => '<svg class="icon ' . $class . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>',
-    ];
-    return $icons[ $name ] ?? '';
-}
 
 
 /* =============================================
@@ -886,25 +858,6 @@ add_filter( 'template_include', function( $template ) {
 
 
 
-/* =============================================
-   ХЕЛПЕР: настройки баннера категории
-   ============================================= */
-if ( ! function_exists('podval_cat_banner') ) {
-    /**
-     * Получить настройку баннера для категории или тега.
-     * Приоритет: точный slug → фолбэк на 'shop'.
-     * Для тегов slug приходит с префиксом 'tag__'.
-     */
-    function podval_cat_banner( $key, $slug ) {
-        $safe = sanitize_key( $slug );
-        $val = get_theme_mod( "podval_cat_banner_{$key}_{$safe}", '' );
-        // Фолбэк на общий каталог
-        if ( $val === '' && $safe !== 'shop' ) {
-            $val = get_theme_mod( "podval_cat_banner_{$key}_shop", '' );
-        }
-        return $val;
-    }
-}
 
 
 /* Load Customizer */
@@ -2175,118 +2128,6 @@ remove_action( 'wp_head', 'rest_output_link_wp_head' );
 // убран ipwho.is (XHR на геолокацию вырезан из currency.js — дефолт BYN).
 // Если в будущем понадобится preconnect к третьему домену — добавлять сюда.
 
-// 4c. Preload hero image — LCP оптимизация
-// (a) Страница «Свой Дизайн» — категория custom-design
-add_action( 'wp_head', function() {
-    if ( is_admin() ) return;
-    if ( ! function_exists( 'is_product_category' ) ) return;
-    if ( ! is_product_category( 'custom-design' ) ) return;
-
-    $hero_bg_id = get_theme_mod( 'podval_cd_hero_bg', '' );
-    if ( ! $hero_bg_id ) return;
-
-    $hero_url = wp_get_attachment_image_url( $hero_bg_id, 'full' );
-    if ( ! $hero_url ) return;
-
-    // EWWW может подменять URL на WebP в <img>, но не в <link preload>
-    // Проверяем наличие WebP-версии на диске
-    $upload_dir = wp_upload_dir();
-    $hero_path  = str_replace( $upload_dir['baseurl'], $upload_dir['basedir'], $hero_url );
-
-    // Вариант 1: file.jpg.webp (EWWW стиль)
-    if ( file_exists( $hero_path . '.webp' ) ) {
-        $hero_url = $hero_url . '.webp';
-    }
-
-    // Определяем MIME по расширению
-    $type = '';
-    if ( preg_match( '/\.(webp)$/i', $hero_url ) ) {
-        $type = ' type="image/webp"';
-    } elseif ( preg_match( '/\.(jpe?g)$/i', $hero_url ) ) {
-        $type = ' type="image/jpeg"';
-    } elseif ( preg_match( '/\.(png)$/i', $hero_url ) ) {
-        $type = ' type="image/png"';
-    }
-
-    echo '<link rel="preload" as="image" href="' . esc_url( $hero_url ) . '"' . $type . ' fetchpriority="high">' . "\n";
-}, 0 );
-
-// (b) Главная страница — первый слайд hero-слайдера = LCP элемент
-// КРИТИЧНО: URL preload должен СОВПАДАТЬ с URL который рендерит index.php в <img>.
-// Иначе браузер скачивает один файл, а <img> грузит другой → preload бесполезен.
-add_action( 'wp_head', function() {
-    if ( is_admin() ) return;
-    if ( ! is_front_page() && ! is_home() ) return;
-
-    // Найти URL первого валидного слайда (тот же порядок, что в index.php)
-    $slides_count = absint( get_theme_mod( 'podval_slides_count', 3 ) );
-    $slides_count = max( 1, min( 5, $slides_count ) );
-    $first_url = '';
-    for ( $i = 1; $i <= $slides_count; $i++ ) {
-        $title = get_theme_mod( "podval_slide_{$i}_title1", '' );
-        $url   = get_theme_mod( "podval_slide_{$i}_image", '' );
-        if ( $title && $url ) {
-            $first_url = $url;
-            break;
-        }
-    }
-    if ( ! $first_url ) return;
-
-    // Преобразуем URL слайда в URL размера 'podval-hero' (1920×1080)
-    // — это тот же размер, что использует index.php через wp_get_attachment_image()
-    $cache_key = 'podval_hero_first_slide_v1_' . md5( $first_url );
-    $att_id    = get_transient( $cache_key );
-    if ( false === $att_id ) {
-        $att_id = attachment_url_to_postid( preg_replace( '/\.webp$/', '', $first_url ) );
-        if ( ! $att_id ) $att_id = attachment_url_to_postid( $first_url );
-        set_transient( $cache_key, (int) $att_id, DAY_IN_SECONDS );
-    }
-
-    // srcset/sizes: без них preload тянул полноразмерный файл (1920w, 92 КБ),
-    // а <img> по тому же srcset выбирал вариант под вьюпорт (768w, 41 КБ) —
-    // качались ОБА, причём лишний с fetchpriority=high, прямо поперёк LCP.
-    // imagesrcset + imagesizes заставляют preload пройти тот же отбор
-    // кандидата, что и <img>: значения обязаны совпадать с index.php.
-    $srcset = '';
-    if ( $att_id ) {
-        // Получаем URL и размеры размера 'podval-hero'
-        $img = wp_get_attachment_image_src( $att_id, 'podval-hero' );
-        if ( $img ) {
-            $first_url = $img[0];
-        }
-        $srcset = wp_get_attachment_image_srcset( $att_id, 'podval-hero' );
-    }
-
-    // WebP-вариант, если есть на диске (EWWW Replace mode: file.webp вместо file.jpg)
-    $upload_dir = wp_upload_dir();
-    $local_path = str_replace( $upload_dir['baseurl'], $upload_dir['basedir'], $first_url );
-
-    // Replace mode: file.jpg → file.webp
-    $webp_replace = preg_replace( '/\.(jpe?g|png)$/i', '.webp', $local_path );
-    if ( $webp_replace && $webp_replace !== $local_path && file_exists( $webp_replace ) ) {
-        $first_url = preg_replace( '/\.(jpe?g|png)$/i', '.webp', $first_url );
-    }
-    // Append mode (резерв): file.jpg.webp
-    elseif ( file_exists( $local_path . '.webp' ) ) {
-        $first_url = $first_url . '.webp';
-    }
-
-    $type = '';
-    if ( preg_match( '/\.webp$/i', $first_url ) )      $type = ' type="image/webp"';
-    elseif ( preg_match( '/\.jpe?g$/i', $first_url ) ) $type = ' type="image/jpeg"';
-    elseif ( preg_match( '/\.png$/i', $first_url ) )   $type = ' type="image/png"';
-
-    // type пропускаем, когда есть srcset: кандидаты могут быть разных форматов,
-    // и один общий type заставил бы браузер отбросить preload целиком.
-    $responsive = '';
-    if ( $srcset ) {
-        $responsive = ' imagesrcset="' . esc_attr( $srcset ) . '" imagesizes="100vw"';
-        $type       = '';
-    }
-
-    echo '<link rel="preload" as="image" href="' . esc_url( $first_url ) . '"' . $responsive . $type . ' fetchpriority="high">' . "\n";
-}, 0 );
-
 /* ═══════════════════════════════════════════
    ARTWORK UPLOAD — Add to cart with artwork files
    Handles the new multi-step workflow for custom-design products
@@ -3546,122 +3387,12 @@ add_action( 'woocommerce_before_checkout_form', function() {
     wc_set_notices( $filtered, 'error' );
 }, 1 );
 
-/* ─── Декоративные разделители между секциями (главная) ─── */
-function podval_render_decor( $slot_num ) {
-    $prefix = "podval_decor_{$slot_num}";
-    $enabled = get_theme_mod( "{$prefix}_enabled", false );
-    if ( ! $enabled ) return;
-
-    $image     = get_theme_mod( "{$prefix}_image", '' );
-    $image_mob = get_theme_mod( "{$prefix}_image_mob", '' );
-    $height    = absint( get_theme_mod( "{$prefix}_height", 120 ) );
-    $height_m  = absint( get_theme_mod( "{$prefix}_height_mob", 60 ) );
-    $mode      = get_theme_mod( "{$prefix}_mode", 'cover' );
-    $position  = get_theme_mod( "{$prefix}_position", 'center' );
-    $overlay   = get_theme_mod( "{$prefix}_overlay", 'none' );
-
-    if ( ! $image ) return;
-
-    // Background CSS
-    $bg_size   = ( $mode === 'tile' ) ? 'auto' : ( ( $mode === 'repeat-x' ) ? 'auto 100%' : $mode );
-    $bg_repeat = ( $mode === 'tile' ) ? 'repeat' : ( ( $mode === 'repeat-x' ) ? 'repeat-x' : 'no-repeat' );
-    $bg_pos    = "center {$position}";
-
-    // Overlay CSS
-    $overlay_css = '';
-    $overlay_class = '';
-    if ( $overlay === 'stripes' ) {
-        $overlay_css = 'background-image:repeating-linear-gradient(-45deg,rgba(255,106,0,0.3) 0,rgba(255,106,0,0.3) 8px,transparent 8px,transparent 18px);';
-    } elseif ( $overlay === 'fade' ) {
-        $overlay_css = 'background:linear-gradient(to right,var(--black) 0%,transparent 15%,transparent 85%,var(--black) 100%);';
-    } elseif ( $overlay === 'vignette' ) {
-        $overlay_css = 'background:radial-gradient(ellipse at center,transparent 40%,var(--black) 100%);';
-    } elseif ( $overlay === 'scanline' ) {
-        $overlay_class = 'home-decor__overlay--scanline';
-    } elseif ( $overlay === 'pulse' ) {
-        $overlay_class = 'home-decor__overlay--pulse';
-    } elseif ( $overlay === 'sweep' ) {
-        $overlay_class = 'home-decor__overlay--sweep';
-    } elseif ( $overlay === 'sparks' ) {
-        $overlay_class = 'home-decor__overlay--sparks';
-    }
-
-    $uid = 'podval-decor-' . $slot_num;
-    ?>
-    <div class="home-decor home-decor--custom" id="<?php echo esc_attr( $uid ); ?>" style="height:<?php echo $height; ?>px;">
-        <div class="home-decor__bg" style="
-            background-image:url(<?php echo esc_url( $image ); ?>);
-            background-size:<?php echo esc_attr( $bg_size ); ?>;
-            background-repeat:<?php echo esc_attr( $bg_repeat ); ?>;
-            background-position:<?php echo esc_attr( $bg_pos ); ?>;
-        "></div>
-        <?php if ( $overlay !== 'none' ) : ?>
-        <div class="home-decor__overlay <?php echo esc_attr( $overlay_class ); ?>" style="<?php echo $overlay_css; ?>"></div>
-        <?php endif; ?>
-    </div>
-    <?php if ( $image_mob || $height_m !== $height ) : ?>
-    <style>
-    @media(max-width:768px){
-        #<?php echo esc_attr( $uid ); ?>{height:<?php echo $height_m; ?>px}
-        <?php if ( $image_mob ) : ?>
-        #<?php echo esc_attr( $uid ); ?> .home-decor__bg{background-image:url(<?php echo esc_url( $image_mob ); ?>)!important}
-        <?php endif; ?>
-    }
-    </style>
-    <?php endif;
-}
 
 /* =============================================
    CPT: Кейсы
    ============================================= */
 
-/* =============================================
-   TAG THUMBNAIL — изображение тега (product_tag term_meta)
-   ============================================= */
-
-// Поле на странице добавления тега
-add_action( 'product_tag_add_form_fields', function() { ?>
-    <div class="form-field">
-        <label><?php esc_html_e( 'Изображение', 'podval-print' ); ?></label>
-        <div id="podval-tag-thumb-wrap">
-            <img id="podval-tag-thumb-preview" src="" style="max-width:200px;display:none;">
-        </div>
-        <input type="hidden" id="podval-tag-thumb-id" name="podval_tag_thumbnail_id" value="">
-        <button type="button" class="button" id="podval-tag-thumb-btn"><?php esc_html_e( 'Выбрать изображение', 'podval-print' ); ?></button>
-        <button type="button" class="button" id="podval-tag-thumb-remove" style="display:none;"><?php esc_html_e( 'Удалить', 'podval-print' ); ?></button>
-        <p class="description"><?php esc_html_e( 'Фон плитки тега на главной. Если не задано — возьмётся из первого товара.', 'podval-print' ); ?></p>
-    </div>
-<?php } );
-
-// Поле на странице редактирования тега
-add_action( 'product_tag_edit_form_fields', function( $term ) {
-    $thumb_id = absint( get_term_meta( $term->term_id, 'podval_tag_thumbnail_id', true ) );
-    $thumb_url = $thumb_id ? wp_get_attachment_image_url( $thumb_id, 'medium' ) : '';
-    ?>
-    <tr class="form-field">
-        <th scope="row"><label><?php esc_html_e( 'Изображение', 'podval-print' ); ?></label></th>
-        <td>
-            <div id="podval-tag-thumb-wrap">
-                <img id="podval-tag-thumb-preview" src="<?php echo esc_url( $thumb_url ); ?>" style="max-width:200px;<?php echo $thumb_url ? '' : 'display:none;'; ?>">
-            </div>
-            <input type="hidden" id="podval-tag-thumb-id" name="podval_tag_thumbnail_id" value="<?php echo esc_attr( $thumb_id ); ?>">
-            <button type="button" class="button" id="podval-tag-thumb-btn"><?php esc_html_e( 'Выбрать изображение', 'podval-print' ); ?></button>
-            <button type="button" class="button" id="podval-tag-thumb-remove" style="<?php echo $thumb_id ? '' : 'display:none;'; ?>"><?php esc_html_e( 'Удалить', 'podval-print' ); ?></button>
-            <p class="description"><?php esc_html_e( 'Фон плитки тега на главной. Если не задано — возьмётся из первого товара.', 'podval-print' ); ?></p>
-        </td>
-    </tr>
-<?php } );
-
-// Сохранение
-add_action( 'created_product_tag', 'podval_save_tag_thumbnail' );
-add_action( 'edited_product_tag',  'podval_save_tag_thumbnail' );
-function podval_save_tag_thumbnail( $term_id ) {
-    if ( isset( $_POST['podval_tag_thumbnail_id'] ) ) {
-        update_term_meta( $term_id, 'podval_tag_thumbnail_id', absint( $_POST['podval_tag_thumbnail_id'] ) );
-    }
-}
-
-// JS для media uploader в админке
+// Медиатека в админке: таблицы размеров (CPT podval_size_chart)
 add_action( 'admin_enqueue_scripts', function( $hook ) {
     // Media library for Size Chart CPT
     if ( in_array( $hook, [ 'post.php', 'post-new.php' ], true ) ) {
@@ -3670,157 +3401,7 @@ add_action( 'admin_enqueue_scripts', function( $hook ) {
             wp_enqueue_media();
         }
     }
-    // Media library for product_tag taxonomy
-    if ( $hook !== 'edit-tags.php' && $hook !== 'term.php' ) return;
-    $screen = get_current_screen();
-    if ( ! $screen || $screen->taxonomy !== 'product_tag' ) return;
-    wp_enqueue_media();
-    wp_add_inline_script( 'jquery-core', "
-        jQuery(function($){
-            var frame;
-            $('#podval-tag-thumb-btn').on('click',function(e){
-                e.preventDefault();
-                if(frame){frame.open();return;}
-                frame=wp.media({title:'Выбрать изображение',button:{text:'Использовать'},multiple:false});
-                frame.on('select',function(){
-                    var a=frame.state().get('selection').first().toJSON();
-                    $('#podval-tag-thumb-id').val(a.id);
-                    $('#podval-tag-thumb-preview').attr('src',a.sizes&&a.sizes.medium?a.sizes.medium.url:a.url).show();
-                    $('#podval-tag-thumb-remove').show();
-                });
-                frame.open();
-            });
-            $('#podval-tag-thumb-remove').on('click',function(e){
-                e.preventDefault();
-                $('#podval-tag-thumb-id').val('');
-                $('#podval-tag-thumb-preview').attr('src','').hide();
-                $(this).hide();
-            });
-        });
-    " );
 } );
-
-// ═══════════════════════════════════════════════════════════════
-// Хелпер: рендер карточки товара из template-parts/content/product-card.php
-// Используется в index.php (home-row), archive-product.php (промо-блок) и др.
-// ═══════════════════════════════════════════════════════════════
-if ( ! function_exists('podval_render_card') ) {
-    function podval_render_card( $product ) {
-        if ( ! $product instanceof WC_Product ) return;
-        $GLOBALS['product'] = $product;
-        $GLOBALS['post'] = get_post( $product->get_id() );
-        setup_postdata( $GLOBALS['post'] );
-        get_template_part( 'template-parts/content/product', 'card' );
-        wp_reset_postdata();
-    }
-}
-
-// ═══════════════════════════════════════════════════════════════
-// Хелпер: получить товары с определённым бейджем (_podval_badge)
-// Переиспользуется для блоков «Новинки», «Limited», «Предзаказ» и т.д.
-// @param string $badge    Значение бейджа: 'new', 'limited', 'preorder', 'custom', 'yourphoto'
-// @param int    $limit    Сколько товаров вернуть
-// @param bool   $random   Если товаров больше $limit — брать случайных
-// @return WC_Product[]    Массив объектов товаров
-// ═══════════════════════════════════════════════════════════════
-function podval_get_products_by_badge( $badge, $limit = 4, $random = true ) {
-    if ( empty( $badge ) ) return [];
-
-    $args = [
-        'post_type'      => 'product',
-        'post_status'    => 'publish',
-        'posts_per_page' => $random ? -1 : $limit,
-        'fields'         => 'ids',
-        'meta_query'     => [
-            [
-                'key'     => '_podval_badge',
-                'value'   => $badge,
-                'compare' => '=',
-            ],
-        ],
-        'tax_query'      => [
-            [
-                'taxonomy' => 'product_visibility',
-                'field'    => 'name',
-                'terms'    => [ 'exclude-from-catalog', 'outofstock' ],
-                'operator' => 'NOT IN',
-            ],
-        ],
-        'orderby'        => $random ? 'date' : 'date',
-        'order'          => 'DESC',
-    ];
-
-    $ids = get_posts( $args );
-    if ( empty( $ids ) ) return [];
-
-    if ( $random && count( $ids ) > $limit ) {
-        shuffle( $ids );
-        $ids = array_slice( $ids, 0, $limit );
-    } else {
-        $ids = array_slice( $ids, 0, $limit );
-    }
-
-    $products = [];
-    foreach ( $ids as $pid ) {
-        $p = wc_get_product( $pid );
-        if ( $p && $p->is_visible() ) $products[] = $p;
-    }
-    return $products;
-}
-
-// Хелпер: получить URL изображения тега (term_meta → fallback из товара)
-function podval_get_tag_image_url( $tag ) {
-    $data = podval_get_tag_image_data( $tag );
-    return $data ? $data['url'] : '';
-}
-
-/**
- * Возвращает данные изображения тега: ['id' => int, 'url' => string].
- * id может быть 0 если URL пришёл из Customizer (старая миграция).
- * Используется для рендера <img srcset> через wp_get_attachment_image().
- * Добавлено в прежней версии для оптимизации блока «Коллекции» на главной.
- */
-function podval_get_tag_image_data( $tag ) {
-    // 1. Из term_meta (приоритет — всегда)
-    $thumb_id = absint( get_term_meta( $tag->term_id, 'podval_tag_thumbnail_id', true ) );
-    if ( $thumb_id ) {
-        $url = wp_get_attachment_image_url( $thumb_id, 'medium_large' );
-        if ( $url ) return array( 'id' => $thumb_id, 'url' => $url );
-    }
-    // Если term_meta существует (даже 0) — значит пользователь
-    // уже работал с новой системой, НЕ проваливаемся в Customizer
-    $meta_raw = get_term_meta( $tag->term_id, 'podval_tag_thumbnail_id', true );
-    if ( $meta_raw !== '' && $meta_raw !== false ) {
-        // term_meta задан но attachment не найден — сразу fallback к товару
-    } else {
-        // 2. Миграция: старый Customizer (только если term_meta ВООБЩЕ не задан)
-        $tag_safe = sanitize_key( $tag->slug );
-        $customizer_url = get_theme_mod( "podval_tag_img_{$tag_safe}", '' );
-        if ( $customizer_url ) {
-            // Customizer хранит URL без ID — попробуем найти ID
-            $cust_id = attachment_url_to_postid( preg_replace( '/\.webp$/', '', $customizer_url ) );
-            return array( 'id' => (int) $cust_id, 'url' => $customizer_url );
-        }
-    }
-    // 3. Fallback: thumbnail первого товара с этим тегом
-    $posts = get_posts(array(
-        'post_type'      => 'product',
-        'posts_per_page' => 1,
-        'post_status'    => 'publish',
-        'fields'         => 'ids',
-        'tax_query'      => array( array( 'taxonomy' => 'product_tag', 'field' => 'term_id', 'terms' => $tag->term_id ) ),
-        'orderby'        => 'date',
-        'order'          => 'DESC',
-    ));
-    if ( ! empty( $posts ) ) {
-        $p = wc_get_product( $posts[0] );
-        if ( $p && $p->get_image_id() ) {
-            $img_id = $p->get_image_id();
-            return array( 'id' => $img_id, 'url' => wp_get_attachment_image_url( $img_id, 'medium_large' ) );
-        }
-    }
-    return null;
-}
 
 /* =============================================
    CPT: регистрация кейсов

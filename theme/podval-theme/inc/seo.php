@@ -30,10 +30,10 @@ function podval_seo_local_business_schema() {
         $logo_url = wp_get_attachment_image_url( $custom_logo_id, 'full' );
     }
 
-    // Данные из Customizer (те же что в header/footer)
-    $phone = get_theme_mod( 'podval_header_phone', podval_brand( 'phone' ) );
-    $tg    = get_theme_mod( 'podval_header_tg', '' );
-    $email = get_theme_mod( 'podval_footer_email', podval_brand( 'email' ) );
+    // Контакты бренда (inc/brand.php + Кастомайзер «Контакты и реквизиты»)
+    $phone = podval_brand( 'phone' );
+    $tg    = podval_brand( 'telegram' );
+    $email = podval_brand( 'email' );
 
     $schema = [
         '@context'    => 'https://schema.org',
@@ -78,11 +78,9 @@ function podval_seo_local_business_schema() {
 
     // Соцсети
     $socials = [];
-    $tg_url = get_theme_mod( 'podval_header_tg', '' );
-    $ig_url = get_theme_mod( 'podval_footer_ig', '' );
-    $yt_url = get_theme_mod( 'podval_footer_yt', '' );
-    $tt_url = get_theme_mod( 'podval_footer_tt', '' );
-    foreach ( [ $tg_url, $ig_url, $yt_url, $tt_url ] as $s ) {
+    $tg_url = podval_brand( 'telegram' );
+    $ig_url = podval_brand( 'instagram' );
+    foreach ( [ $tg_url, $ig_url ] as $s ) {
         if ( $s ) $socials[] = $s;
     }
     if ( $socials ) {

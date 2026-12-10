@@ -40,7 +40,7 @@ $hero_image  = get_theme_mod( 'podval_svc_hero_image', '' );
 $hero_btn1   = get_theme_mod( 'podval_svc_hero_btn1', 'Смотреть услуги' );
 $hero_btn2   = get_theme_mod( 'podval_svc_hero_btn2', 'Связаться с нами' );
 
-$tg = get_theme_mod( 'podval_footer_tg', '' );
+$tg = podval_brand( 'telegram' );
 ?>
 
 <?php /* микроразметка Service с provider-строкой снята — Service теперь
