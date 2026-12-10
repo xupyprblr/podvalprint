@@ -6,7 +6,7 @@
  * Тексты — inc/copy-data.php → catalog → cats → deadlock → page.
  * Коллекция — товары категории; товары с меткой мерча (page.merch.tag) выводятся в блоке канала.
  * Карточка кладёт товар в корзину сразу с выбранным размером: обычная форма WooCommerce
- * (add-to-cart + attribute_*), без JS; вариацию по размеру WooCommerce находит сам.
+ * без JS — радиокнопка размера передаёт variation_id, атрибуты WooCommerce берёт из вариации.
  *
  * @package Podval Print
  */
@@ -43,6 +43,18 @@ foreach ( $products as $p ) {
 	}
 }
 
+/** 1 модель, 3 модели, 5 моделей. */
+if ( ! function_exists( 'podval_dl_plural' ) ) {
+	function podval_dl_plural( int $n ): string {
+		$m10  = $n % 10;
+		$m100 = $n % 100;
+		if ( 1 === $m10 && 11 !== $m100 ) {
+			return __( 'модель', 'podval-print' );
+		}
+		return ( $m10 >= 2 && $m10 <= 4 && ( $m100 < 12 || $m100 > 14 ) ) ? __( 'модели', 'podval-print' ) : __( 'моделей', 'podval-print' );
+	}
+}
+
 /** Фото товара: n-е из главного и галереи. */
 $podval_dl_img = static function ( $product, int $n, string $size, array $attr = array() ): string {
 	if ( ! $product ) {
@@ -66,22 +78,20 @@ $podval_dl_card = static function ( $product, bool $compact ) use ( $col, $mer, 
 	$made  = $product->get_date_created();
 	$fresh = $made && ( time() - $made->getTimestamp() ) < $days * DAY_IN_SECONDS;
 
-	// Размеры и остаток — из вариаций.
-	$attr_key = '';
-	$sizes    = array();
-	$left     = null;
+	// Размеры и остаток — из вариаций: размер => ID вариации (0 — нет в наличии).
+	$sizes = array();
+	$left  = null;
 	if ( ! $compact && $product->is_type( 'variable' ) ) {
 		$attrs = $product->get_variation_attributes();
 		if ( 1 === count( $attrs ) ) {
-			$name     = (string) array_key_first( $attrs );
-			$attr_key = 'attribute_' . sanitize_title( $name );
+			$name = (string) array_key_first( $attrs );
 			foreach ( (array) $attrs[ $name ] as $v ) {
-				$sizes[ (string) $v ] = false;
+				$sizes[ (string) $v ] = 0;
 			}
 			foreach ( $product->get_available_variations( 'objects' ) as $var ) {
 				$val = (string) ( $var->get_attributes()[ sanitize_title( $name ) ] ?? '' );
 				if ( isset( $sizes[ $val ] ) && $var->is_in_stock() && $var->is_purchasable() ) {
-					$sizes[ $val ] = true;
+					$sizes[ $val ] = $var->get_id();
 				}
 				if ( $var->managing_stock() ) {
 					$left = (int) $left + max( 0, (int) $var->get_stock_quantity() );
@@ -107,13 +117,13 @@ $podval_dl_card = static function ( $product, bool $compact ) use ( $col, $mer, 
 		$out .= '<p class="pp-card__meta">' . esc_html( $meta ) . '</p>';
 	}
 
-	if ( $sizes && $attr_key && $product->is_purchasable() ) {
-		$any   = in_array( true, $sizes, true );
+	if ( $sizes && $product->is_purchasable() ) {
+		$any   = (bool) array_filter( $sizes );
 		$out  .= '<form class="pp-dl-card__form" method="post" action="' . esc_url( ( $self ?: $url ) . '#collection' ) . '">';
 		$out  .= '<input type="hidden" name="add-to-cart" value="' . (int) $product->get_id() . '"><input type="hidden" name="quantity" value="1">';
 		$out  .= '<div class="pp-dl-sizes" role="radiogroup" aria-label="' . esc_attr( $col['size'] ?? '' ) . '">';
-		foreach ( $sizes as $val => $ok ) {
-			$out .= '<label class="pp-chip pp-dl-size' . ( $ok ? '' : ' is-off' ) . '"><input type="radio" name="' . esc_attr( $attr_key ) . '" value="' . esc_attr( $val ) . '" required' . ( $ok ? '' : ' disabled' ) . ( $ok && 'M' === $val ? ' checked' : '' ) . '>' . esc_html( $val ) . '</label>';
+		foreach ( $sizes as $val => $var_id ) {
+			$out .= '<label class="pp-chip pp-dl-size' . ( $var_id ? '' : ' is-off' ) . '"><input type="radio" name="variation_id" value="' . (int) $var_id . '" required' . ( $var_id ? '' : ' disabled' ) . ( $var_id && 'M' === (string) $val ? ' checked' : '' ) . '>' . esc_html( $val ) . '</label>';
 		}
 		$out .= '</div><div class="pp-card__foot">' . podval_pp_price_html( is_numeric( $price ) ? (float) $price : null, '', 's' );
 		$out .= '<button type="submit" class="pp-btn pp-btn--accent pp-btn--s"' . ( $any ? '' : ' disabled' ) . '>' . podval_pp_icon( 'cart', 's' ) . esc_html( $col['add'] ?? '' ) . '</button></div></form>';
@@ -180,7 +190,7 @@ get_header();
 		<div class="pp-dl-sec__head">
 			<span class="pp-marker pp-marker--l">1</span>
 			<div class="pp-dl-sec__titles">
-				<span class="pp-label pp-muted"><?php echo esc_html( trim( ( $col['label'] ?? '' ) . ( $collection ? ' · ' . count( $collection ) . ' ' . _n( 'модель', 'моделей', count( $collection ), 'podval-print' ) : '' ) ) ); ?></span>
+				<span class="pp-label pp-muted"><?php echo esc_html( trim( ( $col['label'] ?? '' ) . ( $collection ? ' · ' . count( $collection ) . ' ' . podval_dl_plural( count( $collection ) ) : '' ) ) ); ?></span>
 				<h2 class="pp-h pp-h--2"><?php echo esc_html( $col['title'] ?? '' ); ?></h2>
 			</div>
 		</div>
