@@ -1078,9 +1078,35 @@
 
 	/* ───────────────────────── Рендер: изделие ───────────────────────── */
 
+	/* Размерная сетка модели: у оверсайза нет XS и 3XL (options.type.<ключ>.sizes).
+	   Пусто — сетка не ограничена. Та же логика на сервере — podval_tpl_fit_size(). */
+	function allowedSizes() {
+		var g = CFG.garment;
+		var t = g.type && g.type.options && g.type.options[state.garment.type];
+		return t && t.sizes && t.sizes.length ? t.sizes : null;
+	}
+
+	function fitSize() {
+		var g = CFG.garment;
+		var allowed = allowedSizes();
+		if (!allowed || !g.size || allowed.indexOf(state.garment.size) !== -1) return;
+		var all = Object.keys(g.size.options);
+		var pos = all.indexOf(state.garment.size);
+		var pick = allowed.indexOf('m') !== -1 ? 'm' : allowed[0];
+		if (pos !== -1) {
+			var best = Infinity;
+			allowed.forEach(function (sz) {
+				var d = Math.abs(all.indexOf(sz) - pos);
+				if (d < best) { best = d; pick = sz; }
+			});
+		}
+		state.garment.size = pick;
+	}
+
 	function renderGarment() {
 		var t = tpl();
 		var g = CFG.garment;
+		var allowed = allowedSizes();
 
 		el.garment.innerHTML = Object.keys(g).map(function (field) {
 			var def = g[field];
@@ -1089,6 +1115,9 @@
 			// Цвет ограничен списком шаблона.
 			if (field === 'color' && t) {
 				keys = keys.filter(function (k) { return t.colors.indexOf(k) !== -1; });
+			}
+			if (field === 'size' && allowed) {
+				keys = keys.filter(function (k) { return allowed.indexOf(k) !== -1; });
 			}
 
 			var opts = keys.map(function (v) {
@@ -1126,6 +1155,13 @@
 		Array.prototype.forEach.call(el.garment.querySelectorAll('[data-g]'), function (btn) {
 			btn.addEventListener('click', function () {
 				state.garment[btn.dataset.g] = btn.dataset.val;
+				// Смена модели меняет размерную сетку — перерисовать ряд размеров.
+				if ('type' === btn.dataset.g) {
+					fitSize();
+					renderGarment();
+					renderAll();
+					return;
+				}
 				Array.prototype.forEach.call(
 					el.garment.querySelectorAll('[data-g="' + btn.dataset.g + '"]'),
 					function (b) { b.classList.toggle('is-active', b === btn); }
@@ -6113,6 +6149,8 @@
 				}
 			});
 		}
+
+		fitSize();
 
 		renderBases();
 		initUpload();
