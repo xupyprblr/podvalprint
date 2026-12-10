@@ -1774,15 +1774,15 @@ add_action( 'woocommerce_checkout_create_order', function( $order, $data ) {
         $order->update_meta_data( '_podval_shipping_method', $method );
         $order->update_meta_data( '_podval_shipping_label', podval_delivery_label( $method ) );
 
-        // Европочта: плата за пересылку из реестра цен (extras.europost), выключается в центре цен.
-        $europost_fee = podval_delivery_europost_fee();
-        if ( 'europost' === $method && $europost_fee > 0 ) {
+        // Цена способа из реестра цен (раздел «Доставка» в центре цен); акция или 0 — без платы.
+        $ship_fee = podval_delivery_fee( $method );
+        if ( $ship_fee > 0 ) {
             $fee = new \WC_Order_Item_Fee();
-            $fee->set_name( 'Пересылка Европочтой' );
-            $fee->set_amount( $europost_fee );
-            $fee->set_total( $europost_fee );
+            $fee->set_name( 'Доставка: ' . podval_delivery_label( $method ) );
+            $fee->set_amount( $ship_fee );
+            $fee->set_total( $ship_fee );
             $order->add_item( $fee );
-            $order->set_total( (float) $order->get_total() + $europost_fee );
+            $order->set_total( (float) $order->get_total() + $ship_fee );
         }
 
         // СДЭК: стоимость рассчитывает плагин podval-cdek и пишет её в hidden input

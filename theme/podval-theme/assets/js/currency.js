@@ -94,6 +94,7 @@
       '.podval-cart__summary-price',
       '.podval-cart__item-total',
       '#podval-shipping-cost-value',
+      '#podval-shipping-cost-old',
       '#podval-total-display'
     ];
     textSelectors.forEach(function (sel) {

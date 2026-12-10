@@ -331,17 +331,24 @@
     addressPanel.addEventListener('input', syncAddressHidden);
   }
 
-  /* Shipping cost: Европочта — data-fee карточки (реестр цен, extras.europost), СДЭК — из плагина */
-  var shippingCosts = {};
-  shippingGroup.querySelectorAll('.podval-co__select-card[data-fee]').forEach(function(card) {
+  /* Shipping cost: data-fee карточки (реестр цен, раздел «Доставка»), data-fee-old — зачёркнутая
+     цена акции, СДЭК — из плагина */
+  var shippingCosts = {}, shippingOld = {}, shippingLabels = {}, shippingSides = {};
+  shippingGroup.querySelectorAll('.podval-co__select-card').forEach(function(card) {
     shippingCosts[card.dataset.value] = parseFloat(card.dataset.fee) || 0;
+    shippingOld[card.dataset.value] = parseFloat(card.dataset.feeOld) || 0;
+    shippingLabels[card.dataset.value] = card.dataset.feeLabel || '';
+    shippingSides[card.dataset.value] = card.dataset.feeSide || '';
   });
+  function money(v) { return v.toFixed(2).replace('.', ',') + ' Br'; }
   function updateShippingCost() {
     var shipping = getSelectedShipping();
     var costRow = document.getElementById('podval-shipping-cost-row');
     var totalEl = document.getElementById('podval-total-display');
     var costValEl = document.getElementById('podval-shipping-cost-value');
     var costLabelEl = document.getElementById('podval-shipping-cost-label');
+    var costOldEl = document.getElementById('podval-shipping-cost-old');
+    if (costOldEl) { costOldEl.hidden = true; costOldEl.textContent = ''; costOldEl.removeAttribute('data-orig-byn'); }
 
     // For CDEK, cost is managed by podval-cdek plugin JS — don't override
     if (shipping === 'cdek') {
@@ -372,9 +379,27 @@
     if (cdekMirrorReset) cdekMirrorReset.value = 0;
 
     var extra = shippingCosts[shipping] || 0;
+    var old = shippingOld[shipping] || 0;
+
+    // Акция: показываем строку «<s>10,00 Br</s> Бесплатно», к итогу ничего не добавляем.
+    if (!extra && old) {
+      if (costRow) costRow.style.display = 'flex';
+      if (costLabelEl) costLabelEl.textContent = shippingLabels[shipping];
+      if (costOldEl) {
+        costOldEl.setAttribute('data-orig-byn', old);
+        costOldEl.textContent = money(old);
+        costOldEl.hidden = false;
+      }
+      if (costValEl) { costValEl.removeAttribute('data-orig-byn'); costValEl.textContent = shippingSides[shipping]; }
+      if (totalEl && typeof podvalCartBase === 'number') {
+        totalEl.setAttribute('data-orig-byn', podvalCartBase);
+        totalEl.innerHTML = podvalCartBase.toFixed(2).replace('.', ',') + '&nbsp;Br';
+      }
+      return;
+    }
 
     if (costRow) costRow.style.display = extra > 0 ? 'flex' : 'none';
-    if (costLabelEl) costLabelEl.textContent = 'Пересылка Европочтой';
+    if (costLabelEl) costLabelEl.textContent = shippingLabels[shipping];
 
     // Update shipping cost value with data-orig-byn for currency switcher
     if (costValEl && extra > 0) {
