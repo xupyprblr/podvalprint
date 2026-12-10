@@ -141,8 +141,8 @@ $checkout   = WC()->checkout();
               <input type="radio" name="podval_shipping" value="<?php echo esc_attr( $ship_key ); ?>"<?php checked( $ship_on ); ?><?php disabled( $ship_soon ); ?>>
               <div class="podval-co__select-content">
                 <div class="podval-co__select-info">
-                  <div class="podval-co__select-title"><?php echo esc_html( $ship['title'] ); ?><?php if ( '' !== $ship['badge'] ) : ?> <span class="podval-co__select-badge"><?php echo esc_html( $ship['badge'] ); ?></span><?php endif; ?></div>
-                  <div class="podval-co__select-desc"><?php echo esc_html( trim( $ship['desc'] . ( '' !== $ship['side'] ? ' · ' . $ship['side'] : '' ) ) ); ?></div>
+                  <div class="podval-co__select-title"><?php echo esc_html( $ship['title'] ); ?><?php $ship_badge = $ship_soon ? $ship['side'] : $ship['badge']; ?><?php if ( '' !== $ship_badge ) : ?> <span class="podval-co__select-badge<?php echo $ship_soon ? ' is-soon' : ''; ?>"><?php echo esc_html( $ship_badge ); ?></span><?php endif; ?></div>
+                  <div class="podval-co__select-desc"><?php echo esc_html( trim( $ship['desc'] . ( '' !== $ship['side'] && ! $ship_soon ? ' · ' . $ship['side'] : '' ) ) ); ?></div>
                 </div>
               </div>
             </label>
