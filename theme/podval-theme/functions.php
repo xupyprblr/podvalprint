@@ -826,10 +826,11 @@ add_filter( 'template_include', function( $template ) {
         if ( file_exists( $custom ) ) return $custom;
     }
 
-    // Категория "Услуги" — кастомный шаблон
-    if ( is_product_category( 'uslugi' ) ) {
-        $custom = get_stylesheet_directory() . '/woocommerce/taxonomy-product_cat-uslugi.php';
-        if ( file_exists( $custom ) ) return $custom;
+    // Свой шаблон категории: woocommerce/taxonomy-product_cat-<слаг>.php (uslugi, deadlock).
+    if ( is_product_category() ) {
+        $cat    = get_queried_object();
+        $custom = $cat && ! empty( $cat->slug ) ? get_stylesheet_directory() . '/woocommerce/taxonomy-product_cat-' . sanitize_file_name( $cat->slug ) . '.php' : '';
+        if ( $custom && file_exists( $custom ) ) return $custom;
     }
 
     // Каталог / категории
