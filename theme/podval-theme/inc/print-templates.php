@@ -1284,8 +1284,10 @@ function podval_tpl_garment_options( $product_id = 0 ) {
 		'type'  => array(
 			'label'   => 'Тип',
 			'options' => array(
-				'classic'  => array( 'label' => 'Классическая' ),
-				'oversize' => array( 'label' => 'Оверсайз' ),
+				// sizes — размерная сетка модели: размер вне сетки подгоняется
+				// podval_tpl_fit_size(), а на карточке и в конструкторе не показывается.
+				'classic'  => array( 'label' => 'Классическая', 'sizes' => array( 'xs', 's', 'm', 'l', 'xl', '2xl', '3xl' ) ),
+				'oversize' => array( 'label' => 'Оверсайз', 'sizes' => array( 's', 'm', 'l', 'xl', '2xl' ) ),
 			),
 			'default' => 'classic',
 		),
@@ -1342,10 +1344,41 @@ function podval_tpl_garment_options( $product_id = 0 ) {
 }
 
 /**
+ * Размер в сетке выбранной модели: у оверсайза нет XS и 3XL.
+ * Размер вне сетки заменяется на M, если он есть в сетке, иначе на ближайший доступный.
+ *
+ * @param array $garment Выбор изделия: color, type, size, side.
+ * @param array $defs    podval_tpl_garment_options().
+ * @return array
+ */
+function podval_tpl_fit_size( array $garment, array $defs ) {
+	$sizes = $defs['type']['options'][ $garment['type'] ?? '' ]['sizes'] ?? array();
+	if ( ! $sizes || in_array( $garment['size'] ?? '', $sizes, true ) ) {
+		return $garment;
+	}
+	$all   = array_keys( (array) ( $defs['size']['options'] ?? array() ) );
+	$pos   = array_search( $garment['size'] ?? '', $all, true );
+	$pick  = in_array( 'm', $sizes, true ) ? 'm' : $sizes[0];
+	if ( false !== $pos ) {
+		// Ближайший по сетке: XS → S, 3XL → 2XL.
+		$best = PHP_INT_MAX;
+		foreach ( $sizes as $sz ) {
+			$d = abs( (int) array_search( $sz, $all, true ) - (int) $pos );
+			if ( $d < $best ) {
+				$best = $d;
+				$pick = $sz;
+			}
+		}
+	}
+	$garment['size'] = $pick;
+	return $garment;
+}
+
+/**
  * Надбавки к цене.
  *
- * ⚠️ ЦЕНЫ — ЗАГЛУШКИ. Подставь реальные или переопредели фильтром
- *    podval_tpl_addons в child-теме / functions.php.
+ * Суммы по умолчанию считаются из реестра цен; в админке («Конструктор шаблонов → Цены»)
+ * их можно переопределить, фильтр podval_tpl_addons — тоже.
  *
  * Каждая надбавка: code => [ title, amount, auto ]
  *   auto = true  → применяется автоматически по условию (тип/размер)
@@ -1354,22 +1387,22 @@ function podval_tpl_garment_options( $product_id = 0 ) {
  * @return array
  */
 function podval_tpl_addons() {
+	// Надбавки за оверсайз и вторую сторону — из реестра цен (inc/prices.php),
+	// чтобы шаблоны стоили столько же, сколько «Печать на футболке».
+	// Наценки за большие размеры нет.
+	$classic  = function_exists( 'podval_price_garment' ) ? podval_price_garment( 'classic' ) : null;
+	$oversize = function_exists( 'podval_price_garment' ) ? podval_price_garment( 'oversize' ) : null;
+	$second   = function_exists( 'podval_price_placement' ) ? podval_price_placement( 'second_side' ) : null;
 	return apply_filters( 'podval_tpl_addons', array(
 		'oversize'    => array(
 			'title'  => 'Оверсайз',
-			'amount' => 15.0,
+			'amount' => ( null !== $classic && null !== $oversize ) ? max( 0.0, $oversize - $classic ) : 20.0,
 			'auto'   => true,
 			'when'   => array( 'type' => array( 'oversize' ) ),
 		),
-		'bigsize'     => array(
-			'title'  => 'Размер 2XL/3XL',
-			'amount' => 5.0,
-			'auto'   => true,
-			'when'   => array( 'size' => array( '2xl', '3xl' ) ),
-		),
 		'second_side' => array(
 			'title'  => 'Печать на второй стороне',
-			'amount' => 25.0,
+			'amount' => null !== $second ? $second : 10.0,
 			'auto'   => false,
 			'hint'   => 'Второй принт согласуем в переписке',
 		),
@@ -1647,6 +1680,7 @@ function podval_tpl_validate( $payload ) {
 		}
 		$garment[ $field ] = $val;
 	}
+	$garment = podval_tpl_fit_size( $garment, $garment_defs );
 	// Цвет ограничен списком, допустимым для шаблона.
 	if ( ! in_array( $garment['color'], $tpl['colors'], true ) ) {
 		$garment['color'] = $tpl['colors'][0];

@@ -355,7 +355,14 @@ if ( $raw_tags && ! is_wp_error( $raw_tags ) ) {
           }
         }
       ?>
-      <script>var podvalTplPrices = <?php echo wp_json_encode( $tpl_price_map, JSON_UNESCAPED_UNICODE ); ?>;</script>
+      <?php
+      // Размерная сетка каждой модели (у оверсайза нет XS и 3XL) — для скрипта выбора ниже.
+      $tpl_size_grid = array();
+      foreach ( (array) ( $tpl_garment['type']['options'] ?? array() ) as $t_key => $t_def ) {
+        $tpl_size_grid[ $t_key ] = array_values( (array) ( $t_def['sizes'] ?? array() ) );
+      }
+      ?>
+      <script>var podvalTplPrices = <?php echo wp_json_encode( $tpl_price_map, JSON_UNESCAPED_UNICODE ); ?>; var podvalTplSizes = <?php echo wp_json_encode( $tpl_size_grid ); ?>;</script>
       <div class="sp-tpl-pick" id="sp-tpl-pick">
         <?php foreach ( $tpl_garment as $g_key => $g_def ) :
           $g_default = $g_def['default'] ?? key( $g_def['options'] );
@@ -795,6 +802,24 @@ if ( $raw_tags && ! is_wp_error( $raw_tags ) ) {
           syncPrice();
         }
 
+        // Размерная сетка модели: размеры вне сетки прячем, выбранный —
+        // подгоняем к ближайшему (как podval_tpl_fit_size() на сервере).
+        var grid = window.podvalTplSizes || {};
+        function applySizes() {
+          var allowed = grid[state.type] && grid[state.type].length ? grid[state.type] : null;
+          var btns = Array.prototype.slice.call(pick.querySelectorAll('.sp-size-btn[data-garment="size"]'));
+          if (!btns.length) return;
+          var all = btns.map(function (b) { return b.dataset.val; });
+          btns.forEach(function (b) { b.hidden = !!allowed && allowed.indexOf(b.dataset.val) === -1; });
+          if (!allowed || allowed.indexOf(state.size) !== -1) return;
+          var pos = all.indexOf(state.size), pickSize = allowed.indexOf('m') !== -1 ? 'm' : allowed[0], best = Infinity;
+          if (pos !== -1) {
+            allowed.forEach(function (sz) { var d = Math.abs(all.indexOf(sz) - pos); if (d < best) { best = d; pickSize = sz; } });
+          }
+          state.size = pickSize;
+          btns.forEach(function (b) { b.classList.toggle('is-active', b.dataset.val === pickSize); });
+        }
+
         pick.addEventListener('click', function (e) {
           var btn = e.target.closest('.sp-size-btn');
           if (!btn || !btn.dataset.garment) return;
@@ -803,9 +828,11 @@ if ( $raw_tags && ! is_wp_error( $raw_tags ) ) {
             b.classList.toggle('is-active', b === btn);
           });
           state[group] = btn.dataset.val;
+          if ('type' === group) applySizes();
           sync();
         });
 
+        applySizes();
         sync();
       })();
       </script>

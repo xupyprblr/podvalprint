@@ -67,8 +67,9 @@
       .replace(/^-|-$/g, '');                     // убираем крайние дефисы
   }
 
-  function findVariationBySelected() {
-    var selKeys = Object.keys(selectedByGroup);
+  function findVariationBySelected(sel) {
+    sel = sel || selectedByGroup;
+    var selKeys = Object.keys(sel);
     if (!selKeys.length) return null;
 
     for (var varId in variationAttrs) {
@@ -77,7 +78,7 @@
 
       for (var i = 0; i < selKeys.length; i++) {
         var selKey   = selKeys[i].toLowerCase();
-        var selVal   = (selectedByGroup[selKeys[i]] || '').toLowerCase().trim();
+        var selVal   = (sel[selKeys[i]] || '').toLowerCase().trim();
 
         // Ищем значение по точному ключу или по sanitized версии
         var attrVal = decoded[selKey];
@@ -106,6 +107,29 @@
     }
     return null;
   }
+
+  function copySel() {
+    var o = {};
+    for (var k in selectedByGroup) o[k] = selectedByGroup[k];
+    return o;
+  }
+
+  function attrKeyOf(btn) {
+    var k = (btn.dataset.attrGroup || btn.dataset.attrKey || 'default').toLowerCase();
+    return k.indexOf('attribute_') === 0 ? k : 'attribute_' + k;
+  }
+
+  // Вариант, который не сочетается с уже выбранным, помечается is-unavailable
+  // (кликать можно — тогда снимется конфликтующий выбор, см. обработчик ниже).
+  function refreshAvailability() {
+    document.querySelectorAll('.sp-size-btn[data-attr-group]').forEach(function (b) {
+      if (b.disabled) return;
+      var probe = copySel();
+      probe[attrKeyOf(b)] = (b.dataset.attrVal || '').toLowerCase().trim();
+      b.classList.toggle('is-unavailable', !findVariationBySelected(probe));
+    });
+  }
+  window.podvalRefreshAvailability = refreshAvailability;
 
   function updateVariationUI() {
     var varId = findVariationBySelected();
@@ -156,6 +180,23 @@
 
       // Сохраняем значение в нижнем регистре
       selectedByGroup[attrKey] = (btn.dataset.attrVal || '').toLowerCase().trim();
+
+      // Новый выбор может не сочетаться с прежним (оверсайз + XS):
+      // снимаем то прежнее значение, без которого комбинация существует.
+      if (!findVariationBySelected()) {
+        Object.keys(selectedByGroup).some(function (k) {
+          if (k === attrKey) return false;
+          var probe = copySel();
+          delete probe[k];
+          if (!findVariationBySelected(probe)) return false;
+          delete selectedByGroup[k];
+          document.querySelectorAll('.sp-size-btn[data-attr-group]').forEach(function (b) {
+            if (attrKeyOf(b) === k) b.classList.remove('is-selected');
+          });
+          return true;
+        });
+      }
+      refreshAvailability();
 
       // Color name display
       if (btn.dataset.colorName) {
