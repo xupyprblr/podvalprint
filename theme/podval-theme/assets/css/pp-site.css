@@ -72,11 +72,13 @@ body.podval-pp { margin: 0; background: var(--bg); color: var(--ink); font-famil
 .pp-site-header .pp-logo svg { height: 40px; width: auto; display: block; }
 .pp-site-header nav { flex: 1; min-width: 0; }
 .pp-nav > li { position: relative; }
-.pp-nav .pp-dropdown { left: -12px; top: calc(100% + 10px); z-index: 5; width: 320px; padding: 8px; gap: 2px; }
+.pp-nav .pp-dropdown { left: -12px; top: calc(100% + 10px); z-index: 5; width: 320px; padding: 8px; gap: 0; }
 .pp-nav .pp-dropdown::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 14px; } /* мостик: курсор не теряет меню в зазоре */
 .pp-nav .pp-dropdown a { display: grid; align-items: start; height: auto; min-height: 0; gap: 4px; padding: 12px 14px; line-height: 1.25; border: 0; font-size: 15px; } /* .pp-nav a задаёт высоту 44px для пунктов шапки — в выпадашке её снимаем */
 .pp-nav .pp-dropdown a span { display: block; line-height: 1.4; font-size: 13px; }
-.pp-nav .pp-dropdown a:first-child:not(:only-child) { border-bottom: 1.5px solid var(--line); border-radius: var(--radius-sm) var(--radius-sm) 0 0; margin-bottom: 4px; }
+.pp-nav .pp-dropdown a + a { border-top: 1.5px solid var(--line); } /* разделитель между всеми пунктами — один стиль */
+.pp-nav .pp-dropdown a:hover, .pp-nav .pp-dropdown a[aria-current="page"] { border-top-color: transparent; }
+.pp-nav .pp-dropdown a:hover + a, .pp-nav .pp-dropdown a[aria-current="page"] + a { border-top-color: transparent; }
 .pp-nav .pp-dropdown a[aria-current="page"] { background: var(--surface); }
 .pp-nav .pp-dropdown[hidden] { display: none; }
 .pp-nav button[aria-expanded="true"] .pp-icon { transform: rotate(180deg); }
