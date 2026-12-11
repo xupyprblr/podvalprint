@@ -203,23 +203,44 @@ function podval_ctor_images() {
 /** Шрифты надписей: свои файлы темы + рукописные из настроек шаблонов. */
 function podval_ctor_fonts() {
 	$fonts = array(
-		array( 'family' => 'Onest',       'label' => 'Onest',      'weight' => 800 ),
-		array( 'family' => 'Golos Text',  'label' => 'Golos',      'weight' => 600 ),
-		array( 'family' => 'Bitter',      'label' => 'Bitter',     'weight' => 800 ),
-		array( 'family' => 'Montserrat',  'label' => 'Montserrat', 'weight' => 700 ),
-		array( 'family' => 'Horizon',     'label' => 'Horizon',    'weight' => 700 ),
+		array( 'family' => 'Onest',       'label' => 'Onest',      'weight' => 800, 'cat' => 'sans' ),
+		array( 'family' => 'Golos Text',  'label' => 'Golos',      'weight' => 600, 'cat' => 'sans' ),
+		array( 'family' => 'Montserrat',  'label' => 'Montserrat', 'weight' => 700, 'cat' => 'sans' ),
+		array( 'family' => 'Bitter',      'label' => 'Bitter',     'weight' => 800, 'cat' => 'serif' ),
+		array( 'family' => 'Horizon',     'label' => 'Horizon',    'weight' => 700, 'cat' => 'display' ),
 	);
 	if ( function_exists( 'podval_tpl_script_fonts' ) ) {
 		foreach ( podval_tpl_script_fonts() as $f ) {
-			$fonts[] = array( 'family' => $f['family'], 'label' => $f['label'], 'weight' => 400, 'url' => $f['url'] );
+			$fonts[] = array( 'family' => $f['family'], 'label' => $f['label'], 'weight' => 400, 'url' => $f['url'], 'cat' => 'script' );
 		}
 	}
 	return $fonts;
 }
 
+/**
+ * Палитра надписей: три ряда — нейтральные и земляные, тёплые, холодные.
+ * DTF печатает любой цвет, поэтому рядом с палитрой есть и свой цвет.
+ * Флуоресцентных и металлик-тонов нет: плёнка их не передаёт.
+ */
+function podval_ctor_text_colors() {
+	$rows = array(
+		'#ffffff' => 'Белый', '#f3ead8' => 'Молочный', '#c9c9c9' => 'Светло-серый', '#8a8a8a' => 'Серый', '#3d3d3d' => 'Графит',
+		'#121212' => 'Чёрный', '#d9b98c' => 'Бежевый', '#a8804f' => 'Песочный', '#6b4226' => 'Коричневый', '#6b6b3a' => 'Хаки',
+		'#fff07a' => 'Лимонный', '#ffd60a' => 'Жёлтый', '#e8a317' => 'Горчичный', '#ff7a00' => 'Оранжевый', '#ff6b5a' => 'Коралловый',
+		'#d7263d' => 'Красный', '#7a1426' => 'Бордовый', '#ff9ebb' => 'Розовый', '#e0218a' => 'Фуксия', '#6a2c91' => 'Фиолетовый',
+		'#b9a3e3' => 'Лавандовый', '#9be3c4' => 'Мятный', '#8ccf3f' => 'Салатовый', '#2f6b1c' => 'Зелёный', '#0f8a5f' => 'Изумрудный',
+		'#1aa6a6' => 'Бирюзовый', '#8fd3ff' => 'Небесный', '#5b88e6' => 'Голубой', '#1f4fbf' => 'Синий', '#14213d' => 'Тёмно-синий',
+	);
+	$out = array();
+	foreach ( $rows as $hex => $label ) {
+		$out[] = array( 'hex' => $hex, 'label' => $label );
+	}
+	return $out;
+}
+
 /** Иконки, которые панели рисуют в JS. */
 function podval_ctor_icon_names() {
-	return array( 'upload', 'warning', 'check', 'close', 'trash', 'plus', 'minus', 'image', 'text', 'info', 'eye', 'eye-off', 'lock', 'move', 'orient', 'external', 'refresh', 'ruler', 'phone', 'chevron-down' );
+	return array( 'upload', 'warning', 'check', 'close', 'trash', 'plus', 'minus', 'image', 'text', 'info', 'eye', 'eye-off', 'lock', 'move', 'orient', 'external', 'refresh', 'ruler', 'phone', 'chevron-down', 'align-left', 'align-center', 'align-right' );
 }
 
 /**
@@ -353,14 +374,7 @@ function podval_ctor_frontend_config( $product_id ) {
 		'exts'        => array( 'png', 'jpg', 'jpeg', 'webp', 'pdf', 'svg', 'tif', 'tiff', 'psd', 'ai', 'eps' ),
 		'uploadsDays' => $days,
 		'fonts'       => podval_ctor_fonts(),
-		'textColors'  => array(
-			array( 'hex' => '#ffffff', 'label' => 'Белый' ),
-			array( 'hex' => '#121212', 'label' => 'Чёрный' ),
-			array( 'hex' => '#ffd60a', 'label' => 'Жёлтый' ),
-			array( 'hex' => '#d7263d', 'label' => 'Красный' ),
-			array( 'hex' => '#2f6b1c', 'label' => 'Зелёный' ),
-			array( 'hex' => '#5b88e6', 'label' => 'Голубой' ),
-		),
+		'textColors'  => podval_ctor_text_colors(),
 		'templates'   => $tpl_links,
 		'bulkFrom'    => 5,
 		'contact'     => array( 'telegram' => (string) podval_brand( 'telegram' ), 'phone' => (string) podval_brand( 'phone' ) ),
@@ -443,6 +457,8 @@ function podval_ctor_sanitize_layout( $raw ) {
 				$item['font']   = sanitize_text_field( (string) ( $o['font'] ?? '' ) );
 				$item['color']  = sanitize_hex_color( (string) ( $o['color'] ?? '' ) ) ?: '#ffffff';
 				$item['stroke'] = ! empty( $o['stroke'] );
+				$item['sc']     = $item['stroke'] ? ( sanitize_hex_color( (string) ( $o['sc'] ?? '' ) ) ?: '' ) : '';
+				$item['ls']     = max( -0.1, min( 0.6, round( (float) ( $o['ls'] ?? 0 ), 2 ) ) );
 				$item['align']  = in_array( ( $o['align'] ?? '' ), array( 'left', 'center', 'right' ), true ) ? $o['align'] : 'center';
 			}
 			$list[] = $item;
@@ -715,7 +731,7 @@ add_action( 'woocommerce_after_order_itemmeta', function( $item_id, $item ) {
 				$name = $o['name'] ? $o['name'] : 'файл';
 				echo '<div style="font-size:12px">' . ( $url ? '<a href="' . esc_url( $url ) . '" target="_blank">' . esc_html( $name ) . '</a>' : esc_html( $name ) ) . ' — ' . esc_html( $geo . ( $o['size'] ? ', ' . $o['size'] : '' ) . ( $o['dpi'] ? ', ' . $o['dpi'] . ' dpi' : '' ) ) . '</div>';
 			} else {
-				echo '<div style="font-size:12px">«' . esc_html( str_replace( "\n", ' / ', $o['text'] ) ) . '» — ' . esc_html( $o['font'] . ', ' . $o['color'] . ( $o['stroke'] ? ', обводка' : '' ) . ', ' . $geo ) . '</div>';
+				echo '<div style="font-size:12px">«' . esc_html( str_replace( "\n", ' / ', $o['text'] ) ) . '» — ' . esc_html( $o['font'] . ', ' . $o['color'] . ( $o['stroke'] ? ', обводка ' . ( $o['sc'] ?? '' ) : '' ) . ( ! empty( $o['ls'] ) ? ', интервал ' . $o['ls'] . ' em' : '' ) . ( 'center' !== ( $o['align'] ?? 'center' ) ? ', выравнивание ' . $o['align'] : '' ) . ', ' . $geo ) . '</div>';
 			}
 		}
 	}

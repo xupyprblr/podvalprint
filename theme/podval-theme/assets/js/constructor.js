@@ -82,7 +82,7 @@
 		zoom: 1,
 		zt: {},
 		frame: true,
-		style: { font: (FONTS[0] || {}).family || 'Onest', color: '#ffffff', stroke: false, align: 'center' },
+		style: { font: (FONTS[0] || {}).family || 'Onest', color: '#ffffff', stroke: false, sc: '', ls: 0, align: 'center' },
 		error: null
 	};
 	var seq = 1;
@@ -218,9 +218,38 @@
 		var f = fontOf(o);
 		measureCtx.font = f.weight + ' 100px "' + f.family + '"';
 		var lines = String(o.text || ' ').split('\n');
+		var ls = (o.ls || 0) * 100;
 		var w = 1;
-		lines.forEach(function (l) { w = Math.max(w, measureCtx.measureText(l || ' ').width); });
+		lines.forEach(function (l) { w = Math.max(w, measureCtx.measureText(l || ' ').width + ls * chars(l || ' ').length); });
 		return { w: o.fs * w / 100, h: o.fs * lines.length * 1.05 };
+	}
+	function chars(s) { return Array.from ? Array.from(s) : s.split(''); }
+	/* Цвет обводки: свой или контрастный к цвету букв. */
+	function strokeOf(o) { return o.sc || strokeFor(o.color); }
+	/* Пересчёт размера надписи после правки. Точка привязки — верхний край
+	   со стороны выравнивания: левая надпись растёт вправо, правая — влево,
+	   центральная — в обе стороны, новые строки — вниз. */
+	function reflow(o, zkey) {
+		var a = (o.rot || 0) * Math.PI / 180;
+		var c = Math.cos(a);
+		var s = Math.sin(a);
+		var k = o.align === 'left' ? -1 : (o.align === 'right' ? 1 : 0);
+		function off() { var lx = k * o.w / 2; var ly = -o.h / 2; return { x: c * lx - s * ly, y: s * lx + c * ly }; }
+		var p0 = off();
+		var ax = o.x + o.w / 2 + p0.x;
+		var ay = o.y + o.h / 2 + p0.y;
+		if (o.auto) autoSize(o, zkey); else fitText(o);
+		var p1 = off();
+		o.x = ax - p1.x - o.w / 2;
+		o.y = ay - p1.y - o.h / 2;
+	}
+	/* Надпись к краю или центру рамки (по габариту с учётом поворота). */
+	function alignTo(o, side, zkey) {
+		var d = dims(zkey);
+		var b = bbox(o);
+		if (side === 'left') o.x -= b.x;
+		else if (side === 'right') o.x += d.w - (b.x + b.w);
+		else o.x += d.w / 2 - (b.x + b.w / 2);
 	}
 	/* Новая надпись подстраивается под зону, пока её не масштабировали вручную. */
 	function autoSize(o, zkey) {
@@ -417,9 +446,10 @@
 	}
 	function addText(text) {
 		var z = dims(S.zone);
-		var o = { id: uid('o'), type: 'text', text: text || t('text.default'), font: S.style.font, color: S.style.color, stroke: S.style.stroke, align: S.style.align, fs: 4, x: 0, y: 0, w: 1, h: 1, rot: 0, auto: true };
+		var st = S.style;
+		var o = { id: uid('o'), type: 'text', text: text || t('text.default'), font: st.font, color: st.color, stroke: st.stroke, sc: st.sc || '', ls: st.ls || 0, align: st.align, fs: 4, x: 0, y: 0, w: 1, h: 1, rot: 0, auto: true };
 		autoSize(o, S.zone);
-		o.x = (z.w - o.w) / 2;
+		alignTo(o, o.align, S.zone);
 		o.y = (S.zone === 'front' || S.zone === 'back') ? z.h * 0.12 : (z.h - o.h) / 2;
 		if (S.zone === 'front' || S.zone === 'back') {
 			var below = 0;
@@ -547,7 +577,8 @@
 			span.style.font = f.weight + ' ' + o.fs * G.ppc + 'px/1.05 "' + f.family + '"';
 			span.style.color = o.color;
 			span.style.textAlign = o.align;
-			span.style.webkitTextStroke = o.stroke ? Math.max(1, o.fs * G.ppc * 0.16) + 'px ' + strokeFor(o.color) : '';
+			span.style.letterSpacing = o.ls ? o.ls + 'em' : '';
+			span.style.webkitTextStroke = o.stroke ? Math.max(1, o.fs * G.ppc * 0.16) + 'px ' + strokeOf(o) : '';
 			span.style.paintOrder = o.stroke ? 'stroke fill' : '';
 			if (span.textContent !== o.text) span.textContent = o.text;
 		}
@@ -844,6 +875,23 @@
 		if (fn) fn(pane(name));
 	}
 
+	/* Палитра цветов надписи: сетка кружков и свой цвет пипеткой.
+	   auto=true — первым идёт «Контрастный» (пустое значение). */
+	function palette(name, label, cur, auto) {
+		var list = C.textColors || [];
+		var known = '';
+		list.forEach(function (c) { if (lower(c.hex) === lower(cur)) known = c.label; });
+		var custom = !!cur && !known;
+		var shown = auto && !cur ? t('text.auto') : (known || (custom ? t('text.custom') : ''));
+		var html = '<fieldset class="ctor-pal"><legend class="pp-field__label">' + esc(label) + (shown ? ': <span class="pp-muted">' + esc(shown) + '</span>' : '') + '</legend><div class="ctor-pal__grid">';
+		if (auto) html += '<label class="ctor-pal__c ctor-pal__c--auto" title="' + esc(t('text.auto')) + '"><input type="radio" name="' + name + '" value=""' + (!cur ? ' checked' : '') + ' aria-label="' + esc(t('text.auto')) + '"><span></span></label>';
+		html += list.map(function (c) {
+			return '<label class="ctor-pal__c" style="--c:' + esc(c.hex) + '" title="' + esc(c.label) + '"><input type="radio" name="' + name + '" value="' + esc(c.hex) + '"' + (lower(c.hex) === lower(cur) ? ' checked' : '') + ' aria-label="' + esc(c.label) + '"><span></span></label>';
+		}).join('');
+		html += '<label class="ctor-pal__c ctor-pal__c--custom' + (custom ? ' is-on' : '') + '" title="' + esc(t('text.custom')) + '"' + (custom ? ' style="--c:' + esc(cur) + '"' : '') + '><input type="color" id="' + name + '-c" value="' + esc(custom ? cur : '#ff5500') + '" aria-label="' + esc(t('text.custom')) + '"><span></span></label>';
+		return html + '</div></fieldset>';
+	}
+
 	var PANELS = {
 		upload: function (el) {
 			var html = '<h2 class="pp-h pp-h--3">' + esc(t('upload.title')) + '</h2>';
@@ -877,22 +925,54 @@
 			var o = selObj();
 			var editing = o && o.type === 'text';
 			var st = editing ? o : S.style;
+			var texts = zoneObjs().filter(function (x) { return x.type === 'text'; });
 			var html = '<h2 class="pp-h pp-h--3">' + esc(t('text.title')) + '</h2>';
-			html += '<div class="pp-field ctor-field"><label class="pp-field__label" for="ctor-text">' + esc(t('text.field')) + '</label><textarea class="pp-textarea" id="ctor-text" rows="3" maxlength="300" placeholder="' + esc(t('text.default')) + '">' + esc(editing ? o.text : '') + '</textarea></div>';
-			if (!editing) html += '<button type="button" class="pp-btn pp-btn--secondary" data-act="add-text">' + ic('plus') + esc(t('text.add')) + '</button><p class="pp-small pp-muted">' + esc(t('text.hint')) + '</p>';
-			html += '<div class="ctor-field"><span class="pp-field__label">' + esc(t('text.font')) + '</span><div class="ctor-tx__fonts">' + FONTS.map(function (f) {
-				return '<button type="button" class="pp-chip" data-font="' + esc(f.family) + '" aria-pressed="' + (st.font === f.family) + '" style="font-family:\'' + esc(f.family) + '\';font-weight:' + f.weight + '">' + esc(f.label) + '</button>';
-			}).join('') + '</div></div>';
-			var cname = '';
-			(C.textColors || []).forEach(function (c) { if (lower(c.hex) === lower(st.color)) cname = c.label; });
-			html += '<fieldset class="pp-swatches ctor-tx__colors"><legend class="pp-field__label">' + esc(t('text.color')) + (cname ? ': <span class="pp-muted">' + esc(cname) + '</span>' : '') + '</legend>' + (C.textColors || []).map(function (c) {
-				return '<label class="pp-swatch" style="--swatch:' + esc(c.hex) + '" aria-label="' + esc(c.label) + '"><input type="radio" name="ctor-tcolor" value="' + esc(c.hex) + '"' + (lower(c.hex) === lower(st.color) ? ' checked' : '') + '><span class="pp-swatch__dot"></span></label>';
-			}).join('') + '</fieldset>';
-			var al = [['left', 'L'], ['center', 'C'], ['right', 'R']];
-			html += '<div class="ctor-tx__opts"><label class="pp-switch"><input type="checkbox" role="switch" id="ctor-stroke"' + (st.stroke ? ' checked' : '') + '>' + esc(t('text.stroke')) + '</label><div class="pp-zones ctor-tx__align" role="group" aria-label="' + esc(t('text.align')) + '">' + al.map(function (a) {
-				var on = st.align === a[0];
-				return '<button type="button" class="pp-zone" data-align="' + a[0] + '" aria-pressed="' + on + '" aria-selected="' + on + '" aria-label="' + esc(t('text.' + a[0])) + '">' + a[1] + '</button>';
-			}).join('') + '</div></div>';
+
+			// Слои-надписи этой стороны: выбрать или удалить, плюс новая.
+			if (texts.length) {
+				html += '<div class="ctor-field"><span class="pp-field__label">' + esc(t('text.list')) + '</span><ul class="ctor-tx__list">' + texts.map(function (x) {
+					var first = x.text.split('\n')[0] || ' ';
+					return '<li class="ctor-tx__item' + (x.id === S.sel ? ' is-sel' : '') + (x.hidden ? ' is-hidden' : '') + '" data-layer="' + x.id + '"><span class="ctor-tx__dot" style="background:' + esc(x.color) + '"></span><b style="font-family:\'' + esc(fontOf(x).family) + '\'">' + esc(first) + '</b>'
+						+ '<button type="button" class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s" data-tdel="' + x.id + '" aria-label="' + esc(t('text.remove', first)) + '">' + ic('trash') + '</button></li>';
+				}).join('') + '</ul></div>';
+			}
+			html += '<div class="pp-field ctor-field"><label class="pp-field__label" for="ctor-text">' + esc(t(editing ? 'text.field' : 'text.field_new')) + '</label><textarea class="pp-textarea" id="ctor-text" rows="3" maxlength="300" placeholder="' + esc(t('text.default')) + '">' + esc(editing ? o.text : '') + '</textarea></div>';
+			html += '<button type="button" class="pp-btn pp-btn--secondary" data-act="add-text">' + ic('plus') + esc(t(editing ? 'text.add_more' : 'text.add')) + '</button>';
+			if (!texts.length) html += '<p class="pp-small pp-muted">' + esc(t('text.hint')) + '</p>';
+
+			// Выравнивание: к краю рамки; строки многострочной надписи — так же.
+			var al = [['left', 'align-left'], ['center', 'align-center'], ['right', 'align-right']];
+			html += '<div class="ctor-field"><span class="pp-field__label">' + esc(t('text.align')) + '</span><div class="pp-zones ctor-tx__align" role="group" aria-label="' + esc(t('text.align')) + '">' + al.map(function (x) {
+				var on = st.align === x[0];
+				return '<button type="button" class="pp-zone" data-align="' + x[0] + '" aria-pressed="' + on + '" aria-selected="' + on + '" aria-label="' + esc(t('text.' + x[0])) + '" title="' + esc(t('text.' + x[0])) + '">' + ic(x[1]) + '</button>';
+			}).join('') + '</div><p class="pp-small pp-muted">' + esc(t('text.align_hint')) + '</p></div>';
+
+			// Шрифты по группам, каждый — в своём начертании.
+			var cats = [];
+			var byCat = {};
+			FONTS.forEach(function (f) {
+				var c = f.cat || 'sans';
+				if (!byCat[c]) { byCat[c] = []; cats.push(c); }
+				byCat[c].push(f);
+			});
+			html += '<div class="ctor-field"><span class="pp-field__label">' + esc(t('text.font')) + ': <span class="pp-muted">' + esc(fontOf(st).label) + '</span></span>';
+			cats.forEach(function (c) {
+				if (cats.length > 1) html += '<span class="pp-small pp-muted ctor-tx__cat">' + esc(t('text.cats.' + c)) + '</span>';
+				html += '<div class="ctor-tx__fonts">' + byCat[c].map(function (f) {
+					return '<button type="button" class="pp-chip" data-font="' + esc(f.family) + '" aria-pressed="' + (st.font === f.family) + '" style="font-family:\'' + esc(f.family) + '\';font-weight:' + f.weight + '">' + esc(f.label) + '</button>';
+				}).join('') + '</div>';
+			});
+			html += '</div>';
+
+			html += palette('ctor-tcolor', t('text.color'), st.color, false);
+
+			// Обводка: включить и выбрать цвет (по умолчанию — контрастный к буквам).
+			html += '<div class="ctor-field"><label class="pp-switch"><input type="checkbox" role="switch" id="ctor-stroke"' + (st.stroke ? ' checked' : '') + '>' + esc(t('text.stroke')) + '</label>';
+			if (st.stroke) html += palette('ctor-scolor', t('text.stroke_color'), st.sc || '', true);
+			html += '</div>';
+
+			var ls = st.ls || 0;
+			html += '<div class="ctor-field"><div class="ctor-row"><label class="pp-field__label" for="ctor-ls">' + esc(t('text.spacing')) + '</label><output class="pp-small pp-muted" id="ctor-ls-v">' + lsLabel(ls) + '</output></div><input type="range" class="ctor-range" id="ctor-ls" min="-0.1" max="0.6" step="0.01" value="' + ls + '"></div>';
 			el.innerHTML = html;
 		},
 
@@ -1407,7 +1487,9 @@
 			if (name === 'pick') pickFiles();
 			if (name === 'add-text') {
 				var ta = $('ctor-text');
-				var o = addText(ta && ta.value.trim() ? ta.value : '');
+				var cur = selObj();
+				var fresh = cur && cur.type === 'text';
+				var o = addText(!fresh && ta && ta.value.trim() ? ta.value : '');
 				setTimeout(function () { var x = $('ctor-text'); if (x) { x.focus(); x.select(); } }, 0);
 				return o;
 			}
@@ -1426,6 +1508,7 @@
 		}
 		if ((b = e.target.closest('[data-hide]'))) { var oh = findObj(b.dataset.hide); if (oh) { oh.hidden = !oh.hidden; if (oh.hidden && S.sel === oh.id) S.sel = null; commit(); refresh(true); } return; }
 		if ((b = e.target.closest('[data-lock]'))) { var ol = findObj(b.dataset.lock); if (ol) { ol.locked = !ol.locked; commit(); refresh(true); } return; }
+		if ((b = e.target.closest('[data-tdel]'))) { S.sel = b.dataset.tdel; act('delete'); return; }
 		if ((b = e.target.closest('[data-layer]'))) { S.sel = b.dataset.layer; refresh(true); return; }
 		if ((b = e.target.closest('#ctor-more'))) { toggleBreakdown(); return; }
 		if ((b = e.target.closest('#ctor-cart'))) { toCart(); return; }
@@ -1440,7 +1523,9 @@
 		var el = e.target;
 		if (el.name === 'ctor-color') { S.color = el.value; save(); renderStage(); renderSummary(); if (S.panel === 'product') renderPanel('product'); return; }
 		if (el.name === 'ctor-model') { S.model = el.value; Object.keys(S.qty).forEach(function (k) { if (!sizeAvailable(k)) delete S.qty[k]; }); Object.keys(S.zt).forEach(clampZone); save(); renderStage(); renderPanel('product'); renderSummary(); return; }
-		if (el.name === 'ctor-tcolor') { setStyle('color', el.value); return; }
+		if (el.name === 'ctor-tcolor' || el.id === 'ctor-tcolor-c') { setStyle('color', el.value); return; }
+		if (el.name === 'ctor-scolor' || el.id === 'ctor-scolor-c') { setStyle('sc', el.value); return; }
+		if (el.id === 'ctor-ls') { setStyle('ls', Math.round(parseFloat(el.value) * 100) / 100); return; }
 		if (el.id === 'ctor-stroke') { setStyle('stroke', el.checked); return; }
 		if (el.id === 'ctor-file') { handleFiles(el.files); el.value = ''; return; }
 		if (el.id === 'ctor-text') { commit(); if (S.panel === 'layers') renderPanel(); }
@@ -1451,27 +1536,38 @@
 		var o = selObj();
 		if (!o || o.type !== 'text') return;
 		o.text = e.target.value || ' ';
-		if (o.auto) {
-			var cx = o.x + o.w / 2;
-			var cy = o.y + o.h / 2;
-			autoSize(o, zoneOf(o.id));
-			o.x = cx - o.w / 2;
-			o.y = cy - o.h / 2;
-		} else {
-			fitText(o, true);
-		}
+		reflow(o, zoneOf(o.id));
 		renderStage();
 		renderSummary();
+		syncTextList(o);
 	});
+	/* Живой предпросмотр без записи в историю: цвет из пипетки и интервал. */
+	root.addEventListener('input', function (e) {
+		var id = e.target.id;
+		if (id !== 'ctor-tcolor-c' && id !== 'ctor-scolor-c' && id !== 'ctor-ls') return;
+		var o = selObj();
+		var val = id === 'ctor-ls' ? Math.round(parseFloat(e.target.value) * 100) / 100 : e.target.value;
+		var key = id === 'ctor-ls' ? 'ls' : (id === 'ctor-tcolor-c' ? 'color' : 'sc');
+		if (id === 'ctor-ls') { var out = $('ctor-ls-v'); if (out) out.textContent = lsLabel(val); }
+		if (o && o.type === 'text') {
+			o[key] = val;
+			if (key === 'ls') reflow(o, zoneOf(o.id));
+			renderStage();
+		}
+	});
+	function lsLabel(v) { return (v > 0 ? '+' : '') + Math.round(v * 100) + '%'; }
+	/* Подпись строки в списке надписей — без перерисовки всей панели. */
+	function syncTextList(o) {
+		var b = document.querySelector('.ctor-tx__item[data-layer="' + o.id + '"] b');
+		if (b) b.textContent = o.text.split('\n')[0] || ' ';
+	}
 
 	function setStyle(key, val) {
 		var o = selObj();
 		if (o && o.type === 'text') {
 			o[key] = val;
-			if (key === 'font') {
-				if (o.auto) { var cx = o.x + o.w / 2; autoSize(o, zoneOf(o.id)); o.x = cx - o.w / 2; }
-				else fitText(o, true);
-			}
+			if (key === 'align' && !o.locked) alignTo(o, val, zoneOf(o.id));
+			if (key === 'font' || key === 'ls') reflow(o, zoneOf(o.id));
 			commit();
 		}
 		S.style[key] = val;
@@ -1625,11 +1721,12 @@
 							g.textAlign = o.align;
 							var lines = o.text.split('\n');
 							var x = o.align === 'left' ? -w / 2 : (o.align === 'right' ? w / 2 : 0);
+							var ls = (o.ls || 0) * fs;
 							lines.forEach(function (l, i) {
 								var y = -h / 2 + fs * 1.05 * (i + 0.5);
-								if (o.stroke) { g.lineJoin = 'round'; g.lineWidth = fs * 0.16; g.strokeStyle = strokeFor(o.color); g.strokeText(l, x, y); }
+								if (o.stroke) { g.lineJoin = 'round'; g.lineWidth = fs * 0.16; g.strokeStyle = strokeOf(o); drawLine(g, 'strokeText', l, x, y, ls, o.align); }
 								g.fillStyle = o.color;
-								g.fillText(l, x, y);
+								drawLine(g, 'fillText', l, x, y, ls, o.align);
 							});
 						}
 						g.restore();
@@ -1648,6 +1745,21 @@
 				});
 			});
 		});
+	}
+
+	/* Строка с межбуквенным интервалом: через ctx.letterSpacing, а где его нет — по буквам.
+	   Интервал стоит и после последней буквы, как в CSS, чтобы совпадал размер на экране. */
+	function drawLine(g, fn, line, x, y, ls, align) {
+		if (!ls) { g[fn](line, x, y); return; }
+		if ('letterSpacing' in g) { g.letterSpacing = ls + 'px'; g[fn](line, x, y); g.letterSpacing = '0px'; return; }
+		var cs = chars(line);
+		var total = 0;
+		cs.forEach(function (ch) { total += g.measureText(ch).width + ls; });
+		var cx = align === 'left' ? x : (align === 'right' ? x - total : x - total / 2);
+		var keep = g.textAlign;
+		g.textAlign = 'left';
+		cs.forEach(function (ch) { g[fn](ch, cx, y); cx += g.measureText(ch).width + ls; });
+		g.textAlign = keep;
 	}
 
 	function post(data) {
@@ -1681,6 +1793,8 @@
 					item.font = fontOf(o).label;
 					item.color = o.color;
 					item.stroke = !!o.stroke;
+					if (o.stroke) item.sc = strokeOf(o);
+					item.ls = o.ls || 0;
 					item.align = o.align;
 				}
 				return item;
@@ -1754,7 +1868,7 @@
 		document.fonts.addEventListener('loadingdone', refitTexts);
 	}
 	function refitTexts() {
-		Object.keys(S.objs).forEach(function (z) { S.objs[z].forEach(function (o) { if (o.type === 'text') { if (o.auto) { var cx = o.x + o.w / 2; autoSize(o, z); o.x = cx - o.w / 2; } else { fitText(o, true); } } }); });
+		Object.keys(S.objs).forEach(function (z) { S.objs[z].forEach(function (o) { if (o.type === 'text') reflow(o, z); }); });
 		hist.cur = snap();
 		if (!drag) refresh(S.panel === 'text' || S.panel === 'layers');
 	}

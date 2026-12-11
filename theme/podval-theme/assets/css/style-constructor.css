@@ -64,11 +64,29 @@
 /* Панель «Текст» */
 .ctor-tx__fonts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .ctor-tx__fonts .pp-chip { justify-content: flex-start; font-size: 16px; overflow: hidden; white-space: nowrap; }
-.ctor-tx__colors { gap: 6px; }
-.ctor-tx__colors .pp-swatch { padding-right: 6px; }
-.ctor-tx__colors .pp-swatch:has(input:checked) { padding-right: 5.5px; }
-.ctor-tx__opts { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.ctor-tx__align .pp-zone { padding: 0 10px; }
+.ctor-tx__cat { margin-top: 4px; }
+.ctor-tx__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ctor-tx__item { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 2px 2px 2px 10px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; }
+.ctor-tx__item:hover { border-color: var(--line-strong); }
+.ctor-tx__item.is-sel { border: 2px solid var(--ink); padding: 1.5px 1.5px 1.5px 9.5px; }
+.ctor-tx__item.is-hidden b { opacity: .45; }
+.ctor-tx__item b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.ctor-tx__dot { flex: none; width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.ctor-tx__align { width: 100%; }
+.ctor-tx__align .pp-zone { flex: 1; justify-content: center; padding: 0 10px; }
+
+/* Палитра надписи */
+.ctor-pal { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ctor-pal__grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.ctor-pal__c { position: relative; display: block; aspect-ratio: 1; border-radius: 50%; cursor: pointer; }
+.ctor-pal__c input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.ctor-pal__c span { position: absolute; inset: 3px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1.5px var(--line-strong); pointer-events: none; }
+.ctor-pal__c:hover span { inset: 2px; }
+.ctor-pal__c:has(input:checked), .ctor-pal__c.is-on { box-shadow: 0 0 0 2px var(--ink); }
+.ctor-pal__c:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ctor-pal__c--custom:not(.is-on) span { background: conic-gradient(#ff3b3b, #ffd60a, #3bd16f, #2fa8ff, #8a4dff, #ff3bb5, #ff3b3b); }
+.ctor-pal__c--auto span { background: linear-gradient(135deg, #fff 50%, #121212 50%); }
+.ctor-range { width: 100%; accent-color: var(--ink); }
 .ctor-field { display: grid; gap: 6px; }
 
 /* Панель «Изделие» */
