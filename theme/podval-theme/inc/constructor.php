@@ -206,8 +206,23 @@ function podval_ctor_fonts() {
 		array( 'family' => 'Onest',       'label' => 'Onest',      'weight' => 800, 'cat' => 'sans' ),
 		array( 'family' => 'Golos Text',  'label' => 'Golos',      'weight' => 600, 'cat' => 'sans' ),
 		array( 'family' => 'Montserrat',  'label' => 'Montserrat', 'weight' => 700, 'cat' => 'sans' ),
+		array( 'family' => 'Rubik',       'label' => 'Rubik',      'weight' => 700, 'cat' => 'sans' ),
+		array( 'family' => 'Exo 2',       'label' => 'Exo 2',      'weight' => 700, 'cat' => 'sans' ),
+		array( 'family' => 'Oswald',      'label' => 'Oswald',     'weight' => 600, 'cat' => 'sans' ),
 		array( 'family' => 'Bitter',      'label' => 'Bitter',     'weight' => 800, 'cat' => 'serif' ),
+		array( 'family' => 'Playfair Display', 'label' => 'Playfair', 'weight' => 800, 'cat' => 'serif' ),
+		array( 'family' => 'Lora',        'label' => 'Lora',       'weight' => 700, 'cat' => 'serif' ),
 		array( 'family' => 'Horizon',     'label' => 'Horizon',    'weight' => 700, 'cat' => 'display' ),
+		array( 'family' => 'Russo One',   'label' => 'Russo One',  'weight' => 400, 'cat' => 'display' ),
+		array( 'family' => 'Unbounded',   'label' => 'Unbounded',  'weight' => 800, 'cat' => 'display' ),
+		array( 'family' => 'Rubik Mono One', 'label' => 'Rubik Mono', 'weight' => 400, 'cat' => 'display' ),
+		array( 'family' => 'Press Start 2P', 'label' => 'Пиксельный', 'weight' => 400, 'cat' => 'display' ),
+		array( 'family' => 'Caveat',      'label' => 'Caveat',     'weight' => 700, 'cat' => 'script' ),
+		array( 'family' => 'Lobster',     'label' => 'Lobster',    'weight' => 400, 'cat' => 'script' ),
+		array( 'family' => 'Pacifico',    'label' => 'Pacifico',   'weight' => 400, 'cat' => 'script' ),
+		array( 'family' => 'Bad Script',  'label' => 'Bad Script', 'weight' => 400, 'cat' => 'script' ),
+		array( 'family' => 'Amatic SC',   'label' => 'Amatic',     'weight' => 700, 'cat' => 'script' ),
+		array( 'family' => 'JetBrains Mono', 'label' => 'JetBrains Mono', 'weight' => 700, 'cat' => 'mono' ),
 	);
 	if ( function_exists( 'podval_tpl_script_fonts' ) ) {
 		foreach ( podval_tpl_script_fonts() as $f ) {

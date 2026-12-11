@@ -861,6 +861,7 @@
 	function pane(name) { return root.querySelector('.ctor-panel__pane[data-pane="' + name + '"]'); }
 
 	function setPanel(name) {
+		if (name !== S.panel) fontOpen = false;
 		S.panel = name;
 		root.querySelectorAll('.ctor-rail [data-panel]').forEach(function (b) {
 			if (b.dataset.panel === name) b.setAttribute('aria-current', 'true');
@@ -873,6 +874,34 @@
 		name = name || S.panel;
 		var fn = PANELS[name];
 		if (fn) fn(pane(name));
+	}
+
+	/* Список шрифтов остаётся открытым после выбора, чтобы перебирать шрифты подряд;
+	   при перерисовке панели возвращаем прокрутку и фокус. */
+	var fontOpen = false;
+	var fontScroll = 0;
+	var fontFocus = false;
+	function fontList() { return $('ctor-font-list'); }
+	function restoreFontList() {
+		var l = fontList();
+		if (!l) return;
+		l.scrollTop = fontScroll;
+		if (fontFocus) { var on = l.querySelector('.is-on') || l.querySelector('[role="option"]'); if (on) on.focus({ preventScroll: true }); }
+	}
+	function setFontOpen(open, focusList) {
+		var l = fontList();
+		var btn = $('ctor-font-btn');
+		fontOpen = !!open && !!l;
+		fontFocus = fontOpen && !!focusList;
+		if (!l) return;
+		l.hidden = !fontOpen;
+		if (btn) btn.setAttribute('aria-expanded', String(fontOpen));
+		if (fontOpen) {
+			var on = l.querySelector('.is-on');
+			if (on) l.scrollTop = on.offsetTop - l.clientHeight / 2 + on.offsetHeight / 2;
+			fontScroll = l.scrollTop;
+			if (focusList && on) on.focus({ preventScroll: true });
+		}
 	}
 
 	/* Палитра цветов надписи: сетка кружков и свой цвет пипеткой.
@@ -944,12 +973,18 @@
 
 			// Выравнивание: к краю рамки; строки многострочной надписи — так же.
 			var al = [['left', 'align-left'], ['center', 'align-center'], ['right', 'align-right']];
-			html += '<div class="ctor-field"><span class="pp-field__label">' + esc(t('text.align')) + '</span><div class="pp-zones ctor-tx__align" role="group" aria-label="' + esc(t('text.align')) + '">' + al.map(function (x) {
+			html += '<div class="ctor-field"><span class="pp-field__label">' + esc(t('text.align')) + '</span><div class="pp-zones ctor-tx__align" role="group" aria-label="' + esc(t('text.align')) + '" title="' + esc(t('text.align_hint')) + '">' + al.map(function (x) {
 				var on = st.align === x[0];
 				return '<button type="button" class="pp-zone" data-align="' + x[0] + '" aria-pressed="' + on + '" aria-selected="' + on + '" aria-label="' + esc(t('text.' + x[0])) + '" title="' + esc(t('text.' + x[0])) + '">' + ic(x[1]) + '</button>';
-			}).join('') + '</div><p class="pp-small pp-muted">' + esc(t('text.align_hint')) + '</p></div>';
+			}).join('') + '</div></div>';
 
-			// Шрифты по группам, каждый — в своём начертании.
+			// Шрифт — выпадающий список по группам; образец — сама надпись в этом шрифте.
+			var sample = (editing ? o.text.split('\n')[0] : '').trim().slice(0, 24) || t('text.default');
+			var cur = fontOf(st);
+			html += '<div class="ctor-field ctor-fsel"><span class="pp-field__label" id="ctor-font-l">' + esc(t('text.font')) + '</span>'
+				+ '<button type="button" class="ctor-fsel__btn" id="ctor-font-btn" aria-haspopup="listbox" aria-expanded="' + fontOpen + '" aria-controls="ctor-font-list" aria-labelledby="ctor-font-l ctor-font-btn">'
+				+ '<span class="ctor-fsel__name" style="font-family:\'' + esc(cur.family) + '\';font-weight:' + cur.weight + '">' + esc(cur.label) + '</span><span class="pp-small pp-muted">' + esc(t('text.cats.' + (cur.cat || 'sans'))) + '</span>' + ic('chevron-down') + '</button>'
+				+ '<div class="ctor-fsel__pop" id="ctor-font-list" role="listbox" aria-labelledby="ctor-font-l"' + (fontOpen ? '' : ' hidden') + '>';
 			var cats = [];
 			var byCat = {};
 			FONTS.forEach(function (f) {
@@ -957,14 +992,14 @@
 				if (!byCat[c]) { byCat[c] = []; cats.push(c); }
 				byCat[c].push(f);
 			});
-			html += '<div class="ctor-field"><span class="pp-field__label">' + esc(t('text.font')) + ': <span class="pp-muted">' + esc(fontOf(st).label) + '</span></span>';
 			cats.forEach(function (c) {
-				if (cats.length > 1) html += '<span class="pp-small pp-muted ctor-tx__cat">' + esc(t('text.cats.' + c)) + '</span>';
-				html += '<div class="ctor-tx__fonts">' + byCat[c].map(function (f) {
-					return '<button type="button" class="pp-chip" data-font="' + esc(f.family) + '" aria-pressed="' + (st.font === f.family) + '" style="font-family:\'' + esc(f.family) + '\';font-weight:' + f.weight + '">' + esc(f.label) + '</button>';
-				}).join('') + '</div>';
+				html += '<div class="ctor-fsel__cat" role="presentation">' + esc(t('text.cats.' + c)) + '</div>';
+				html += byCat[c].map(function (f) {
+					var on = cur.family === f.family;
+					return '<div class="ctor-fsel__opt' + (on ? ' is-on' : '') + '" role="option" tabindex="-1" aria-selected="' + on + '" data-font="' + esc(f.family) + '"><span class="ctor-fsel__smp" style="font-family:\'' + esc(f.family) + '\';font-weight:' + f.weight + '">' + esc(sample) + '</span><span class="pp-small pp-muted">' + esc(f.label) + '</span></div>';
+				}).join('');
 			});
-			html += '</div>';
+			html += '</div></div>';
 
 			html += palette('ctor-tcolor', t('text.color'), st.color, false);
 
@@ -976,6 +1011,7 @@
 			var ls = st.ls || 0;
 			html += '<div class="ctor-field"><div class="ctor-row"><label class="pp-field__label" for="ctor-ls">' + esc(t('text.spacing')) + '</label><output class="pp-small pp-muted" id="ctor-ls-v">' + lsLabel(ls) + '</output></div><input type="range" class="ctor-range" id="ctor-ls" min="-0.1" max="0.6" step="0.01" value="' + ls + '"></div>';
 			el.innerHTML = html;
+			if (fontOpen) restoreFontList();
 		},
 
 		product: function (el) {
@@ -1498,7 +1534,14 @@
 			if (name === 'chart') openChart();
 			return;
 		}
-		if ((b = e.target.closest('[data-font]'))) { setStyle('font', b.dataset.font); return; }
+		if ((b = e.target.closest('#ctor-font-btn'))) { setFontOpen(!fontOpen, false); return; }
+		if ((b = e.target.closest('[data-font]'))) {
+			var fl = fontList();
+			fontScroll = fl ? fl.scrollTop : 0;
+			fontFocus = !!(fl && fl.contains(document.activeElement));
+			setStyle('font', b.dataset.font);
+			return;
+		}
 		if ((b = e.target.closest('[data-align]'))) { setStyle('align', b.dataset.align); return; }
 		if ((b = e.target.closest('[data-qty]'))) {
 			var s = b.dataset.qty;
@@ -1570,6 +1613,7 @@
 			o[key] = val;
 			if (key === 'align' && !o.locked) alignTo(o, val, zoneOf(o.id));
 			if (key === 'font' || key === 'ls') reflow(o, zoneOf(o.id));
+			if (key === 'font' && document.fonts) { var nf = fontOf(o); document.fonts.load(nf.weight + ' 40px "' + nf.family + '"', 'АБВабвABCabc').catch(function () {}); }
 			commit();
 		}
 		S.style[key] = val;
@@ -1584,6 +1628,25 @@
 	}
 	document.addEventListener('click', function (e) {
 		if (!$('ctor-breakdown').hidden && !e.target.closest('.ctor-summary__price')) toggleBreakdown(false);
+		if (fontOpen && !e.target.closest('.ctor-fsel')) setFontOpen(false);
+	});
+	root.addEventListener('scroll', function (e) { if (e.target.id === 'ctor-font-list') fontScroll = e.target.scrollTop; }, true);
+	/* Клавиатура в списке шрифтов: стрелки, Home/End, Enter/пробел — выбрать, Esc — закрыть. */
+	root.addEventListener('keydown', function (e) {
+		var btn = e.target.id === 'ctor-font-btn';
+		var opt = e.target.closest && e.target.closest('.ctor-fsel__opt');
+		if (btn && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setFontOpen(true, true); return; }
+		if (!opt) { if (btn && e.key === 'Escape' && fontOpen) { e.preventDefault(); setFontOpen(false); } return; }
+		var opts = [].slice.call(fontList().querySelectorAll('[role="option"]'));
+		var i = opts.indexOf(opt);
+		var to = null;
+		if (e.key === 'ArrowDown') to = opts[Math.min(opts.length - 1, i + 1)];
+		else if (e.key === 'ArrowUp') to = opts[Math.max(0, i - 1)];
+		else if (e.key === 'Home') to = opts[0];
+		else if (e.key === 'End') to = opts[opts.length - 1];
+		else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); opt.click(); return; }
+		else if (e.key === 'Escape' || e.key === 'Tab') { if (e.key === 'Escape') e.preventDefault(); setFontOpen(false); var fb = $('ctor-font-btn'); if (fb && e.key === 'Escape') fb.focus(); return; }
+		if (to) { e.preventDefault(); to.focus(); }
 	});
 
 	function openChart() {
@@ -1596,6 +1659,7 @@
 	document.addEventListener('keydown', function (e) {
 		var tag = (e.target.tagName || '').toLowerCase();
 		var typing = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
+		if (!typing && e.target.closest && e.target.closest('.ctor-fsel')) return;
 		var mod = e.ctrlKey || e.metaKey;
 		if (mod && (e.key === 'z' || e.key === 'Z' || e.key === 'я' || e.key === 'Я') && !typing) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
 		if (mod && (e.key === 'y' || e.key === 'н') && !typing) { e.preventDefault(); redo(); return; }
@@ -1856,13 +1920,20 @@
 
 	/* ═══════════ шрифты ═══════════ */
 
+	/* Сразу грузим только шрифты, которые стоят в надписях и в настройке по умолчанию;
+	   остальные браузер скачает сам, когда откроется список шрифтов. */
 	function loadFonts() {
 		if (!document.fonts) return;
-		var jobs = FONTS.map(function (f) {
+		FONTS.forEach(function (f) {
+			// Почерки из админки — без @font-face: регистрируем, грузится по требованию.
 			if (f.url && window.FontFace) {
-				var ff = new FontFace(f.family, 'url("' + f.url + '")', { weight: String(f.weight || 400) });
-				return ff.load().then(function (x) { document.fonts.add(x); }, function () {});
+				try { document.fonts.add(new FontFace(f.family, 'url("' + f.url + '")', { weight: String(f.weight || 400) })); } catch (e) {}
 			}
+		});
+		var used = {};
+		used[S.style.font] = true;
+		Object.keys(S.objs).forEach(function (z) { S.objs[z].forEach(function (o) { if (o.type === 'text') used[o.font] = true; }); });
+		var jobs = FONTS.filter(function (f) { return used[f.family]; }).map(function (f) {
 			// Образец с кириллицей: иначе грузится только латинский файл (unicode-range).
 			return document.fonts.load(f.weight + ' 40px "' + f.family + '"', 'АБВабвABCabc').catch(function () {});
 		});
@@ -1872,7 +1943,7 @@
 	function refitTexts() {
 		Object.keys(S.objs).forEach(function (z) { S.objs[z].forEach(function (o) { if (o.type === 'text') reflow(o, z); }); });
 		hist.cur = snap();
-		if (!drag) refresh(S.panel === 'text' || S.panel === 'layers');
+		if (!drag) refresh(false);
 	}
 
 	/* ═══════════ старт ═══════════ */
