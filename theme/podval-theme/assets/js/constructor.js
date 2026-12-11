@@ -130,7 +130,7 @@
 		{
 			try {
 				localStorage.setItem(STORE, JSON.stringify({
-					v: 1, model: S.model, color: S.color, qty: S.qty, objs: S.objs, zt: S.zt, frame: S.frame,
+					v: 1, model: S.model, color: S.color, qty: S.qty, objs: S.objs, zt: S.zt, frame: S.frame, note: S.note || '',
 					uploads: S.uploads.filter(function (u) { return u.status === 'ready'; }).map(function (u) {
 						return { id: u.id, fileId: u.fileId, name: u.name, ext: u.ext, url: u.url, src: u.remote, w: u.w, h: u.h };
 					})
@@ -155,6 +155,7 @@
 			});
 		}
 		S.frame = data.frame !== false;
+		S.note = typeof data.note === 'string' ? data.note.slice(0, 1000) : '';
 		(data.uploads || []).forEach(function (u) {
 			if (!u || !u.fileId) return;
 			S.uploads.push({ id: u.id, fileId: u.fileId, name: u.name, ext: u.ext, url: u.url, src: u.src, remote: u.src, w: u.w || 0, h: u.h || 0, status: 'ready' });
@@ -571,6 +572,11 @@
 		el.style.width = o.w * G.ppc + 'px';
 		el.style.height = o.h * G.ppc + 'px';
 		el.style.transform = o.rot ? 'rotate(' + o.rot + 'deg)' : '';
+		if (o.type === 'image') {
+			var im = el.querySelector('img');
+			var src = srcOf(o);
+			if (im && src && im.getAttribute('src') !== src) im.src = src;
+		}
 		if (o.type === 'text') {
 			var span = el.firstChild;
 			var f = fontOf(o);
@@ -705,6 +711,11 @@
 			} else if (isOut(o)) {
 				if (S.frame || !movable(S.zone)) html += toastHtml('warning', t('toast.out_t', zoneFormat(ZMAP[S.zone])), t('toast.out'), t('toast.out_a'), 'fit');
 				else html += toastHtml('warning', t('toast.edge_t'), t('toast.out'), '', '');
+			}
+			if (o.type === 'image' && !o.nobg && !o.bgSet) {
+				var bi = bgInfo[o.up];
+				if (!bi) analyzeBg(upOf(o));
+				else if (bi.solid) html += toastHtml('warning', t('bg.toast_t'), t('bg.toast'), t('bg.toast_a'), 'nobg');
 			}
 			if (isLow(o)) {
 				var u = upOf(o);
@@ -876,6 +887,126 @@
 		if (fn) fn(pane(name));
 	}
 
+	/* ═══════════ фон картинки ═══════════
+	   Печатаем картинку как есть, вместе с фоном. «Убрать фон» убирает только
+	   фон, связанный с краями картинки (заливка от краёв): тот же цвет внутри
+	   рисунка остаётся. Превью — в браузере, окончательно фон убирает дизайнер. */
+	var bgInfo = {};
+	var bgCut = {};
+	var BG_TOL = 48;
+	function bgPixels(im, max) {
+		var k = Math.min(1, max / Math.max(im.naturalWidth || 1, im.naturalHeight || 1));
+		var w = Math.max(1, Math.round(im.naturalWidth * k));
+		var h = Math.max(1, Math.round(im.naturalHeight * k));
+		var c = document.createElement('canvas');
+		c.width = w;
+		c.height = h;
+		var g = c.getContext('2d');
+		g.drawImage(im, 0, 0, w, h);
+		return { c: c, g: g, w: w, h: h, img: g.getImageData(0, 0, w, h) };
+	}
+	/* Фон по краям: доля прозрачных пикселей и медианный цвет непрозрачных. */
+	function edgeStats(d, w, h) {
+		var rs = [], gs = [], bs = [], clear = 0, all = 0;
+		function take(x, y) {
+			var p = (y * w + x) * 4;
+			all++;
+			if (d[p + 3] < 200) { clear++; return; }
+			rs.push(d[p]); gs.push(d[p + 1]); bs.push(d[p + 2]);
+		}
+		for (var x = 0; x < w; x++) { take(x, 0); take(x, h - 1); }
+		for (var y = 1; y < h - 1; y++) { take(0, y); take(w - 1, y); }
+		function med(a) { a.sort(function (m, n) { return m - n; }); return a[a.length >> 1] || 0; }
+		var rgb = [med(rs), med(gs), med(bs)];
+		var near = 0;
+		for (var i = 0; i < rs.length; i++) if (Math.abs(rs[i] - rgb[0]) + Math.abs(gs[i] - rgb[1]) + Math.abs(bs[i] - rgb[2]) <= BG_TOL) near++;
+		return { alpha: clear / all > 0.3, solid: clear / all <= 0.3 && near / all >= 0.9, rgb: rgb };
+	}
+	function analyzeBg(u) {
+		if (!u || bgInfo[u.id]) return;
+		if (!u.src) { bgInfo[u.id] = { none: true }; return; }
+		bgInfo[u.id] = { pending: true };
+		loadImg(u.src).then(function (im) {
+			try { var px = bgPixels(im, 200); bgInfo[u.id] = edgeStats(px.img.data, px.w, px.h); }
+			catch (e) { bgInfo[u.id] = { none: true }; }
+			renderToasts();
+			if (S.panel === 'upload') renderPanel('upload');
+		});
+	}
+	function cutBg(u) {
+		if (!u || !u.src) return Promise.resolve();
+		if (bgCut[u.id]) return bgCut[u.id].p;
+		var job = { url: '' };
+		job.p = loadImg(u.src).then(function (im) {
+			if (!im) return;
+			var px;
+			try { px = bgPixels(im, 1600); } catch (e) { return; }
+			var d = px.img.data, w = px.w, h = px.h, n = w * h;
+			var bg = edgeStats(d, w, h).rgb;
+			var seen = new Uint8Array(n);
+			var stack = new Int32Array(n);
+			var sp = 0;
+			function dist(i) { var p = i * 4; return d[p + 3] < 16 ? 0 : Math.abs(d[p] - bg[0]) + Math.abs(d[p + 1] - bg[1]) + Math.abs(d[p + 2] - bg[2]); }
+			function push(i) { if (!seen[i] && dist(i) <= BG_TOL) { seen[i] = 1; stack[sp++] = i; } }
+			var x, y, i;
+			for (x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+			for (y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+			while (sp) {
+				i = stack[--sp];
+				d[i * 4 + 3] = 0;
+				x = i % w;
+				if (x > 0) push(i - 1);
+				if (x < w - 1) push(i + 1);
+				if (i >= w) push(i - w);
+				if (i < n - w) push(i + w);
+			}
+			// Мягкий край: соседи убранного фона, близкие к нему по цвету, — полупрозрачные.
+			for (i = 0; i < n; i++) {
+				if (seen[i]) continue;
+				x = i % w;
+				if (!((x > 0 && seen[i - 1]) || (x < w - 1 && seen[i + 1]) || (i >= w && seen[i - w]) || (i < n - w && seen[i + w]))) continue;
+				var dd = dist(i);
+				if (dd < BG_TOL * 2) d[i * 4 + 3] = Math.round(d[i * 4 + 3] * (dd - BG_TOL) / BG_TOL);
+			}
+			px.g.putImageData(px.img, 0, 0);
+			return new Promise(function (resolve) {
+				px.c.toBlob(function (b) { if (b) job.url = URL.createObjectURL(b); resolve(); }, 'image/png');
+			});
+		}).then(function () { renderStage(); }, function () {});
+		bgCut[u.id] = job;
+		return job.p;
+	}
+	function srcOf(o) {
+		var u = upOf(o);
+		if (!u) return '';
+		if (o.nobg && u.src) {
+			var job = bgCut[u.id];
+			if (!job) cutBg(u);
+			else if (job.url) return job.url;
+		}
+		return u.src || '';
+	}
+	function waitCuts() {
+		var jobs = [];
+		Object.keys(S.objs).forEach(function (z) { S.objs[z].forEach(function (o) { if (o.type === 'image' && o.nobg && !o.hidden) jobs.push(cutBg(upOf(o))); }); });
+		return Promise.all(jobs);
+	}
+	/* Блок «Фон картинки» для выбранной картинки — вверху панели загрузок. */
+	function bgBlock() {
+		var o = selObj();
+		if (!o || o.type !== 'image') return '';
+		var u = upOf(o);
+		if (!u) return '';
+		var bi = bgInfo[u.id];
+		if (!bi) analyzeBg(u);
+		bi = bgInfo[u.id] || {};
+		var html = '<div class="ctor-bg"><div class="ctor-row"><span class="pp-field__label">' + esc(t('bg.title')) + '</span><span class="pp-small pp-muted ctor-bg__name">' + esc(u.name) + '</span></div>';
+		if (bi.alpha && !o.nobg) return html + '<p class="pp-small">' + ic('check') + esc(t('bg.clear')) + '</p></div>';
+		html += '<label class="pp-switch"><input type="checkbox" role="switch" id="ctor-nobg"' + (o.nobg ? ' checked' : '') + '>' + esc(t('bg.remove')) + '</label>';
+		var note = o.nobg ? (u.src ? 'bg.on' : 'bg.on_file') : (bi.solid ? 'bg.solid' : 'bg.off');
+		return html + '<p class="pp-small' + (!o.nobg && bi.solid ? '' : ' pp-muted') + '">' + esc(t(note)) + '</p></div>';
+	}
+
 	/* Список шрифтов остаётся открытым после выбора, чтобы перебирать шрифты подряд;
 	   при перерисовке панели возвращаем прокрутку и фокус. */
 	var fontOpen = false;
@@ -939,6 +1070,7 @@
 			if (S.error) {
 				html += '<div class="ctor-up__err" role="alert">' + ic('warning') + '<div><b>' + esc(t('upload.failed', S.error.name)) + '</b><span>' + esc(S.error.msg) + '</span><button type="button" class="pp-btn pp-btn--text pp-btn--s" data-act="pick">' + esc(t('upload.other')) + '</button></div></div>';
 			}
+			html += bgBlock();
 			var ready = S.uploads.filter(function (u) { return u.status === 'ready'; });
 			if (ready.length) {
 				html += '<div class="ctor-row"><span class="pp-field__label">' + esc(t('upload.mine')) + '</span><span class="pp-small">' + esc(t('upload.keep', C.uploadsDays)) + '</span></div><div class="ctor-up__grid">';
@@ -1060,7 +1192,7 @@
 						? '<span class="ctor-ly__thumb" style="font-family:\'' + esc(fontOf(o).family) + '\'">Аа</span>'
 						: '<span class="ctor-ly__thumb' + (u && u.src ? '' : ' pp-tex-concrete') + '"' + (u && u.src ? ' style="background-image:url(\'' + esc(u.src) + '\')"' : '') + '></span>';
 					var name = o.type === 'text' ? o.text.split('\n')[0] : (u ? u.name : '');
-					var meta = o.type === 'text' ? t('layers.text', fontOf(o).label) : objFormat(o);
+					var meta = o.type === 'text' ? t('layers.text', fontOf(o).label) : objFormat(o) + (o.nobg ? ' · ' + t('bg.layer') : '');
 					var out = !o.hidden && needsApproval(o) ? ' · <span class="ctor-ly__out">' + esc(t('layers.out')) + '</span>' : '';
 					return '<li class="ctor-ly__row' + (o.id === S.sel ? ' is-sel' : '') + (o.hidden ? ' is-hidden' : '') + '" data-layer="' + o.id + '">' + thumb + '<div class="ctor-ly__body"><b>' + esc(name) + '</b><span class="pp-small">' + esc(meta) + out + '</span></div>'
 						+ '<button type="button" class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s" data-hide="' + o.id + '" aria-pressed="' + !!o.hidden + '" aria-label="' + esc(t(o.hidden ? 'layers.show' : 'layers.hide')) + '">' + ic(o.hidden ? 'eye-off' : 'eye') + '</button>'
@@ -1239,6 +1371,11 @@
 			case 'down':
 				if (i > 0) { list.splice(i, 1); list.splice(i - 1, 0, o); }
 				break;
+			case 'nobg':
+				if (o.type !== 'image') return;
+				o.nobg = !o.nobg;
+				o.bgSet = true;
+				break;
 			case 'delete':
 				list.splice(i, 1);
 				S.sel = null;
@@ -1327,6 +1464,9 @@
 			e.preventDefault();
 			var changed = S.sel !== obj.id;
 			S.sel = obj.id;
+			// Настройки выбранного — в своей панели: картинка → «Загрузить», надпись → «Текст».
+			if (changed && obj.type === 'image' && S.panel === 'text') setPanel('upload');
+			else if (changed && obj.type === 'text' && S.panel === 'upload') setPanel('text');
 			if (changed) refresh(true);
 			if (obj.locked) return;
 			drag = { mode: 'move', o: obj, qx: q.x, qy: q.y, x0: obj.x, y0: obj.y, start: JSON.stringify(obj) };
@@ -1560,6 +1700,8 @@
 		if ((b = e.target.closest('[data-tdel]'))) { S.sel = b.dataset.tdel; act('delete'); return; }
 		if ((b = e.target.closest('[data-layer]'))) { S.sel = b.dataset.layer; refresh(true); return; }
 		if ((b = e.target.closest('#ctor-more'))) { toggleBreakdown(); return; }
+		if ((b = e.target.closest('#ctor-note-btn'))) { toggleNote(); return; }
+		if ((b = e.target.closest('[data-note-done]'))) { toggleNote(false); $('ctor-note-btn').focus(); return; }
 		if ((b = e.target.closest('#ctor-cart'))) { toCart(); return; }
 	});
 
@@ -1576,6 +1718,7 @@
 		if (el.name === 'ctor-scolor' || el.id === 'ctor-scolor-c') { setStyle('sc', el.value); return; }
 		if (el.id === 'ctor-ls') { setStyle('ls', Math.round(parseFloat(el.value) * 100) / 100); return; }
 		if (el.id === 'ctor-stroke') { setStyle('stroke', el.checked); return; }
+		if (el.id === 'ctor-nobg') { var on = selObj(); if (on && on.type === 'image' && !!on.nobg !== el.checked) act('nobg'); return; }
 		if (el.id === 'ctor-file') { handleFiles(el.files); el.value = ''; return; }
 		if (el.id === 'ctor-text') { commit(); if (S.panel === 'layers') renderPanel(); }
 	});
@@ -1627,6 +1770,29 @@
 		refresh(true);
 	}
 
+	/* Пожелания к заказу: всплывающее поле у кнопки «В корзину». */
+	function toggleNote(force) {
+		var box = $('ctor-note');
+		if (!box) return;
+		var open = typeof force === 'boolean' ? force : box.hidden;
+		box.hidden = !open;
+		$('ctor-note-btn').setAttribute('aria-expanded', String(open));
+		if (open) { var ta = $('ctor-note-text'); ta.value = S.note || ''; ta.focus(); }
+	}
+	function renderNote() {
+		var btn = $('ctor-note-btn');
+		if (!btn) return;
+		var has = !!(S.note || '').trim();
+		btn.classList.toggle('is-filled', has);
+		btn.title = has ? S.note.trim() : '';
+	}
+	root.addEventListener('input', function (e) {
+		if (e.target.id !== 'ctor-note-text') return;
+		S.note = e.target.value.slice(0, 1000);
+		save();
+		renderNote();
+	});
+
 	function toggleBreakdown(force) {
 		var box = $('ctor-breakdown');
 		var open = typeof force === 'boolean' ? force : box.hidden;
@@ -1636,6 +1802,8 @@
 	document.addEventListener('click', function (e) {
 		if (!$('ctor-breakdown').hidden && !e.target.closest('.ctor-summary__price')) toggleBreakdown(false);
 		if (fontOpen && !e.target.closest('.ctor-fsel')) setFontOpen(false);
+		var nb = $('ctor-note');
+		if (nb && !nb.hidden && !e.target.closest('.ctor-note')) toggleNote(false);
 	});
 	root.addEventListener('scroll', function (e) { if (e.target.id === 'ctor-font-list') fontScroll = e.target.scrollTop; }, true);
 	/* Клавиатура в списке шрифтов: стрелки, Home/End, Enter/пробел — выбрать, Esc — закрыть. */
@@ -1670,6 +1838,7 @@
 		var mod = e.ctrlKey || e.metaKey;
 		if (mod && (e.key === 'z' || e.key === 'Z' || e.key === 'я' || e.key === 'Я') && !typing) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
 		if (mod && (e.key === 'y' || e.key === 'н') && !typing) { e.preventDefault(); redo(); return; }
+		if (e.key === 'Escape' && $('ctor-note') && !$('ctor-note').hidden) { toggleNote(false); $('ctor-note-btn').focus(); return; }
 		if (typing) return;
 		var o = selObj();
 		if (e.key === 'Escape') { if (!$('ctor-breakdown').hidden) toggleBreakdown(false); else if (S.sel) { S.sel = null; refresh(true); } return; }
@@ -1776,7 +1945,7 @@
 			return list.reduce(function (pr, o) {
 				return pr.then(function () {
 					var u = upOf(o);
-					var draw = o.type === 'image' ? loadImg(u && u.src ? u.src : '') : Promise.resolve(null);
+					var draw = o.type === 'image' ? loadImg(srcOf(o)) : Promise.resolve(null);
 					return draw.then(function (im) {
 						g.save();
 						g.translate((o.x + o.w / 2) * ppc, (o.y + o.h / 2) * ppc);
@@ -1861,6 +2030,7 @@
 					item.file = u.fileId || 0;
 					item.name = u.name || '';
 					item.dpi = dpiOf(o);
+					if (o.nobg) item.nobg = 1;
 				} else {
 					item.text = o.text;
 					item.font = fontOf(o).label;
@@ -1886,7 +2056,7 @@
 		btn.disabled = true;
 		var used = ZONES.filter(function (z) { return visible(z.key).length; }).map(function (z) { return z.key; });
 		var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-		fonts.then(function () {
+		fonts.then(waitCuts).then(function () {
 			return Promise.all(used.map(function (k) {
 				return renderZonePng(k).then(function (b) { return uploadPreview(b, k); }, function () { return 0; });
 			}));
@@ -1905,6 +2075,7 @@
 			fd.append('offsets', JSON.stringify(offs));
 			fd.append('frame', S.frame ? '1' : '');
 			fd.append('approve', ZONES.some(function (z) { return issues(z.key).out; }) ? '1' : '');
+			fd.append('comment', (S.note || '').trim());
 			return post(fd);
 		}).then(function (res) {
 			if (!res || !res.success) throw new Error((res && res.data && res.data.message) || '');
@@ -1964,6 +2135,7 @@
 	hist.cur = snap();
 	syncHistory();
 	renderColors();
+	renderNote();
 	setPanel(S.panel);
 	refresh(false);
 	loadFonts();

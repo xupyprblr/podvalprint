@@ -270,3 +270,18 @@
 	.ctor-panel { width: 300px; }
 	.ctor-bar__saved { display: none; }
 }
+
+/* Фон выбранной картинки (панель «Загрузить») */
+.ctor-bg { display: grid; gap: 8px; padding: 12px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); }
+.ctor-bg p { margin: 0; }
+.ctor-bg p svg { vertical-align: -3px; margin-right: 6px; color: var(--success); }
+.ctor-bg__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Пожелания к заказу — у кнопки «В корзину» */
+.ctor-note { position: relative; margin-left: auto; }
+.ctor-note__btn { position: relative; gap: 6px; }
+.ctor-note__dot { display: none; position: absolute; top: 4px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent, #ffd60a); box-shadow: 0 0 0 1.5px var(--ink); }
+.ctor-note__btn.is-filled .ctor-note__dot { display: block; }
+.ctor-note__pop { position: absolute; right: 0; bottom: 56px; width: 380px; display: grid; gap: 8px; padding: 16px; background: var(--bg); border: 1.5px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-1); z-index: 6; }
+.ctor-note__pop .pp-textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.ctor-note__pop .ctor-row { align-items: center; }

@@ -124,6 +124,14 @@ $tools = array(
 	<div class="pp-summary ctor-summary">
 		<span class="pp-tex-concrete ctor-summary__thumb" aria-hidden="true"><?php echo podval_pp_icon( 'shirt', 'l' ); // phpcs:ignore ?></span>
 		<div class="pp-summary__info"><b id="ctor-sum-title"></b><span class="pp-small" id="ctor-sum-meta"></span></div>
+		<div class="ctor-note">
+			<button type="button" class="pp-btn pp-btn--text pp-btn--s ctor-note__btn" id="ctor-note-btn" aria-expanded="false" aria-controls="ctor-note"><?php echo podval_pp_icon( 'note', 's' ); // phpcs:ignore ?><span><?php echo esc_html( $c['note']['btn'] ?? '' ); ?></span><i class="ctor-note__dot" aria-hidden="true"></i></button>
+			<div class="ctor-note__pop" id="ctor-note" role="dialog" aria-labelledby="ctor-note-l" hidden>
+				<label class="pp-field__label" id="ctor-note-l" for="ctor-note-text"><?php echo esc_html( $c['note']['title'] ?? '' ); ?></label>
+				<textarea class="pp-textarea" id="ctor-note-text" rows="5" maxlength="1000" placeholder="<?php echo esc_attr( $c['note']['placeholder'] ?? '' ); ?>"></textarea>
+				<div class="ctor-row"><span class="pp-small pp-muted"><?php echo esc_html( $c['note']['hint'] ?? '' ); ?></span><button type="button" class="pp-btn pp-btn--secondary pp-btn--s" data-note-done><?php echo esc_html( $c['note']['done'] ?? '' ); ?></button></div>
+			</div>
+		</div>
 		<div class="ctor-summary__price">
 			<button type="button" class="pp-small ctor-summary__more" id="ctor-more" aria-expanded="false" aria-controls="ctor-breakdown"><?php echo esc_html( $c['summary']['total'] ?? '' ); ?><?php echo podval_pp_icon( 'info', 's' ); // phpcs:ignore ?></button>
 			<span class="pp-price" id="ctor-price"></span>

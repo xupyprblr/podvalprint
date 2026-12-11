@@ -467,6 +467,7 @@ function podval_ctor_sanitize_layout( $raw ) {
 				$item['file'] = absint( $o['file'] ?? 0 );
 				$item['name'] = sanitize_file_name( (string) ( $o['name'] ?? '' ) );
 				$item['dpi']  = absint( $o['dpi'] ?? 0 );
+				$item['nobg'] = ! empty( $o['nobg'] );
 			} else {
 				$item['text']   = mb_substr( sanitize_textarea_field( (string) ( $o['text'] ?? '' ) ), 0, 300 );
 				$item['font']   = sanitize_text_field( (string) ( $o['font'] ?? '' ) );
@@ -690,6 +691,18 @@ add_filter( 'woocommerce_get_item_data', function( $data, $item ) {
 		$parts[] = ( $labels[ $zone ] ?? $zone ) . ( $sizes ? ' ' . implode( '/', $sizes ) : '' );
 	}
 	$data[] = array( 'key' => 'Печать', 'value' => implode( ', ', $parts ) );
+	$nobg = array();
+	foreach ( $item['podval_ctor']['layout'] as $objs ) {
+		foreach ( $objs as $o ) {
+			if ( ! empty( $o['nobg'] ) ) {
+				$nobg[] = $o['name'] ?? '';
+			}
+		}
+	}
+	if ( $nobg ) {
+		$b      = (array) ( podval_copy( 'constructor' )['bg'] ?? array() );
+		$data[] = array( 'key' => $b['cart'] ?? '', 'value' => implode( ', ', array_unique( array_filter( $nobg ) ) ) ?: ( $b['cart_v'] ?? '' ) );
+	}
 	if ( ! empty( $item['podval_ctor']['approve'] ) ) {
 		$s      = (array) ( podval_copy( 'constructor' )['summary'] ?? array() );
 		$data[] = array( 'key' => $s['approve'] ?? '', 'value' => $s['approve_v'] ?? '' );
@@ -744,7 +757,7 @@ add_action( 'woocommerce_after_order_itemmeta', function( $item_id, $item ) {
 			if ( 'image' === $o['type'] ) {
 				$url  = $o['file'] ? wp_get_attachment_url( $o['file'] ) : '';
 				$name = $o['name'] ? $o['name'] : 'файл';
-				echo '<div style="font-size:12px">' . ( $url ? '<a href="' . esc_url( $url ) . '" target="_blank">' . esc_html( $name ) . '</a>' : esc_html( $name ) ) . ' — ' . esc_html( $geo . ( $o['size'] ? ', ' . $o['size'] : '' ) . ( $o['dpi'] ? ', ' . $o['dpi'] . ' dpi' : '' ) ) . '</div>';
+				echo '<div style="font-size:12px">' . ( $url ? '<a href="' . esc_url( $url ) . '" target="_blank">' . esc_html( $name ) . '</a>' : esc_html( $name ) ) . ' — ' . esc_html( $geo . ( $o['size'] ? ', ' . $o['size'] : '' ) . ( $o['dpi'] ? ', ' . $o['dpi'] . ' dpi' : '' ) ) . ( ! empty( $o['nobg'] ) ? ' — <b style="color:#b45309">убрать фон по краям</b>' : '' ) . '</div>';
 			} else {
 				echo '<div style="font-size:12px">«' . esc_html( str_replace( "\n", ' / ', $o['text'] ) ) . '» — ' . esc_html( $o['font'] . ', ' . $o['color'] . ( $o['stroke'] ? ', обводка ' . ( $o['sc'] ?? '' ) : '' ) . ( ! empty( $o['ls'] ) ? ', интервал ' . $o['ls'] . ' em' : '' ) . ( 'center' !== ( $o['align'] ?? 'center' ) ? ', выравнивание ' . $o['align'] : '' ) . ', ' . $geo ) . '</div>';
 			}
