@@ -901,7 +901,8 @@
 
 	/* ═══════════ телефон: панели в шторке снизу ═══════════ */
 	var phoneMq = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
-	var DESIGN = ['upload', 'text', 'templates', 'layers'];
+	var DESIGN = ['design', 'upload', 'text', 'templates', 'layers'];
+	var SCRIM = ['design', 'product', 'help'];
 	function isPhone() { return !!(phoneMq && phoneMq.matches); }
 	function sheetOpen() { return root.classList.contains('is-sheet'); }
 	function sheet(open) {
@@ -913,22 +914,70 @@
 		var sum = root.querySelector('.ctor-summary');
 		if (sum) root.style.setProperty('--ctor-sum', sum.offsetHeight + 'px');
 	}
+	function inGroup(name) { return name === S.panel || (name === 'design' && DESIGN.indexOf(S.panel) > -1); }
+	/* «Дизайн» всегда открывает разводящую шторку; повторное нажатие сворачивает. */
 	function toggleSheet(name) {
-		var same = name === S.panel || (name === 'upload' && DESIGN.indexOf(S.panel) > -1);
-		if (sheetOpen() && same) { sheet(false); return; }
-		if (!(name === 'upload' && DESIGN.indexOf(S.panel) > -1)) setPanel(name);
+		if (sheetOpen() && inGroup(name)) { sheet(false); return; }
+		setPanel(name);
 		sheet(true);
 	}
 	function syncMnav() {
 		var open = sheetOpen();
 		root.querySelectorAll('[data-msheet]').forEach(function (b) {
-			var p = b.dataset.panel;
-			var on = open && (p === S.panel || (p === 'upload' && DESIGN.indexOf(S.panel) > -1));
-			b.setAttribute('aria-expanded', String(on));
+			b.setAttribute('aria-expanded', String(open && inGroup(b.dataset.panel)));
+		});
+		root.classList.toggle('is-sub', DESIGN.indexOf(S.panel) > 0);
+		root.classList.toggle('is-scrim', open && SCRIM.indexOf(S.panel) > -1);
+	}
+	if (phoneMq && phoneMq.addEventListener) {
+		phoneMq.addEventListener('change', function () {
+			if (!isPhone()) { sheet(false); if (S.panel === 'design') setPanel('upload'); }
 		});
 	}
+	/* Экранная клавиатура: шторка встаёт над ней (visualViewport). */
+	if (window.visualViewport) {
+		var vv = window.visualViewport;
+		var syncKb = function () {
+			var kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+			root.style.setProperty('--ctor-kb', Math.round(kb) + 'px');
+			root.style.setProperty('--ctor-vh', Math.round(vv.height) + 'px');
+		};
+		vv.addEventListener('resize', syncKb);
+		vv.addEventListener('scroll', syncKb);
+		syncKb();
+	}
+	/* Свайп вниз по шапке шторки сворачивает её. */
+	(function () {
+		var head = document.getElementById('ctor-dock-head');
+		var dock = document.getElementById('ctor-dock');
+		if (!head || !dock) return;
+		var y0 = null;
+		var dy = 0;
+		head.addEventListener('pointerdown', function (e) {
+			if (e.target.closest('button')) return;
+			y0 = e.clientY;
+			dy = 0;
+			head.setPointerCapture(e.pointerId);
+			dock.style.transition = 'none';
+		});
+		head.addEventListener('pointermove', function (e) {
+			if (y0 === null) return;
+			dy = Math.max(0, e.clientY - y0);
+			dock.style.transform = 'translateY(' + dy + 'px)';
+		});
+		function end() {
+			if (y0 === null) return;
+			y0 = null;
+			dock.style.transition = '';
+			dock.style.transform = '';
+			if (dy > 70) sheet(false);
+		}
+		head.addEventListener('pointerup', end);
+		head.addEventListener('pointercancel', end);
+	}());
 
 	function setPanel(name) {
+		if (name === 'design' && !isPhone()) name = 'upload';
 		if (name !== S.panel) fontOpen = false;
 		S.panel = name;
 		root.querySelectorAll('.ctor-rail [data-panel]').forEach(function (b) {
@@ -937,6 +986,7 @@
 		});
 		root.querySelectorAll('.ctor-panel__pane').forEach(function (p) { p.hidden = p.dataset.pane !== name; });
 		renderPanel(name);
+		syncMnav();
 	}
 	function renderPanel(name) {
 		name = name || S.panel;
@@ -1208,6 +1258,21 @@
 			html += '<div class="ctor-field"><div class="ctor-row"><label class="pp-field__label" for="ctor-ls">' + esc(t('text.spacing')) + '</label><output class="pp-small pp-muted" id="ctor-ls-v">' + lsLabel(ls) + '</output></div><input type="range" class="ctor-range" id="ctor-ls" min="-0.1" max="0.6" step="0.01" value="' + ls + '"></div>';
 			el.innerHTML = html;
 			if (fontOpen) restoreFontList();
+		},
+
+		/* Телефон: разводящая шторка «Дизайн» (ConstructorMobileStates, «Шторка „Дизайн“»). */
+		design: function (el) {
+			var tiles = [['upload', 'upload', t('m_hub.upload')], ['text', 'text', t('m_hub.text', FONTS.length)], ['templates', 'template', t('m_hub.templates')], ['layers', 'layers', t('m_hub.layers')]];
+			var html = '<h2 class="pp-h pp-h--3">' + esc(t('m_design')) + '</h2><div class="ctor-hub">' + tiles.map(function (x) {
+				return '<button type="button" class="pp-option ctor-hub__tile" data-hub="' + x[0] + '"><span class="pp-option__icon">' + ic(x[1]) + '</span><span class="pp-option__title">' + esc(t('rail.' + x[0])) + '</span><span class="pp-option__desc">' + esc(x[2]) + '</span></button>';
+			}).join('') + '</div>';
+			var ready = S.uploads.filter(function (u) { return u.status === 'ready' && u.src; }).slice(-5).reverse();
+			if (ready.length) {
+				html += '<span class="pp-small">' + esc(t('m_hub.recent')) + '</span><div class="ctor-hub__recent">' + ready.map(function (u) {
+					return '<button type="button" class="ctor-hub__up" data-up="' + esc(u.id) + '" style="background-image:url(\'' + esc(u.src) + '\')" aria-label="' + esc(u.name + ' — ' + t('upload.add')) + '"></button>';
+				}).join('') + '</div>';
+			}
+			el.innerHTML = html;
 		},
 
 		product: function (el) {
@@ -1701,6 +1766,7 @@
 	root.addEventListener('click', function (e) {
 		var b;
 		if ((b = e.target.closest('[data-msheet]'))) { toggleSheet(b.dataset.panel); return; }
+		if ((b = e.target.closest('.ctor-dock__back, [data-hub]'))) { setPanel(b.dataset.hub || 'design'); return; }
 		if (e.target.closest('[data-sheet-close]')) { sheet(false); return; }
 		if ((b = e.target.closest('.ctor-rail [data-panel]'))) { setPanel(b.dataset.panel); syncMnav(); return; }
 		if ((b = e.target.closest('[data-zone]'))) { S.zone = b.dataset.zone; S.zoom = 1; if (S.sel && zoneOf(S.sel) !== S.zone) S.sel = null; refresh(true); return; }
