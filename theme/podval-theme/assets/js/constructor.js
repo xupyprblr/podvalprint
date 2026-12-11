@@ -547,7 +547,7 @@
 		var land = zt(S.zone).land;
 		var btn = function (attr, icon, label) { return '<button type="button" class="ctor-zone__btn" ' + attr + ' aria-label="' + esc(label) + '" title="' + esc(label) + '">' + ic(icon) + '</button>'; };
 		lab.innerHTML = (mv ? '<span class="ctor-zone__grip" data-zone-drag title="' + esc(t('zone_move')) + '">' + ic('move') : '<span class="ctor-zone__grip">')
-			+ '<span>' + esc(t('zone_label', zoneFormat(z), d.w, d.h)) + '</span></span>'
+			+ '<span class="ctor-zone__full">' + esc(t('zone_label', zoneFormat(z), d.w, d.h)) + '</span><span class="ctor-zone__short" aria-hidden="true">' + esc(zoneFormat(z)) + '</span></span>'
 			+ (mv ? btn('data-zone-land', 'orient', t(land ? 'zone_port' : 'zone_land')) : '')
 			+ (mv && moved(S.zone) ? btn('data-zone-reset', 'refresh', t('zone_reset')) : '');
 		lab.classList.toggle('is-movable', mv);
@@ -640,7 +640,7 @@
 		var o = selObj();
 		var sel = $('ctor-sel');
 		var bar = $('ctor-objbar');
-		if (!o || zoneOf(o.id) !== S.zone || o.hidden) { sel.hidden = true; bar.hidden = true; return; }
+		if (!o || zoneOf(o.id) !== S.zone || o.hidden) { sel.hidden = true; bar.hidden = true; $('ctor-zone-label').classList.remove('is-under'); return; }
 		sel.hidden = false;
 		sel.classList.toggle('is-locked', !!o.locked);
 		sel.style.left = o.x * G.ppc + 'px';
@@ -653,6 +653,12 @@
 		chip.innerHTML = '<b>' + esc(objFormat(o)) + '</b>' + num(b.w) + ' × ' + num(b.h) + ' см';
 		var tr = (o.rot || 0) + (G.rot || 0);
 		chip.style.transform = 'translateX(-50%)' + (tr ? ' rotate(' + -tr + 'deg)' : '');
+		// Размер объекта у верхнего края рамки ложится на её подпись — подпись на это время прячем.
+		var lab = $('ctor-zone-label');
+		var ty = b.y * G.ppc;
+		var cx = (b.x + b.w / 2) * G.ppc;
+		var half = chip.offsetWidth / 2 + 4;
+		lab.classList.toggle('is-under', ty < 40 && ty > -70 && cx - half < lab.offsetWidth && cx + half > 0);
 		bar.hidden = false;
 		// Панель действий — над объектом в координатах холста (рамка может быть повёрнута).
 		var pts = corners(o).map(function (c) { var v = toView(S.zone, c.x, c.y); return { x: G.left + v.x * G.size, y: G.top + v.y * G.size }; });
@@ -1797,10 +1803,18 @@
 		var a = f.rot * Math.PI / 180;
 		var hw = (f.w * Math.abs(Math.cos(a)) + f.h * Math.abs(Math.sin(a))) / 2 * G.size;
 		var hh = (f.w * Math.abs(Math.sin(a)) + f.h * Math.abs(Math.cos(a))) / 2 * G.size;
+		var cw = canvas.clientWidth;
+		var w = el.offsetWidth || 240;
 		var left = f.cx * G.size + hw + 20;
-		if (G.left + left + 250 > canvas.clientWidth) left = f.cx * G.size - hw - 20 - 240;
+		var top = f.cy * G.size - hh;
+		if (G.left + left + w + 8 > cw) left = f.cx * G.size - hw - 20 - w;
+		if (G.left + left < 8) {
+			// Сбоку места нет (телефон) — под рамкой, в пределах холста.
+			left = clamp(f.cx * G.size - w / 2, 8 - G.left, cw - 8 - w - G.left);
+			top = Math.min(f.cy * G.size + hh + 16, canvas.clientHeight - 8 - el.offsetHeight - G.top);
+		}
 		el.style.left = left + 'px';
-		el.style.top = (f.cy * G.size - hh) + 'px';
+		el.style.top = top + 'px';
 	}
 
 	/* Колесо с Ctrl — масштаб вида. */

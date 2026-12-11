@@ -148,9 +148,11 @@ $tools = array(
 			<span class="pp-price" id="ctor-price"></span>
 			<div class="ctor-breakdown" id="ctor-breakdown" hidden></div>
 		</div>
+		<div class="ctor-summary__acts">
 		<button type="button" class="ctor-mnav ctor-m" data-panel="product" data-msheet><?php echo podval_pp_icon( 'shirt', 's' ); // phpcs:ignore ?><?php echo esc_html( $rail['product'] ?? '' ); ?></button>
 		<button type="button" class="ctor-mnav ctor-m" data-panel="design" data-msheet><?php echo podval_pp_icon( 'layers', 's' ); // phpcs:ignore ?><?php echo esc_html( $c['m_design'] ?? '' ); ?></button>
 		<button type="button" class="pp-btn pp-btn--accent pp-btn--l" id="ctor-cart" disabled><?php echo podval_pp_icon( 'cart' ); // phpcs:ignore ?><span><?php echo esc_html( $c['summary']['cart'] ?? '' ); ?></span></button>
+		</div>
 	</div>
 
 	<input type="file" id="ctor-file" multiple hidden accept=".png,.jpg,.jpeg,.webp,.pdf,.svg,.tif,.tiff,.psd,.ai,.eps,image/*,application/pdf">
