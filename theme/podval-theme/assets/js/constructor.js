@@ -1300,6 +1300,8 @@
 				var msg = n > 0 && n < from ? t('product.bulk_n', from - n) : t('product.bulk', from);
 				html += '<div class="ctor-pr__bulk"><span class="pp-badge pp-badge--new">' + from + '+</span><span class="pp-small">' + esc(msg) + '</span></div>';
 			}
+			// Телефон: шторка закрывается кнопкой с итогом по количеству.
+			html += '<button type="button" class="pp-btn pp-btn--primary pp-btn--block ctor-m ctor-done" data-sheet-close>' + esc(t('m_done', n)) + '</button>';
 			el.innerHTML = html;
 			currencyRefresh();
 		},
@@ -1566,7 +1568,31 @@
 		renderToasts();
 	}
 
+	/* Два пальца на выбранном объекте: масштаб и поворот (pinch). */
+	var touches = {};
+	function pinchGeo() {
+		var ids = Object.keys(touches);
+		var a = touches[ids[0]];
+		var b = touches[ids[1]];
+		return { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, a: Math.atan2(b.y - a.y, b.x - a.x) };
+	}
+	function forget(e) { delete touches[e.pointerId]; }
+	view.addEventListener('pointerup', forget);
+	view.addEventListener('pointercancel', forget);
+
 	view.addEventListener('pointerdown', function (e) {
+		if (e.pointerType === 'touch') touches[e.pointerId] = pointFromEvent(e);
+		if (e.pointerType === 'touch' && Object.keys(touches).length === 2) {
+			var po = selObj();
+			if (po && !po.locked && zoneOf(po.id) === S.zone) {
+				var pg = pinchGeo();
+				var prev = drag && drag.o === po ? drag.start : JSON.stringify(po);
+				drag = { mode: 'pinch', o: po, d0: pg.d, a0: pg.a, st: JSON.parse(JSON.stringify(po)), start: prev };
+				view.setPointerCapture(e.pointerId);
+				e.preventDefault();
+			}
+			return;
+		}
 		if (e.button !== 0) return;
 		var tg = e.target;
 		if (tg.closest('[data-zone-reset],[data-zone-land],[data-hint-ok]')) return;
@@ -1588,13 +1614,14 @@
 			if (!obj) return;
 			e.preventDefault();
 			var changed = S.sel !== obj.id;
+			var was = !changed;
 			S.sel = obj.id;
 			// Настройки выбранного — в своей панели: картинка → «Загрузить», надпись → «Текст».
 			if (changed && obj.type === 'image' && S.panel === 'text') setPanel('upload');
 			else if (changed && obj.type === 'text' && S.panel === 'upload') setPanel('text');
 			if (changed) refresh(true);
-			if (obj.locked) return;
-			drag = { mode: 'move', o: obj, qx: q.x, qy: q.y, x0: obj.x, y0: obj.y, start: JSON.stringify(obj) };
+			if (obj.locked) { if (was) tapEdit(obj); return; }
+			drag = { mode: 'move', o: obj, qx: q.x, qy: q.y, x0: obj.x, y0: obj.y, start: JSON.stringify(obj), was: was };
 			capture(e);
 			return;
 		}
@@ -1605,7 +1632,27 @@
 	});
 
 	view.addEventListener('pointermove', function (e) {
+		if (touches[e.pointerId]) touches[e.pointerId] = pointFromEvent(e);
 		if (!drag) return;
+		if (drag.mode === 'pinch') {
+			if (Object.keys(touches).length < 2) return;
+			var pg = pinchGeo();
+			var po = drag.o;
+			var st0 = drag.st;
+			var pk = pg.d / drag.d0;
+			if (po.type !== 'text' && Math.min(st0.w, st0.h) * pk < 0.5) pk = 0.5 / Math.min(st0.w, st0.h);
+			po.w = st0.w; po.h = st0.h; po.x = st0.x; po.y = st0.y; if (st0.fs) po.fs = st0.fs;
+			resizeBy(po, pk);
+			var pr = (st0.rot || 0) + (pg.a - drag.a0) * 180 / Math.PI;
+			pr = ((pr + 540) % 360) - 180;
+			var pn = Math.round(pr / 45) * 45;
+			if (Math.abs(pr - pn) < 5) pr = pn;
+			po.rot = Math.round(pr);
+			placeObj(po);
+			placeSel();
+			renderStatus();
+			return;
+		}
 		var p = pointFromEvent(e);
 		if (drag.mode === 'zone-maybe') {
 			if (Math.hypot(p.x - drag.px, p.y - drag.py) < 4) return;
@@ -1678,8 +1725,10 @@
 		$('ctor-zone').classList.toggle('is-out', isOut(o) || issues().out);
 	});
 
-	function endDrag() {
+	function endDrag(e) {
 		if (!drag) return;
+		// Щипок заканчивается, когда отпущены оба пальца.
+		if (drag.mode === 'pinch' && e && Object.keys(touches).length > 0) return;
 		var d = drag;
 		drag = null;
 		$('ctor-guide-v').hidden = true;
@@ -1696,7 +1745,14 @@
 			return;
 		}
 		if (JSON.stringify(d.o) !== d.start) commit();
+		else if (d.mode === 'move' && d.was) tapEdit(d.o);
 		refresh(S.panel === 'layers');
+	}
+	/* Телефон: повторное касание выбранного объекта открывает его настройки в шторке. */
+	function tapEdit(o) {
+		if (!isPhone()) return;
+		setPanel(o.type === 'text' ? 'text' : 'upload');
+		sheet(true);
 	}
 	view.addEventListener('pointerup', endDrag);
 	view.addEventListener('pointercancel', endDrag);
