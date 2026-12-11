@@ -255,7 +255,7 @@ function podval_ctor_text_colors() {
 
 /** Иконки, которые панели рисуют в JS. */
 function podval_ctor_icon_names() {
-	return array( 'upload', 'warning', 'check', 'close', 'trash', 'plus', 'minus', 'image', 'text', 'info', 'eye', 'eye-off', 'lock', 'move', 'orient', 'external', 'refresh', 'ruler', 'phone', 'chevron-down', 'align-left', 'align-center', 'align-right' );
+	return array( 'upload', 'warning', 'check', 'close', 'trash', 'plus', 'minus', 'image', 'text', 'info', 'eye', 'eye-off', 'lock', 'move', 'orient', 'external', 'refresh', 'ruler', 'phone', 'chevron-down', 'align-left', 'align-center', 'align-right', 'template', 'layers' );
 }
 
 /**
