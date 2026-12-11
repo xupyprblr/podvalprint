@@ -3094,7 +3094,9 @@ html.tplc-lock body { overflow: hidden; overscroll-behavior: none; }
 	.tplb-app .tplb-side__inner { display: grid; min-height: 0; padding: 10px 16px; align-items: start; }
 	.tplb-app .tplb-stage__top,
 	.tplb-app .tplb-stage__foot { display: none; }
-	.tplb-app .tplb-previewfit { width: auto; margin: 0; }
+	/* Мини-превью слева, как в старой мобильной вёрстке: масштаб через --tplb-peek,
+	   превью внутри позиционируется абсолютно — обёртке нужен relative. */
+	.tplb-app .tplb-previewfit { position: relative; width: auto; margin: 0; }
 	.tplb-app .tplb-panel { border-left: 0; }
 	.tplb-app .tplb-panel__body { overflow: visible; padding: 16px; }
 	.tplb-app .tplb-progress { padding: 14px 16px 12px; }
