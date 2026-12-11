@@ -3081,6 +3081,88 @@ html.tplc-lock body { overflow: hidden; overscroll-behavior: none; }
 .tplb-app .tplb-error { grid-column: 1 / -1; }
 .tplb-app .tplb-sticky { display: none !important; }
 
+/* ── Шаг «Фото» у шаблона из букв (renderLetterPanel) ──
+   Карточки букв, крупный кадр, масштаб, Ч/б. Общие ячейки, загрузка и
+   строка тона в этом шаге не нужны: всё это делает панель. */
+.tplb-app .tplb-step.is-letters .tplb-drop,
+.tplb-app .tplb-step.is-letters .tplb-slots,
+.tplb-app .tplb-step.is-letters .tplb-styles--tone,
+.tplb-app .tplb-step.is-letters .tplb-crop-note,
+.tplb-app .tplb-step.is-letters .tplb-step__counter { display: none; }
+.tplb-app .tplb-lt[hidden] { display: none; }
+.tplb-app .tplb-lt { display: flex; flex-direction: column; gap: 18px; }
+.tplb-app .tplb-lt__tabs { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 8px; }
+.tplb-app .tplb-lt__tab { cursor: pointer; color: var(--ink); font: inherit; transition: border-color .15s; }
+.tplb-app .tplb-lt__tab:hover { border-color: var(--line-strong); }
+.tplb-app .tplb-lt__tab.is-filled:hover { border-color: var(--ink); }
+.tplb-app .tplb-lt__tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tplb-app .tplb-lt__st { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--ink-2); }
+.tplb-app .tplb-lt__st.is-ok { color: var(--success); }
+.tplb-app .tplb-lt__st.is-now { color: var(--ink); }
+.tplb-app .tplb-lt__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.tplb-app .tplb-lt__name { font: 700 17px/1.2 var(--font-display); }
+.tplb-app .tplb-lt__view {
+	position: relative; height: 260px; flex: none;
+	display: grid; place-items: center; overflow: hidden;
+	border-radius: 6px; background: var(--surface);
+	touch-action: none; user-select: none;
+}
+.tplb-app .tplb-lt__view.is-ready { cursor: grab; }
+.tplb-app .tplb-lt__view.is-dragging { cursor: grabbing; }
+.tplb-app .tplb-lt__view.is-empty { cursor: pointer; }
+.tplb-app .tplb-lt__view.is-empty:hover,
+.tplb-app .tplb-lt__view.is-over { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.tplb-app .tplb-lt__view:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* pp-corners рисует уголки в 8px от края — у кадра они чуть дальше. */
+.tplb-app .tplb-lt__view.pp-corners::before { top: 10px; left: 10px; }
+.tplb-app .tplb-lt__view.pp-corners::after { bottom: 10px; right: 10px; }
+.tplb-app .tplb-lt__glyph {
+	display: block; margin-top: -16px;
+	background-color: var(--line-strong);
+	background-repeat: no-repeat;
+	-webkit-mask-image: var(--tplp-mask); mask-image: var(--tplp-mask);
+	-webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+	-webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+	pointer-events: none;
+}
+.tplb-app .tplb-lt__glyph[hidden] { display: none; }
+.tplb-app .tplb-lt__view.is-ready .tplb-lt__glyph { background-color: transparent; }
+.tplb-app .tplb-lt__view.is-loading .tplb-lt__glyph { animation: tplp-pulse 1s ease-in-out infinite alternate; }
+.tplb-app .tplb-lt__view.is-mono .tplb-lt__glyph { filter: grayscale(1) contrast(1.05); }
+.tplb-app .tplb-lt__cap { position: absolute; left: 14px; right: 14px; bottom: 12px; color: var(--ink-2); pointer-events: none; }
+.tplb-app .tplb-lt__zoom { display: flex; align-items: center; gap: 12px; }
+.tplb-app .tplb-lt__pct { width: 44px; font-weight: 700; font-size: 14px; }
+.tplb-app .tplb-lt__zoom .pp-btn--text:disabled { color: var(--ink-2); opacity: .6; }
+/* Ползунок масштаба: дорожка 4px, заполненная часть — чернилами, бегунок 20px. */
+.tplb-app .tplb-lt__range {
+	flex: 1; min-width: 0; height: 20px; margin: 0;
+	-webkit-appearance: none; appearance: none; background: transparent; cursor: pointer;
+}
+.tplb-app .tplb-lt__range::-webkit-slider-runnable-track {
+	height: 4px; border-radius: 2px;
+	background: linear-gradient(var(--ink), var(--ink)) 0 / var(--fill, 0%) 100% no-repeat, var(--line);
+}
+.tplb-app .tplb-lt__range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.tplb-app .tplb-lt__range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--ink); }
+.tplb-app .tplb-lt__range::-webkit-slider-thumb {
+	-webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px;
+	border-radius: 50%; background: var(--bg); border: 2px solid var(--ink); box-sizing: border-box;
+}
+.tplb-app .tplb-lt__range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--bg); border: 2px solid var(--ink); box-sizing: border-box; }
+.tplb-app .tplb-lt__range:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.tplb-app .tplb-lt__range:disabled { opacity: .4; cursor: default; }
+.tplb-app .tplb-lt__acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tplb-app .tplb-lt__acts .pp-switch { justify-content: center; }
+.tplb-app .tplb-lt__note { margin: 0; }
+.tplb-app .tplb-lt__more { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: -8px; }
+.tplb-app .tplb-lt__more .pp-btn--text { padding-left: 0; padding-right: 0; }
+
+/* Рамка выбранной буквы на превью (syncLetterView) — только в шаге фото. */
+.tplb-app .tplp-letters { position: relative; }
+.tplb-app .tplp-letters__pick { display: none; position: absolute; pointer-events: none; outline: 2px solid currentColor; outline-offset: 3px; }
+.tplb-app .tplb-preview.is-picking .tplp-letters__pick:not([hidden]) { display: block; }
+.tplb-app .tplb-preview .tplp-letter { cursor: pointer; }
+
 /* ── Телефон и планшет — черновик, доводка после десктопа ── */
 @media (max-width: 1024px) {
 	.tplb-app .tplb-bar { position: sticky; top: 0; z-index: 20; }

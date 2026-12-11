@@ -141,6 +141,8 @@
 		// дефолты не переносятся при смене основы — иначе пример «ALEXANDROVICH»
 		// уехал бы в подпись постера.
 		textsTouched: {},
+		// Выбранная буква в шаге «Фото» у шаблона из букв.
+		letterIdx: 0,
 		// Шаг считается пройденным, когда пользователь его закрыл (перешёл дальше
 		// или свернул вручную). Автопереходы на старте сюда не попадают — см. booting.
 		seen: {}
@@ -165,6 +167,7 @@
 		file: $('tplb-file'),
 		dropBtn: $('tplb-drop-btn'),
 		slotsBox: $('tplb-slots'),
+		letters: $('tplb-letters'),
 		counter: $('tplb-photo-counter'),
 		headThumbs: $('tplb-head-thumbs'),
 		later: $('tplb-later'),
@@ -644,6 +647,7 @@
 		// отдельный шаг «Надписи» им не нужен и в нумерации не участвует.
 		step('texts', !t.mergeTexts);
 		step('garment', true);
+		state.letterIdx = 0;
 
 		renderLayouts();
 		renderTexts();
@@ -671,6 +675,8 @@
 		if (title) {
 			title.textContent = t.stepTitle
 				? t.stepTitle
+				: 'letters' === t.engine
+				? lc('title', 'Фото в буквах')
 				: t.mergeTexts
 				? 'Слово и фото'
 				: (keys.length > 1 ? 'Раскладка и фото' : 'Ваши фото');
@@ -1073,6 +1079,8 @@
 		}).join('');
 
 		bindStyleButtons(el.stylesBox);
+		// Шаг «Стиль» есть, только если ему есть что показать.
+		step('style', !!el.stylesBox.innerHTML);
 		renderTone();
 	}
 
@@ -1466,6 +1474,7 @@
 	}
 
 	function renderSlots() {
+		renderLetterPanel();
 		var defs = slotDefs();
 
 		if (!defs.length) { el.slotsBox.innerHTML = ''; return; }
@@ -1671,6 +1680,397 @@
 				node.addEventListener('pointerup', onUp);
 				node.addEventListener('pointercancel', onUp);
 			});
+		});
+	}
+
+	/* ───────────────────────── Шаг «Фото» у шаблона из букв ─────────────────────────
+	   Вёрстка по design/screens/TemplateEditor.html: карточки букв (pp-size),
+	   крупный кадр выбранной буквы, масштаб, «Заменить фото» и Ч/б.
+
+	   Кадр хранится так же, как у остальных шаблонов, — p.fit = { zoom, cx, cy }
+	   (см. cropRect). Растр заказа и печатный файл берут его через drawCover,
+	   отдельной ветки для букв нет. Масштаб у букв не меньше 1: буква-маска
+	   должна быть залита фото целиком, «вписать с полями» здесь означало бы
+	   дыры в букве. Рамка кадра — сама буква (у превью и у растра пропорции
+	   глифа совпадают), поэтому кадр из панели один в один попадает в печать. */
+
+	var LC = CFG.copy || {};
+	function lc(key, fb) { return LC[key] != null && LC[key] !== '' ? String(LC[key]) : (fb || ''); }
+	/** Подстановка %s / %d / %1$d в подпись из copy-data. */
+	function lcf(key, args) {
+		var n = 0;
+		return lc(key).replace(/%(?:(\d)\$)?[sd]/g, function (m, pos) {
+			var v = pos ? args[+pos - 1] : args[n++];
+			return v == null ? '' : String(v);
+		});
+	}
+
+	var LT_ZMIN = 1;
+	var LT_ZMAX = 3;
+	var LT_ZSTEP = 0.1;
+
+	function isLettersTpl() { var t = tpl(); return !!t && 'letters' === t.engine; }
+
+	function letterIdx() {
+		var n = state.slots.length;
+		var i = state.letterIdx | 0;
+		if (!n || i < 0) return 0;
+		return i >= n ? n - 1 : i;
+	}
+
+	function photoReady(p) { return !!(p && !p.pending && p.url); }
+
+	var LT_ICO = {
+		check: '<svg class="pp-icon pp-icon--s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>',
+		minus: '<svg class="pp-icon pp-icon--s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 12h16"/></svg>',
+		plus: '<svg class="pp-icon pp-icon--s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>',
+		swap: '<svg class="pp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.3L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4.3L20 15M20 20v-5h-5"/></svg>',
+		upload: '<svg class="pp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>'
+	};
+
+	function renderLetterPanel() {
+		var box = el.letters;
+		var on = isLettersTpl();
+		var media = stepNode('layout');
+		if (media) media.classList.toggle('is-letters', on);
+		if (!box) return;
+		if (!on || !state.slots.length) {
+			box.hidden = true;
+			box.innerHTML = '';
+			return;
+		}
+		box.hidden = false;
+
+		var t = tpl();
+		var defs = slotDefs();
+		var cur = letterIdx();
+		state.letterIdx = cur;
+		var p = photoFor(cur);
+		var ready = photoReady(p);
+		var zoom = ready && p.fit ? Math.max(LT_ZMIN, +p.fit.zoom || 1) : 1;
+		var mono = 'mono' === state.styles.photo_tone;
+		var hasTone = !!(t.styles && t.styles.photo_tone);
+
+		var tabs = defs.map(function (d, i) {
+			var q = photoFor(i);
+			var st;
+			if (i === cur) {
+				st = '<span class="pp-small tplb-lt__st is-now">' + esc(lc('now')) + '</span>';
+			} else if (q && q.pending) {
+				st = '<span class="pp-small tplb-lt__st">' + esc(lc('loading')) + '</span>';
+			} else if (q) {
+				st = '<span class="pp-small tplb-lt__st is-ok">' + LT_ICO.check + esc(lc('has')) + '</span>';
+			} else {
+				st = '<span class="pp-small tplb-lt__st">' + esc(lc('none')) + '</span>';
+			}
+			return '<button type="button" role="tab" class="pp-size tplb-lt__tab' + (i === cur ? ' is-filled' : '') + '"' +
+				' aria-selected="' + (i === cur ? 'true' : 'false') + '" tabindex="' + (i === cur ? '0' : '-1') + '" data-lt="' + i + '">' +
+				'<span class="pp-size__name">' + esc(d.char) + '</span>' + st + '</button>';
+		}).join('');
+
+		var state_cls = ready ? ' is-ready' : (p ? ' is-loading' : ' is-empty');
+		var cap = ready ? lc('drag') : (p ? lc('loading') : lc('empty'));
+		var dis = ready ? '' : ' disabled';
+
+		box.innerHTML =
+			'<div class="tplb-lt__tabs" role="tablist" aria-label="' + esc(lc('tabs')) + '" style="--n:' + defs.length + '">' + tabs + '</div>' +
+			'<div class="tplb-lt__head">' +
+				'<b class="tplb-lt__name">' + esc(lcf('letter', [defs[cur].char])) + '</b>' +
+				'<span class="pp-label pp-muted">' + esc(lcf('count', [readyCount(), defs.length])) + '</span>' +
+			'</div>' +
+			'<div class="tplb-lt__view pp-corners' + state_cls + (mono ? ' is-mono' : '') + '" data-ltview' +
+				(ready ? '' : ' role="button" tabindex="0" aria-label="' + esc(lc('upload')) + '"') + '>' +
+				'<span class="tplb-lt__glyph" data-ltglyph></span>' +
+				'<span class="pp-label tplb-lt__cap">' + esc(cap) + '</span>' +
+			'</div>' +
+			(p && p.soft ? '<p class="tplb-softnote"><span class="tplb-softnote__mark" aria-hidden="true">!</span>' +
+				'<span>' + esc(lc('soft')) + '</span></p>' : '') +
+			'<div class="tplb-lt__zoom">' +
+				'<button type="button" class="pp-btn pp-btn--icon pp-btn--secondary pp-btn--s" data-ltzoom="-1" aria-label="' + esc(lc('zoom_out')) + '"' + dis + '>' + LT_ICO.minus + '</button>' +
+				'<input type="range" class="tplb-lt__range" data-ltrange min="' + (LT_ZMIN * 100) + '" max="' + (LT_ZMAX * 100) + '" step="5"' +
+					' value="' + Math.round(zoom * 100) + '" aria-label="' + esc(lc('zoom')) + '"' + dis + '>' +
+				'<span class="pp-num tplb-lt__pct" data-ltpct>' + Math.round(zoom * 100) + '%</span>' +
+				'<button type="button" class="pp-btn pp-btn--icon pp-btn--secondary pp-btn--s" data-ltzoom="1" aria-label="' + esc(lc('zoom_in')) + '"' + dis + '>' + LT_ICO.plus + '</button>' +
+				'<button type="button" class="pp-btn pp-btn--text pp-btn--s" data-ltreset' + (ready && p.fit ? '' : ' disabled') + '>' + esc(lc('reset')) + '</button>' +
+			'</div>' +
+			'<div class="tplb-lt__acts">' +
+				'<button type="button" class="pp-btn pp-btn--secondary" data-ltpick>' +
+					(p ? LT_ICO.swap + esc(lc('replace')) : LT_ICO.upload + esc(lc('upload'))) + '</button>' +
+				(hasTone ? '<label class="pp-switch tplb-lt__mono"><input type="checkbox" role="switch" data-ltmono' + (mono ? ' checked' : '') + '>' + esc(lc('mono')) + '</label>' : '') +
+			'</div>' +
+			'<p class="pp-small tplb-lt__note">' + esc(lc('note')) + '</p>' +
+			'<div class="tplb-lt__more">' +
+				'<button type="button" class="pp-btn pp-btn--text pp-btn--s" data-ltmany>' + esc(lc('many')) + '</button>' +
+				(ready ? '<button type="button" class="pp-btn pp-btn--text pp-btn--s" data-ltdel>' + esc(lc('remove')) + '</button>' : '') +
+				(stepNode('texts') && !stepNode('texts').hidden
+					? '<button type="button" class="pp-btn pp-btn--text pp-btn--s" data-ltword>' + esc(lc('word')) + '</button>'
+					: '') +
+			'</div>';
+
+		bindLetterPanel(box, cur);
+		syncLetterRange(p);
+	}
+
+	function selectLetter(i, focus) {
+		if (!state.slots[i]) return;
+		state.letterIdx = i;
+		renderLetterPanel();
+		syncLetterView();
+		if (focus && el.letters) {
+			var tab = el.letters.querySelector('[data-lt="' + i + '"]');
+			if (tab) tab.focus();
+		}
+	}
+
+	/** Зажать кадр по рамке W×H и вернуть центр, который реально виден. */
+	function normFit(p, fit, W, H) {
+		var r = cropRect(p.w, p.h, W, H, fit);
+		return { zoom: r.z, cx: r4((r.sx + r.sw / 2) / p.w), cy: r4((r.sy + r.sh / 2) / p.h) };
+	}
+
+	/** Рамка кадра — буква на превью: её пропорции совпадают с буквой растра. */
+	function letterSpan(i) {
+		var spans = el.art ? el.art.querySelectorAll('.tplp-letters .tplp-letter') : [];
+		return spans[i] || null;
+	}
+
+	function letterFrame(i) {
+		var s = letterSpan(i);
+		return s && s.offsetWidth && s.offsetHeight ? { w: s.offsetWidth, h: s.offsetHeight } : { w: 1, h: 1 };
+	}
+
+	function setLetterZoom(i, z) {
+		var p = photoFor(i);
+		if (!photoReady(p) || !p.w || !p.h) return;
+		z = clampNum(Math.round(z * 100) / 100, LT_ZMIN, LT_ZMAX);
+		var f = letterFrame(i);
+		var fit = p.fit || { zoom: 1, cx: 0.5, cy: 0.5 };
+		p.fit = normFit(p, { zoom: z, cx: fit.cx, cy: fit.cy }, f.w, f.h);
+		if (isDefaultFit(p.fit)) delete p.fit;
+		syncLetterRange(p);
+		syncLetterView();
+	}
+
+	/** Ползунок, проценты и «Сбросить» — без перерисовки панели, чтобы не терять фокус. */
+	function syncLetterRange(p) {
+		if (!el.letters) return;
+		var z = p && p.fit ? Math.max(LT_ZMIN, +p.fit.zoom || 1) : 1;
+		var range = el.letters.querySelector('[data-ltrange]');
+		var pct = el.letters.querySelector('[data-ltpct]');
+		var reset = el.letters.querySelector('[data-ltreset]');
+		if (range) {
+			if (document.activeElement !== range) range.value = String(Math.round(z * 100));
+			range.style.setProperty('--fill', ((z - LT_ZMIN) / (LT_ZMAX - LT_ZMIN) * 100).toFixed(1) + '%');
+		}
+		if (pct) pct.textContent = Math.round(z * 100) + '%';
+		if (reset) reset.disabled = !(photoReady(p) && p.fit);
+	}
+
+	function paintLetterBg(node, p, W, H) {
+		if (!photoReady(p)) return;
+		node.style.backgroundImage = 'url("' + p.url + '")';
+		if (!p.w || !p.h || isDefaultFit(p.fit) || !W || !H) {
+			node.style.backgroundSize = 'cover';
+			node.style.backgroundPosition = 'center';
+			return;
+		}
+		var r = cropRect(p.w, p.h, W, H, p.fit);
+		node.style.backgroundSize = (p.w * r.s).toFixed(2) + 'px ' + (p.h * r.s).toFixed(2) + 'px';
+		node.style.backgroundPosition = (-r.sx * r.s).toFixed(2) + 'px ' + (-r.sy * r.s).toFixed(2) + 'px';
+	}
+
+	/**
+	 * Кадры на буквах превью, рамка выбранной буквы и крупный кадр в панели.
+	 * Зовётся после подгона букв (fitPreviewText): маска и габариты буквы
+	 * известны только после applySolidLetters.
+	 */
+	function syncLetterView() {
+		if (!isLettersTpl()) return;
+		var cur = letterIdx();
+		var wrap = el.art && el.art.querySelector('.tplp-letters');
+		if (wrap) {
+			Array.prototype.forEach.call(wrap.querySelectorAll('.tplp-letter'), function (span, i) {
+				paintLetterBg(span, photoFor(i), span.offsetWidth, span.offsetHeight);
+			});
+			// Рамка — отдельным узлом: outline у самой буквы срезала бы её же маска.
+			var pick = wrap.querySelector('.tplp-letters__pick');
+			if (!pick) {
+				pick = document.createElement('span');
+				pick.className = 'tplp-letters__pick';
+				pick.setAttribute('aria-hidden', 'true');
+				wrap.appendChild(pick);
+			}
+			var cs = letterSpan(cur);
+			pick.hidden = !cs;
+			if (cs) {
+				pick.style.left = cs.offsetLeft + 'px';
+				pick.style.top = cs.offsetTop + 'px';
+				pick.style.width = cs.offsetWidth + 'px';
+				pick.style.height = cs.offsetHeight + 'px';
+			}
+		}
+
+		var view = el.letters && el.letters.querySelector('[data-ltview]');
+		var glyph = view && view.querySelector('[data-ltglyph]');
+		if (!glyph) return;
+		var span = letterSpan(cur);
+		var mask = span ? span.style.getPropertyValue('--tplp-mask') : '';
+		if (!mask || !span.offsetWidth || !span.offsetHeight) { glyph.hidden = true; return; }
+		glyph.hidden = false;
+		var a = span.offsetWidth / span.offsetHeight;
+		var maxW = Math.max(40, view.clientWidth - 72);
+		var maxH = Math.max(40, view.clientHeight - 64);
+		var h = Math.min(maxH, maxW / a);
+		var w = h * a;
+		glyph.style.width = w.toFixed(1) + 'px';
+		glyph.style.height = h.toFixed(1) + 'px';
+		glyph.style.setProperty('--tplp-mask', mask);
+		var p = photoFor(cur);
+		if (photoReady(p)) {
+			paintLetterBg(glyph, p, w, h);
+		} else {
+			glyph.style.backgroundImage = '';
+		}
+	}
+
+	function bindLetterPanel(box, cur) {
+		var tabs = box.querySelector('.tplb-lt__tabs');
+		if (tabs) {
+			tabs.addEventListener('click', function (e) {
+				var b = e.target.closest ? e.target.closest('[data-lt]') : null;
+				if (b) selectLetter(parseInt(b.dataset.lt, 10));
+			});
+			tabs.addEventListener('keydown', function (e) {
+				var n = state.slots.length;
+				var d = e.key === 'ArrowRight' ? 1 : (e.key === 'ArrowLeft' ? -1 : 0);
+				if (!d || !n) return;
+				e.preventDefault();
+				selectLetter((letterIdx() + d + n) % n, true);
+			});
+		}
+
+		var view = box.querySelector('[data-ltview]');
+		if (view) {
+			view.addEventListener('click', function () {
+				if (!photoFor(cur)) pickForSlot(cur);
+			});
+			view.addEventListener('keydown', function (e) {
+				if ((e.key === 'Enter' || e.key === ' ') && !photoFor(cur)) {
+					e.preventDefault();
+					pickForSlot(cur);
+				}
+			});
+			// Фото, брошенное на кадр, — в эту букву.
+			['dragenter', 'dragover'].forEach(function (ev) {
+				view.addEventListener(ev, function (e) { e.preventDefault(); view.classList.add('is-over'); });
+			});
+			['dragleave', 'drop'].forEach(function (ev) {
+				view.addEventListener(ev, function (e) { e.preventDefault(); view.classList.remove('is-over'); });
+			});
+			view.addEventListener('drop', function (e) {
+				var files = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.files) || []);
+				files.forEach(function (f, k) { uploadOne(f, k === 0 ? cur : null); });
+			});
+			bindLetterDrag(view, cur);
+			view.addEventListener('wheel', function (e) {
+				var p = photoFor(cur);
+				if (!photoReady(p)) return;
+				e.preventDefault();
+				var z = p.fit ? +p.fit.zoom || 1 : 1;
+				setLetterZoom(cur, z * (e.deltaY < 0 ? 1.06 : 1 / 1.06));
+			}, { passive: false });
+		}
+
+		Array.prototype.forEach.call(box.querySelectorAll('[data-ltzoom]'), function (b) {
+			b.addEventListener('click', function () {
+				var p = photoFor(cur);
+				var z = p && p.fit ? +p.fit.zoom || 1 : 1;
+				setLetterZoom(cur, z + LT_ZSTEP * parseInt(b.dataset.ltzoom, 10));
+			});
+		});
+		var range = box.querySelector('[data-ltrange]');
+		if (range) {
+			range.addEventListener('input', function () { setLetterZoom(cur, parseInt(range.value, 10) / 100); });
+		}
+		var reset = box.querySelector('[data-ltreset]');
+		if (reset) {
+			reset.addEventListener('click', function () {
+				var p = photoFor(cur);
+				if (p) delete p.fit;
+				syncLetterRange(p);
+				syncLetterView();
+			});
+		}
+		var pick = box.querySelector('[data-ltpick]');
+		if (pick) pick.addEventListener('click', function () { pickForSlot(cur); });
+		var many = box.querySelector('[data-ltmany]');
+		if (many) {
+			many.addEventListener('click', function () {
+				state.pickTarget = null;
+				el.file.click();
+			});
+		}
+		var del = box.querySelector('[data-ltdel]');
+		if (del) {
+			del.addEventListener('click', function () {
+				var s = state.slots[cur];
+				if (s && s.poolIndex != null) removeFromPool(s.poolIndex);
+			});
+		}
+		var word = box.querySelector('[data-ltword]');
+		if (word) word.addEventListener('click', function () { goToStep('texts'); });
+		var mono = box.querySelector('[data-ltmono]');
+		if (mono) {
+			mono.addEventListener('change', function () {
+				state.styles.photo_tone = mono.checked ? 'mono' : 'color';
+				renderTone();
+				renderAll();
+			});
+		}
+	}
+
+	/* Сдвиг кадра: тянем фото внутри буквы. Pointer Events — один код для мыши
+	   и пальца; у кадра touch-action: none, поэтому жест не крадёт прокрутку
+	   страницы только в пределах самого кадра. */
+	function bindLetterDrag(view, i) {
+		view.addEventListener('pointerdown', function (e) {
+			var p = photoFor(i);
+			if (!photoReady(p) || !p.w || !p.h) return;
+			if (e.pointerType === 'mouse' && e.button !== 0) return;
+			var glyph = view.querySelector('[data-ltglyph]');
+			var W = glyph ? glyph.offsetWidth : 0;
+			var H = glyph ? glyph.offsetHeight : 0;
+			if (!W || !H) return;
+			e.preventDefault();
+
+			var r0 = cropRect(p.w, p.h, W, H, p.fit);
+			var c0x = r0.sx + r0.sw / 2;
+			var c0y = r0.sy + r0.sh / 2;
+			var x0 = e.clientX;
+			var y0 = e.clientY;
+			view.classList.add('is-dragging');
+			try { view.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+
+			function move(ev) {
+				p.fit = normFit(p, {
+					zoom: r0.z,
+					cx: (c0x - (ev.clientX - x0) / r0.s) / p.w,
+					cy: (c0y - (ev.clientY - y0) / r0.s) / p.h
+				}, W, H);
+				syncLetterView();
+				syncLetterRange(p);
+			}
+			function up() {
+				view.removeEventListener('pointermove', move);
+				view.removeEventListener('pointerup', up);
+				view.removeEventListener('pointercancel', up);
+				view.classList.remove('is-dragging');
+				if (isDefaultFit(p.fit)) delete p.fit;
+				syncLetterRange(p);
+			}
+			view.addEventListener('pointermove', move);
+			view.addEventListener('pointerup', up);
+			view.addEventListener('pointercancel', up);
 		});
 	}
 
@@ -3288,6 +3688,9 @@
 		if (name === 'texts') {
 			return textsValid();
 		}
+		if (name === 'style') {
+			return true; // у каждого стиля есть значение по умолчанию
+		}
 		if (name === 'garment') {
 			var g = CFG.garment;
 			for (var fld in g) {
@@ -3388,16 +3791,25 @@
 		}).join('');
 		if (bar.innerHTML !== html) bar.innerHTML = html;
 
-		// Подсказка справа от заголовка шага (data-hint из copy-data).
-		if (cur && cur.dataset.hint) {
-			var head = cur.querySelector('.tplb-step__head');
-			if (head && !head.querySelector('.tplb-step__hint')) {
-				var hint = document.createElement('span');
+		// Подсказка справа от заголовка шага (data-hint из copy-data;
+		// у шага фото в шаблоне из букв — своя).
+		var lettersPick = !!cur && 'layout' === cur.dataset.step && isLettersTpl();
+		var hintText = cur ? (lettersPick ? lc('hint') : (cur.dataset.hint || '')) : '';
+		var head = cur && cur.querySelector('.tplb-step__head');
+		if (head) {
+			var hint = head.querySelector('.tplb-step__hint');
+			if (!hint && hintText) {
+				hint = document.createElement('span');
 				hint.className = 'tplb-step__hint pp-small';
-				hint.textContent = cur.dataset.hint;
 				head.appendChild(hint);
 			}
+			if (hint) {
+				hint.textContent = hintText;
+				hint.hidden = !hintText;
+			}
 		}
+		// Рамка выбранной буквы на превью — только пока открыт шаг фото.
+		if (el.preview) el.preview.classList.toggle('is-picking', lettersPick);
 
 		var btn = $('tplb-next');
 		if (btn) {
@@ -3445,6 +3857,20 @@
 		var btn = $('tplb-next');
 		if (btn) {
 			btn.addEventListener('click', function () { goToStep(btn.dataset.next); });
+		}
+
+		// Клик по букве на превью выбирает её в шаге «Фото».
+		if (el.art) {
+			el.art.addEventListener('click', function (e) {
+				if (!isLettersTpl()) return;
+				var span = e.target.closest ? e.target.closest('.tplp-letter') : null;
+				if (!span) return;
+				var i = Array.prototype.indexOf.call(el.art.querySelectorAll('.tplp-letters .tplp-letter'), span);
+				if (i < 0) return;
+				var cur = currentStep();
+				if (!cur || 'layout' !== cur.dataset.step) goToStep('layout');
+				selectLetter(i);
+			});
 		}
 
 		// «На футболке» / «Только принт»: второй режим убирает фон изделия.
@@ -3791,15 +4217,6 @@
 		cv.height = H;
 		cv.getContext('2d').drawImage(pad, -P, -P);
 		return cv;
-	}
-
-	/** Вписать изображение по принципу cover без отсечки (для source-in). */
-	function drawCoverRaw(cx, img, x, y, w, h) {
-		var iw = img.naturalWidth || img.width;
-		var ih = img.naturalHeight || img.height;
-		if (!iw || !ih) return;
-		var k = Math.max(w / iw, h / ih);
-		cx.drawImage(img, x + (w - iw * k) / 2, y + (h - ih * k) / 2, iw * k, ih * k);
 	}
 
 	var SOLID_F = 200;          // кегль, в котором строятся маски превью
@@ -4482,6 +4899,7 @@
 			if (letters) {
 				var w = (state.texts.word || '').trim();
 				applySolidLetters(letters, w);
+				syncLetterView();
 			}
 		}
 
@@ -5758,7 +6176,8 @@
 				var bc = band.getContext('2d');
 				bc.globalCompositeOperation = 'source-in';
 				if (imgs[i]) {
-					drawCoverRaw(bc, imgs[i], 0, 0, band.width, band.height);
+					// Через drawCover: у букв тоже есть кадр (масштаб и сдвиг из шага «Фото»).
+					drawCover(bc, imgs[i], 0, 0, band.width, band.height);
 				} else {
 					bc.fillStyle = rasterInk();
 					bc.fillRect(0, 0, band.width, band.height);
@@ -5832,7 +6251,7 @@
 			bc.drawImage(glyph, 0, inkTop, glyph.width, inkH, 0, 0, band.width, bandH);
 			bc.globalCompositeOperation = 'source-in';
 			if (imgs[i]) {
-				drawCoverRaw(bc, imgs[i], 0, 0, band.width, bandH);
+				drawCover(bc, imgs[i], 0, 0, band.width, bandH);
 			} else {
 				bc.fillStyle = rasterInk();
 				bc.fillRect(0, 0, band.width, bandH);

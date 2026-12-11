@@ -513,6 +513,8 @@ function podval_tpl_frontend_config( $product_id, $group ) {
 		// Фото крупнее конструктор ужмёт в браузере перед отправкой.
 		'serverMax' => (int) wp_max_upload_size(),
 		'minPixels' => 900, // порог «мягкое качество» по короткой стороне
+		// Подписи шага «Фото» у шаблона из букв (inc/copy-data.php).
+		'copy'      => (array) ( ( (array) podval_copy( 'tpl_builder' ) )['letters'] ?? array() ),
 	);
 }
 
