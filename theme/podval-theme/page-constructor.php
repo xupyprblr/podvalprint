@@ -51,14 +51,21 @@ $tools = array(
 		<div class="ctor-bar__tools">
 			<button type="button" class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s" id="ctor-undo" aria-label="<?php echo esc_attr( $c['undo'] ?? '' ); ?>" title="<?php echo esc_attr( ( $c['undo'] ?? '' ) . ' · Ctrl+Z' ); ?>" disabled><?php echo podval_pp_icon( 'undo', 's' ); // phpcs:ignore ?></button>
 			<button type="button" class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s" id="ctor-redo" aria-label="<?php echo esc_attr( $c['redo'] ?? '' ); ?>" title="<?php echo esc_attr( ( $c['redo'] ?? '' ) . ' · Ctrl+Shift+Z' ); ?>" disabled><?php echo podval_pp_icon( 'redo', 's' ); // phpcs:ignore ?></button>
-			<span class="ctor-bar__sep" aria-hidden="true"></span>
-			<a class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s" href="<?php echo esc_url( $back ); ?>" aria-label="<?php echo esc_attr( $c['close'] ?? '' ); ?>"><?php echo podval_pp_icon( 'close', 's' ); // phpcs:ignore ?></a>
+			<button type="button" class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s ctor-m" data-panel="help" data-msheet aria-label="<?php echo esc_attr( $rail['help'] ?? '' ); ?>"><?php echo podval_pp_icon( 'help', 's' ); // phpcs:ignore ?></button>
+			<span class="ctor-bar__sep ctor-d" aria-hidden="true"></span>
+			<a class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s ctor-d" href="<?php echo esc_url( $back ); ?>" aria-label="<?php echo esc_attr( $c['close'] ?? '' ); ?>"><?php echo podval_pp_icon( 'close', 's' ); // phpcs:ignore ?></a>
 		</div>
 	</header>
 
 	<noscript><div class="ctor-noscript"><?php echo esc_html( $c['noscript'] ?? '' ); ?></div></noscript>
 
 	<div class="ctor-main">
+		<?php /* Рейка и панель. На десктопе блок не влияет на раскладку (display: contents),
+		         на телефоне это шторка снизу: вкладки инструментов сверху, панель под ними. */ ?>
+		<div class="ctor-dock" id="ctor-dock">
+		<div class="ctor-dock__head ctor-m">
+			<button type="button" class="ctor-dock__grab" data-sheet-close aria-label="<?php echo esc_attr( $c['sheet_close'] ?? '' ); ?>"><span class="pp-sheet__grab"></span></button>
+		</div>
 		<nav class="pp-rail ctor-rail" aria-label="Инструменты">
 			<?php foreach ( $tools as $key => $icon ) : ?>
 				<button type="button" class="pp-rail__item" data-panel="<?php echo esc_attr( $key ); ?>"<?php echo 'upload' === $key ? ' aria-current="true"' : ''; ?>><?php echo podval_pp_icon( $icon ); // phpcs:ignore ?><?php echo esc_html( $rail[ $key ] ?? $key ); ?></button>
@@ -72,6 +79,7 @@ $tools = array(
 				<div class="ctor-panel__pane" data-pane="<?php echo esc_attr( $key ); ?>"<?php echo 'upload' === $key ? '' : ' hidden'; ?>></div>
 			<?php endforeach; ?>
 		</aside>
+		</div>
 
 		<section class="ctor-stage" id="ctor-stage">
 			<div class="ctor-stage__top">
@@ -137,6 +145,8 @@ $tools = array(
 			<span class="pp-price" id="ctor-price"></span>
 			<div class="ctor-breakdown" id="ctor-breakdown" hidden></div>
 		</div>
+		<button type="button" class="ctor-mnav ctor-m" data-panel="product" data-msheet><?php echo podval_pp_icon( 'shirt', 's' ); // phpcs:ignore ?><?php echo esc_html( $rail['product'] ?? '' ); ?></button>
+		<button type="button" class="ctor-mnav ctor-m" data-panel="upload" data-msheet><?php echo podval_pp_icon( 'layers', 's' ); // phpcs:ignore ?><?php echo esc_html( $c['m_design'] ?? '' ); ?></button>
 		<button type="button" class="pp-btn pp-btn--accent pp-btn--l" id="ctor-cart" disabled><?php echo podval_pp_icon( 'cart' ); // phpcs:ignore ?><span><?php echo esc_html( $c['summary']['cart'] ?? '' ); ?></span></button>
 	</div>
 

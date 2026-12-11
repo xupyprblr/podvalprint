@@ -444,6 +444,7 @@
 		S.sel = o.id;
 		commit();
 		refresh(true);
+		if (isPhone()) sheet(false);
 	}
 	function addText(text) {
 		var z = dims(S.zone);
@@ -897,6 +898,35 @@
 	/* ═══════════ панели ═══════════ */
 
 	function pane(name) { return root.querySelector('.ctor-panel__pane[data-pane="' + name + '"]'); }
+
+	/* ═══════════ телефон: панели в шторке снизу ═══════════ */
+	var phoneMq = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
+	var DESIGN = ['upload', 'text', 'templates', 'layers'];
+	function isPhone() { return !!(phoneMq && phoneMq.matches); }
+	function sheetOpen() { return root.classList.contains('is-sheet'); }
+	function sheet(open) {
+		root.classList.toggle('is-sheet', !!open);
+		syncMnav();
+	}
+	/* Шторка и всплывающие окна стоят над нижней строкой: её высота — в --ctor-sum. */
+	function syncSumHeight() {
+		var sum = root.querySelector('.ctor-summary');
+		if (sum) root.style.setProperty('--ctor-sum', sum.offsetHeight + 'px');
+	}
+	function toggleSheet(name) {
+		var same = name === S.panel || (name === 'upload' && DESIGN.indexOf(S.panel) > -1);
+		if (sheetOpen() && same) { sheet(false); return; }
+		if (!(name === 'upload' && DESIGN.indexOf(S.panel) > -1)) setPanel(name);
+		sheet(true);
+	}
+	function syncMnav() {
+		var open = sheetOpen();
+		root.querySelectorAll('[data-msheet]').forEach(function (b) {
+			var p = b.dataset.panel;
+			var on = open && (p === S.panel || (p === 'upload' && DESIGN.indexOf(S.panel) > -1));
+			b.setAttribute('aria-expanded', String(on));
+		});
+	}
 
 	function setPanel(name) {
 		if (name !== S.panel) fontOpen = false;
@@ -1670,7 +1700,9 @@
 
 	root.addEventListener('click', function (e) {
 		var b;
-		if ((b = e.target.closest('.ctor-rail [data-panel]'))) { setPanel(b.dataset.panel); return; }
+		if ((b = e.target.closest('[data-msheet]'))) { toggleSheet(b.dataset.panel); return; }
+		if (e.target.closest('[data-sheet-close]')) { sheet(false); return; }
+		if ((b = e.target.closest('.ctor-rail [data-panel]'))) { setPanel(b.dataset.panel); syncMnav(); return; }
 		if ((b = e.target.closest('[data-zone]'))) { S.zone = b.dataset.zone; S.zoom = 1; if (S.sel && zoneOf(S.sel) !== S.zone) S.sel = null; refresh(true); return; }
 		if ((b = e.target.closest('#ctor-objbar [data-act]'))) { act(b.dataset.act); return; }
 		if ((b = e.target.closest('[data-toast]'))) {
@@ -1871,6 +1903,7 @@
 		if (e.key === 'Escape' && $('ctor-note') && !$('ctor-note').hidden) { toggleNote(false); $('ctor-note-btn').focus(); return; }
 		if (typing) return;
 		var o = selObj();
+		if (e.key === 'Escape' && sheetOpen()) { sheet(false); return; }
 		if (e.key === 'Escape') { if (!$('ctor-breakdown').hidden) toggleBreakdown(false); else if (S.sel) { S.sel = null; refresh(true); } return; }
 		if (!o || zoneOf(o.id) !== S.zone) return;
 		if (mod && (e.key === 'd' || e.key === 'в')) { e.preventDefault(); act('duplicate'); return; }
@@ -2169,6 +2202,8 @@
 	setPanel(S.panel);
 	refresh(false);
 	loadFonts();
+	syncSumHeight();
+	if (window.ResizeObserver) new ResizeObserver(syncSumHeight).observe(root.querySelector('.ctor-summary'));
 	if (window.ResizeObserver) new ResizeObserver(function () { renderStage(); }).observe(canvas);
 	else window.addEventListener('resize', renderStage);
 	window.addEventListener('pagehide', function () { if (saveTimer) saveNow(); });
