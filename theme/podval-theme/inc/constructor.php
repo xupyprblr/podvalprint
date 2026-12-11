@@ -176,7 +176,7 @@ function podval_ctor_fonts() {
 
 /** Иконки, которые панели рисуют в JS. */
 function podval_ctor_icon_names() {
-	return array( 'upload', 'warning', 'check', 'close', 'trash', 'plus', 'minus', 'image', 'text', 'info', 'eye', 'eye-off', 'lock', 'move', 'grid', 'external', 'refresh', 'ruler', 'phone', 'chevron-down' );
+	return array( 'upload', 'warning', 'check', 'close', 'trash', 'plus', 'minus', 'image', 'text', 'info', 'eye', 'eye-off', 'lock', 'move', 'external', 'refresh', 'ruler', 'phone', 'chevron-down' );
 }
 
 /**

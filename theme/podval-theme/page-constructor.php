@@ -113,7 +113,7 @@ $tools = array(
 			<div class="ctor-zoomctl">
 				<button type="button" class="pp-btn pp-btn--icon pp-btn--secondary pp-btn--s" data-zoom="1" aria-label="<?php echo esc_attr( $c['zoom_in'] ?? '' ); ?>"><?php echo podval_pp_icon( 'plus', 's' ); // phpcs:ignore ?></button>
 				<button type="button" class="pp-btn pp-btn--icon pp-btn--secondary pp-btn--s" data-zoom="-1" aria-label="<?php echo esc_attr( $c['zoom_out'] ?? '' ); ?>"><?php echo podval_pp_icon( 'minus', 's' ); // phpcs:ignore ?></button>
-				<button type="button" class="pp-btn pp-btn--icon pp-btn--secondary pp-btn--s" id="ctor-frame" aria-pressed="true" aria-label="<?php echo esc_attr( $c['frame_hide'] ?? '' ); ?>" title="<?php echo esc_attr( $c['frame_hide'] ?? '' ); ?>"><?php echo podval_pp_icon( 'grid', 's' ); // phpcs:ignore ?></button>
+				<button type="button" class="pp-btn pp-btn--icon pp-btn--secondary pp-btn--s" id="ctor-frame" aria-pressed="true" aria-label="<?php echo esc_attr( $c['frame_hide'] ?? '' ); ?>" title="<?php echo esc_attr( $c['frame_hide'] ?? '' ); ?>"><?php echo podval_pp_icon( 'frame', 's' ); // phpcs:ignore ?></button>
 			</div>
 			<div class="ctor-toasts" id="ctor-toasts" aria-live="polite"></div>
 		</section>
