@@ -467,10 +467,13 @@ function podval_ctor_add_to_cart() {
 			}
 		}
 	}
+	$preview_id = 0;
 	foreach ( (array) json_decode( wp_unslash( (string) ( $_POST['previews'] ?? '' ) ), true ) as $pid ) {
 		$pid = absint( $pid );
 		if ( $pid && get_post_meta( $pid, '_podval_print_upload', true ) && ! in_array( $pid, $extra, true ) ) {
 			$extra[] = $pid;
+			// Первое превью (перед, если он есть) — картинка строки в корзине.
+			$preview_id = $preview_id ? $preview_id : $pid;
 		}
 	}
 	// Файлы принимаем только свои — загруженные через podval_upload_print.
@@ -532,6 +535,7 @@ function podval_ctor_add_to_cart() {
 				'sleeves' => $sleeves,
 				'color'   => $color,
 				'key'     => $key,
+				'preview_id' => $preview_id,
 			),
 			'unique_key'     => $key . '_' . sanitize_key( $size ),
 		);

@@ -121,8 +121,9 @@ foreach ( $cart_items as $ci ) {
 				} else {
 					$thumbnail = $product->get_image( 'woocommerce_thumbnail' );
 					// Собранный в конструкторе макет вместо фото товара: по нему видно, что именно собрано.
-					if ( ! empty( $cart_item['podval_tpl']['preview_id'] ) ) {
-						$tpl_thumb = wp_get_attachment_image( (int) $cart_item['podval_tpl']['preview_id'], 'woocommerce_thumbnail', false, array( 'alt' => esc_attr( $product->get_name() ) ) );
+					$preview_id = (int) ( $cart_item['podval_tpl']['preview_id'] ?? ( $cart_item['podval_ctor']['preview_id'] ?? 0 ) );
+					if ( $preview_id ) {
+						$tpl_thumb = wp_get_attachment_image( $preview_id, 'woocommerce_thumbnail', false, array( 'alt' => esc_attr( $product->get_name() ) ) );
 						if ( $tpl_thumb ) {
 							$thumbnail = $tpl_thumb;
 						}
