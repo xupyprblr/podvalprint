@@ -3379,23 +3379,33 @@
 		var nx = $('tplb-progress-next');
 		if (nx) nx.textContent = next ? 'Дальше: ' + stepLabel(next).toLowerCase() : '';
 
+		// Компонент pp-steps: пройденные — is-done, текущий — aria-current.
+		bar.style.setProperty('--n', String(list.length || 1));
 		var html = list.map(function (node, i) {
-			var cls = 'tplb-progress__seg';
-			if (i < idx) cls += ' is-past';
-			if (i === idx) cls += ' is-current';
-			if (node.classList.contains('is-done')) cls += ' is-done';
-			return '<button type="button" class="' + cls + '" data-go="' + esc(node.dataset.step) + '"' +
-				(i === idx ? ' aria-current="step"' : '') + '><span class="tplb-progress__line"></span>' +
-				'<span class="tplb-progress__label">' + esc(stepLabel(node)) + '</span></button>';
+			return '<li' + (i < idx ? ' class="is-done"' : '') + (i === idx ? ' aria-current="step"' : '') + '>' +
+				'<button type="button" class="tplb-progress__go" data-go="' + esc(node.dataset.step) + '">' +
+				esc(stepLabel(node)) + '</button></li>';
 		}).join('');
 		if (bar.innerHTML !== html) bar.innerHTML = html;
+
+		// Подсказка справа от заголовка шага (data-hint из copy-data).
+		if (cur && cur.dataset.hint) {
+			var head = cur.querySelector('.tplb-step__head');
+			if (head && !head.querySelector('.tplb-step__hint')) {
+				var hint = document.createElement('span');
+				hint.className = 'tplb-step__hint pp-small';
+				hint.textContent = cur.dataset.hint;
+				head.appendChild(hint);
+			}
+		}
 
 		var btn = $('tplb-next');
 		if (btn) {
 			btn.hidden = !next;
 			if (next) {
 				btn.dataset.next = next.dataset.step;
-				btn.textContent = 'Дальше: ' + stepLabel(next).toLowerCase();
+				var lbl = btn.querySelector('.tplb-next__label') || btn;
+				lbl.textContent = 'Дальше: ' + stepLabel(next).toLowerCase();
 			}
 		}
 		if (el.submit) el.submit.hidden = !!next;
@@ -3443,8 +3453,10 @@
 				var print = b.dataset.mode === 'print';
 				if (el.preview) el.preview.classList.toggle('is-print-only', print);
 				Array.prototype.forEach.call(document.querySelectorAll('.tplb-modes__btn'), function (o) {
-					o.setAttribute('aria-pressed', o === b ? 'true' : 'false');
+					o.setAttribute('aria-selected', o === b ? 'true' : 'false');
 				});
+				var stage = document.querySelector('.tplb-stage');
+				if (stage) stage.classList.toggle('is-print-only', print);
 			});
 		});
 	}

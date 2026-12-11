@@ -36,6 +36,13 @@ if ( $back && ! is_wp_error( $back ) ) {
 }
 $alt_url = podval_pp_link( 'product:pechat-na-futbolke|catalog' );
 
+// Формат печати для метки над превью: шаблоны печатаются в A4 (реестр цен, sizes).
+$print_size = null;
+$pp_sizes   = function_exists( 'podval_prices' ) ? ( podval_prices()['sizes'] ?? array() ) : array();
+if ( ! empty( $pp_sizes['A4']['label'] ) ) {
+	$print_size = array( 'name' => 'A4', 'label' => (string) $pp_sizes['A4']['label'] );
+}
+
 /* Конструктор — полноэкранное приложение по макету design/screens/TemplateEditor.html:
    своя строка сверху вместо шапки сайта, слева живое превью, справа шаги по одному. */
 ?><!DOCTYPE html>
@@ -66,21 +73,35 @@ $alt_url = podval_pp_link( 'product:pechat-na-futbolke|catalog' );
 	<div class="tplb-layout">
 
 		<!-- ═══ СЛЕВА: живое превью ═══ -->
-		<aside class="tplb-side" id="tplb-side">
+		<aside class="tplb-side tplb-stage pp-tex-concrete" id="tplb-side">
 			<div class="tplb-side__inner">
 				<div class="tplb-stage__top">
-					<span class="pp-label tplb-stage__label"><?php echo esc_html( $c['live'] ?? '' ); ?></span>
+					<span class="pp-label pp-muted"><?php echo esc_html( $c['live'] ?? '' ); ?></span>
+					<?php if ( $print_size ) : ?>
+						<span class="pp-printsize"><b><?php echo esc_html( $print_size['name'] ); ?></b><?php echo esc_html( $print_size['label'] ); ?></span>
+					<?php endif; ?>
 				</div>
 
-				<!-- Обёртка-масштабатор: на мобильных превью уменьшается transform-ом,
-				     подгон кеглей (fitPreviewText) меряет фактические размеры. -->
-				<div class="tplb-previewfit" id="tplb-previewfit">
-					<div class="tplb-preview" id="tplb-preview" data-color="black">
-						<div class="tplb-preview__tee">
-							<div class="tplb-preview__area">
-							<div class="tplb-preview__art" id="tplb-art">
-								<div class="tplb-preview__empty" id="tplb-empty"><?php echo esc_html( $c['empty'] ?? '' ); ?></div>
-							</div>
+				<?php
+				/* Футболка-подложка и зона печати. Картинки — заглушки из
+				   assets/img/pp/tpl/tee-<цвет>.webp (800×800, прозрачный фон),
+				   финальные кладутся под теми же именами. Какая видна — решает цвет
+				   превью (data-color на #tplb-preview, его ставит tpl-builder.js). */
+				?>
+				<div class="tplb-stage__tee">
+					<img class="tplb-stage__img tplb-stage__img--white" src="<?php echo esc_url( get_template_directory_uri() . '/assets/img/pp/tpl/tee-white.webp' ); ?>" alt="" width="800" height="800" decoding="async">
+					<img class="tplb-stage__img tplb-stage__img--black" src="<?php echo esc_url( get_template_directory_uri() . '/assets/img/pp/tpl/tee-black.webp' ); ?>" alt="" width="800" height="800" decoding="async">
+
+					<!-- Обёртка-масштабатор: на мобильных превью уменьшается transform-ом,
+					     подгон кеглей (fitPreviewText) меряет фактические размеры. -->
+					<div class="tplb-previewfit" id="tplb-previewfit">
+						<div class="tplb-preview" id="tplb-preview" data-color="black">
+							<div class="tplb-preview__tee">
+								<div class="tplb-preview__area">
+								<div class="tplb-preview__art" id="tplb-art">
+									<div class="tplb-preview__empty" id="tplb-empty"><?php echo esc_html( $c['empty'] ?? '' ); ?></div>
+								</div>
+								</div>
 							</div>
 						</div>
 					</div>
@@ -97,9 +118,9 @@ $alt_url = podval_pp_link( 'product:pechat-na-futbolke|catalog' );
 				</button>
 
 				<div class="tplb-stage__foot">
-					<div class="tplb-modes" role="group" aria-label="<?php echo esc_attr( $c['live'] ?? '' ); ?>">
-						<button type="button" class="tplb-modes__btn" data-mode="tee" aria-pressed="true"><?php echo esc_html( $c['mode_tee'] ?? '' ); ?></button>
-						<button type="button" class="tplb-modes__btn" data-mode="print" aria-pressed="false"><?php echo esc_html( $c['mode_print'] ?? '' ); ?></button>
+					<div class="pp-zones tplb-modes" role="tablist" aria-label="<?php echo esc_attr( $c['live'] ?? '' ); ?>">
+						<button type="button" class="pp-zone tplb-modes__btn" role="tab" data-mode="tee" aria-selected="true"><?php echo esc_html( $c['mode_tee'] ?? '' ); ?></button>
+						<button type="button" class="pp-zone tplb-modes__btn" role="tab" data-mode="print" aria-selected="false"><?php echo esc_html( $c['mode_print'] ?? '' ); ?></button>
 					</div>
 					<p class="pp-small tplb-side__note" id="tplb-note"><?php echo esc_html( $c['note'] ?? '' ); ?></p>
 				</div>
@@ -109,11 +130,13 @@ $alt_url = podval_pp_link( 'product:pechat-na-futbolke|catalog' );
 		<!-- ═══ СПРАВА: шаги по одному ═══ -->
 		<div class="tplb-panel">
 			<div class="tplb-progress" id="tplb-progress-box" hidden>
-				<div class="tplb-progress__head">
-					<span class="pp-label" id="tplb-progress-now"></span>
-					<span class="pp-small" id="tplb-progress-next"></span>
+				<div class="pp-steps">
+					<div class="pp-steps__head">
+						<span class="pp-label" id="tplb-progress-now"></span>
+						<span class="pp-small" id="tplb-progress-next"></span>
+					</div>
+					<ol class="pp-steps__bar" id="tplb-progress"></ol>
 				</div>
-				<div class="tplb-progress__bar" id="tplb-progress"></div>
 			</div>
 
 			<div class="tplb-panel__body" id="tplb-panel-body">
@@ -132,7 +155,7 @@ $alt_url = podval_pp_link( 'product:pechat-na-futbolke|catalog' );
 
 
 				<!-- Шаг 1: основа -->
-				<section class="tplb-step is-open" data-step="base" data-label="Основа">
+				<section class="tplb-step is-open" data-step="base" data-label="<?php echo esc_attr( $c['steps']['base']['label'] ?? 'Основа' ); ?>" data-hint="<?php echo esc_attr( $c['steps']['base']['hint'] ?? '' ); ?>">
 					<button type="button" class="tplb-step__head" aria-expanded="true">
 						<span class="tplb-step__num">2</span>
 						<span class="tplb-step__title">Выберите основу</span>
@@ -191,7 +214,7 @@ $alt_url = podval_pp_link( 'product:pechat-na-futbolke|catalog' );
 				     только сетка плиток внутри (renderLayouts), а заголовок
 				     переключается на «Ваши фото», чтобы не обещать выбор,
 				     которого в шаге не будет. -->
-				<section class="tplb-step tplb-step--media" data-step="layout" data-label="Фото" hidden>
+				<section class="tplb-step tplb-step--media" data-step="layout" data-label="<?php echo esc_attr( $c['steps']['layout']['label'] ?? 'Фото' ); ?>" data-hint="<?php echo esc_attr( $c['steps']['layout']['hint'] ?? '' ); ?>" hidden>
 					<button type="button" class="tplb-step__head" aria-expanded="false">
 						<span class="tplb-step__num">3</span>
 						<span class="tplb-step__title" id="tplb-media-title">Раскладка и фото</span>
@@ -242,7 +265,7 @@ $alt_url = podval_pp_link( 'product:pechat-na-futbolke|catalog' );
 				</section>
 
 				<!-- Шаг 4: тексты -->
-				<section class="tplb-step" data-step="texts" data-label="Текст" hidden>
+				<section class="tplb-step" data-step="texts" data-label="<?php echo esc_attr( $c['steps']['texts']['label'] ?? 'Текст' ); ?>" data-hint="<?php echo esc_attr( $c['steps']['texts']['hint'] ?? '' ); ?>" hidden>
 					<button type="button" class="tplb-step__head" aria-expanded="false">
 						<span class="tplb-step__num">4</span>
 						<span class="tplb-step__title">Надписи</span>
@@ -259,7 +282,7 @@ $alt_url = podval_pp_link( 'product:pechat-na-futbolke|catalog' );
 
 				<!-- Изделие — последним шагом, как в макете design/screens/TemplateEditor.html:
 				     цвет и размер приходят с карточки или по умолчанию, превью рисуется сразу. -->
-				<section class="tplb-step" data-step="garment" data-label="Изделие">
+				<section class="tplb-step" data-step="garment" data-label="<?php echo esc_attr( $c['steps']['garment']['label'] ?? 'Изделие' ); ?>" data-hint="<?php echo esc_attr( $c['steps']['garment']['hint'] ?? '' ); ?>">
 					<button type="button" class="tplb-step__head" aria-expanded="false">
 						<span class="tplb-step__num">1</span>
 						<span class="tplb-step__title">Футболка</span>
@@ -310,7 +333,7 @@ $alt_url = podval_pp_link( 'product:pechat-na-futbolke|catalog' );
 					<strong class="pp-price" id="tplb-total-price"><?php echo esc_html( number_format( $base_price, 2, ',', ' ' ) ); ?> Br</strong>
 				</div>
 				<div class="tplb-total__actions">
-					<button type="button" class="pp-btn pp-btn--primary pp-btn--l tplb-next" id="tplb-next" hidden></button>
+					<button type="button" class="pp-btn pp-btn--primary pp-btn--l tplb-next" id="tplb-next" hidden><span class="tplb-next__label"></span><?php echo podval_pp_icon( 'arrow-right', 'l' ); // phpcs:ignore ?></button>
 					<button type="button" class="pp-btn pp-btn--accent pp-btn--l tplb-submit" id="tplb-submit" disabled><?php echo podval_pp_icon( 'cart' ); // phpcs:ignore ?><?php echo esc_html( $c['submit'] ?? '' ); ?></button>
 				</div>
 				<div class="tplb-error" id="tplb-error" hidden></div>
