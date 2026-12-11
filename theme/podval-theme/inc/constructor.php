@@ -130,14 +130,16 @@ function podval_ctor_color_map() {
  * Зоны печати. rect — доли квадратного мокапа вида (assets/img/pp/ctor/),
  * cm — размер зоны на изделии. Масштаб «см → пиксели» считается из них же,
  * поэтому формат принта (A6–A3) и разрешение считаются честно.
+ * body — где на виде ткань без швов: в его пределах рамку зоны можно двигать,
+ * а со скрытой рамкой принт проверяется по нему. Без body рамка неподвижна.
  */
 function podval_ctor_zones() {
 	$c = (array) podval_copy( 'constructor' );
 	$l = (array) ( $c['zones'] ?? array() );
 	return array(
 		// zoom — во сколько раз приблизить вид, чтобы маленькая зона рукава была удобной.
-		array( 'key' => 'front', 'label' => $l['front'] ?? 'Перед',        'view' => 'front', 'mirror' => false, 'zoom' => 1,   'rect' => array( 'x' => 0.327, 'y' => 0.19,  'w' => 0.346, 'h' => 0.46 ),  'cm' => array( 'w' => 30, 'h' => 40 ) ),
-		array( 'key' => 'back',  'label' => $l['back'] ?? 'Спина',         'view' => 'back',  'mirror' => false, 'zoom' => 1,   'rect' => array( 'x' => 0.327, 'y' => 0.17,  'w' => 0.346, 'h' => 0.46 ),  'cm' => array( 'w' => 30, 'h' => 40 ) ),
+		array( 'key' => 'front', 'label' => $l['front'] ?? 'Перед',        'view' => 'front', 'mirror' => false, 'zoom' => 1,   'rect' => array( 'x' => 0.327, 'y' => 0.286, 'w' => 0.346, 'h' => 0.46 ),  'cm' => array( 'w' => 30, 'h' => 40 ), 'body' => array( 'x' => 0.215, 'y' => 0.2,  'w' => 0.57, 'h' => 0.71 ) ),
+		array( 'key' => 'back',  'label' => $l['back'] ?? 'Спина',         'view' => 'back',  'mirror' => false, 'zoom' => 1,   'rect' => array( 'x' => 0.327, 'y' => 0.22,  'w' => 0.346, 'h' => 0.46 ),  'cm' => array( 'w' => 30, 'h' => 40 ), 'body' => array( 'x' => 0.215, 'y' => 0.16, 'w' => 0.57, 'h' => 0.75 ) ),
 		array( 'key' => 'left',  'label' => $l['left'] ?? 'Левый рукав',   'view' => 'side',  'mirror' => false, 'zoom' => 2.2, 'rect' => array( 'x' => 0.452, 'y' => 0.215, 'w' => 0.104, 'h' => 0.115 ), 'cm' => array( 'w' => 9,  'h' => 10 ) ),
 		array( 'key' => 'right', 'label' => $l['right'] ?? 'Правый рукав', 'view' => 'side',  'mirror' => true,  'zoom' => 2.2, 'rect' => array( 'x' => 0.444, 'y' => 0.215, 'w' => 0.104, 'h' => 0.115 ), 'cm' => array( 'w' => 9,  'h' => 10 ) ),
 	);
@@ -174,7 +176,7 @@ function podval_ctor_fonts() {
 
 /** Иконки, которые панели рисуют в JS. */
 function podval_ctor_icon_names() {
-	return array( 'upload', 'warning', 'check', 'close', 'trash', 'plus', 'minus', 'image', 'text', 'info', 'eye', 'eye-off', 'lock', 'external', 'refresh', 'ruler', 'phone', 'chevron-down' );
+	return array( 'upload', 'warning', 'check', 'close', 'trash', 'plus', 'minus', 'image', 'text', 'info', 'eye', 'eye-off', 'lock', 'move', 'grid', 'external', 'refresh', 'ruler', 'phone', 'chevron-down' );
 }
 
 /**
@@ -481,6 +483,21 @@ function podval_ctor_add_to_cart() {
 	$files = array_filter( $files, $own );
 	$extra = array_values( array_filter( $extra, $own ) );
 
+	// Сдвиг рамки от места по умолчанию, см (вправо и вниз — плюс).
+	$offsets = array();
+	foreach ( (array) json_decode( wp_unslash( (string) ( $_POST['offsets'] ?? '' ) ), true ) as $zone => $off ) {
+		$zone = sanitize_key( $zone );
+		if ( isset( $layout[ $zone ] ) && is_array( $off ) ) {
+			$x = podval_ctor_num( $off['x'] ?? 0, -60, 60 );
+			$y = podval_ctor_num( $off['y'] ?? 0, -60, 60 );
+			if ( $x || $y ) {
+				$offsets[ $zone ] = array( 'x' => round( $x, 1 ), 'y' => round( $y, 1 ) );
+			}
+		}
+	}
+	$frame   = ! empty( $_POST['frame'] );
+	$approve = ! empty( $_POST['approve'] );
+
 	$comment = sanitize_textarea_field( wp_unslash( $_POST['comment'] ?? '' ) );
 	$key     = 'ctor_' . md5( wp_json_encode( $layout ) . microtime( true ) );
 	$added   = 0;
@@ -536,6 +553,9 @@ function podval_ctor_add_to_cart() {
 				'color'   => $color,
 				'key'     => $key,
 				'preview_id' => $preview_id,
+				'offsets' => $offsets,
+				'frame'   => $frame,
+				'approve' => $approve,
 			),
 			'unique_key'     => $key . '_' . sanitize_key( $size ),
 		);
@@ -592,6 +612,10 @@ add_filter( 'woocommerce_get_item_data', function( $data, $item ) {
 		$parts[] = ( $labels[ $zone ] ?? $zone ) . ( $sizes ? ' ' . implode( '/', $sizes ) : '' );
 	}
 	$data[] = array( 'key' => 'Печать', 'value' => implode( ', ', $parts ) );
+	if ( ! empty( $item['podval_ctor']['approve'] ) ) {
+		$s      = (array) ( podval_copy( 'constructor' )['summary'] ?? array() );
+		$data[] = array( 'key' => $s['approve'] ?? '', 'value' => $s['approve_v'] ?? '' );
+	}
 	return $data;
 }, 20, 2 );
 
@@ -600,6 +624,8 @@ add_action( 'woocommerce_checkout_create_order_line_item', function( $item, $key
 	if ( ! empty( $values['podval_ctor']['layout'] ) ) {
 		$item->add_meta_data( '_ctor_layout', $values['podval_ctor']['layout'], true );
 		$item->add_meta_data( '_ctor_sleeves', (int) ( $values['podval_ctor']['sleeves'] ?? 0 ), true );
+		$item->add_meta_data( '_ctor_offsets', (array) ( $values['podval_ctor']['offsets'] ?? array() ), true );
+		$item->add_meta_data( '_ctor_approve', empty( $values['podval_ctor']['approve'] ) ? 0 : 1, true );
 	}
 }, 20, 3 );
 
@@ -612,10 +638,16 @@ add_action( 'woocommerce_after_order_itemmeta', function( $item_id, $item ) {
 	if ( empty( $layout ) || ! is_array( $layout ) ) {
 		return;
 	}
-	$labels = wp_list_pluck( podval_ctor_zones(), 'label', 'key' );
-	echo '<div style="margin-top:8px"><strong>Конструктор — раскладка (см от левого верхнего угла зоны):</strong></div>';
+	$labels  = wp_list_pluck( podval_ctor_zones(), 'label', 'key' );
+	$offsets = (array) $item->get_meta( '_ctor_offsets' );
+	echo '<div style="margin-top:8px"><strong>Конструктор — раскладка (см от левого верхнего угла рамки):</strong></div>';
+	if ( $item->get_meta( '_ctor_approve' ) ) {
+		echo '<div style="font-size:12px;color:#b45309">Принт выходит за рамку или за край изделия — согласовать возможность печати с клиентом.</div>';
+	}
 	foreach ( $layout as $zone => $objs ) {
-		echo '<div style="font-size:12px;margin:4px 0 0"><b>' . esc_html( $labels[ $zone ] ?? $zone ) . '</b></div>';
+		$off = $offsets[ $zone ] ?? null;
+		$moved = $off ? sprintf( ' — рамка сдвинута: %s см по горизонтали, %s см по вертикали', $off['x'], $off['y'] ) : '';
+		echo '<div style="font-size:12px;margin:4px 0 0"><b>' . esc_html( $labels[ $zone ] ?? $zone ) . '</b>' . esc_html( $moved ) . '</div>';
 		foreach ( $objs as $o ) {
 			$geo = sprintf( '%s×%s см, x %s, y %s%s', $o['w'], $o['h'], $o['x'], $o['y'], $o['rot'] ? ', поворот ' . $o['rot'] . '°' : '' );
 			if ( 'image' === $o['type'] ) {

@@ -80,6 +80,8 @@
 		sel: null,
 		panel: 'upload',
 		zoom: 1,
+		off: {},
+		frame: true,
 		style: { font: (FONTS[0] || {}).family || 'Onest', color: '#ffffff', stroke: false, align: 'center' },
 		error: null
 	};
@@ -126,7 +128,7 @@
 		{
 			try {
 				localStorage.setItem(STORE, JSON.stringify({
-					v: 1, model: S.model, color: S.color, qty: S.qty, objs: S.objs,
+					v: 1, model: S.model, color: S.color, qty: S.qty, objs: S.objs, off: S.off, frame: S.frame,
 					uploads: S.uploads.filter(function (u) { return u.status === 'ready'; }).map(function (u) {
 						return { id: u.id, fileId: u.fileId, name: u.name, ext: u.ext, url: u.url, src: u.remote, w: u.w, h: u.h };
 					})
@@ -143,6 +145,13 @@
 		if (data.qty && typeof data.qty === 'object') {
 			Object.keys(data.qty).forEach(function (k) { if (C.sizes.indexOf(k) > -1) S.qty[k] = clamp(parseInt(data.qty[k], 10) || 0, 0, 500); });
 		}
+		if (data.off && typeof data.off === 'object') {
+			Object.keys(data.off).forEach(function (k) {
+				var o = data.off[k];
+				if (ZMAP[k] && ZMAP[k].body && o) { S.off[k] = { x: +o.x || 0, y: +o.y || 0 }; clampOff(k); }
+			});
+		}
+		S.frame = data.frame !== false;
 		(data.uploads || []).forEach(function (u) {
 			if (!u || !u.fileId) return;
 			S.uploads.push({ id: u.id, fileId: u.fileId, name: u.name, ext: u.ext, url: u.url, src: u.src, remote: u.src, w: u.w || 0, h: u.h || 0, status: 'ready' });
@@ -250,10 +259,52 @@
 	}
 	function objFormat(o) { var b = bbox(o); return formatFor(b.w, b.h); }
 	function zoneFormat(z) { return formatFor(z.cm.w, z.cm.h); }
+	/* Рамка зоны с учётом сдвига: доли вида. Масштаб по осям одинаковый (вид квадратный). */
+	function unit(z) { return z.rect.w / z.cm.w; }
+	function zoneRect(zkey) {
+		var z = ZMAP[zkey];
+		var o = S.off[zkey] || { x: 0, y: 0 };
+		return { x: z.rect.x + o.x * unit(z), y: z.rect.y + o.y * unit(z), w: z.rect.w, h: z.rect.h };
+	}
+	function moved(zkey) { var o = S.off[zkey]; return !!(o && (Math.abs(o.x) > 0.05 || Math.abs(o.y) > 0.05)); }
+	/* Рамка не выходит за ткань (body). */
+	function clampOff(zkey) {
+		var z = ZMAP[zkey];
+		if (!z.body) { delete S.off[zkey]; return; }
+		var o = S.off[zkey] || { x: 0, y: 0 };
+		var u = unit(z);
+		var b = z.body;
+		var x0 = (b.x - z.rect.x) / u;
+		var x1 = (b.x + b.w - z.rect.x - z.rect.w) / u;
+		var y0 = (b.y - z.rect.y) / u;
+		var y1 = (b.y + b.h - z.rect.y - z.rect.h) / u;
+		o.x = x0 > x1 ? 0 : clamp(o.x, x0, x1);
+		o.y = y0 > y1 ? 0 : clamp(o.y, y0, y1);
+		S.off[zkey] = o;
+	}
+	/* Где принт проверяется: в рамке, а со скрытой рамкой — по ткани. См от угла рамки. */
+	function bounds(zkey) {
+		var z = ZMAP[zkey];
+		if (S.frame || !z.body) return { x: 0, y: 0, w: z.cm.w, h: z.cm.h };
+		var r = zoneRect(zkey);
+		var u = unit(z);
+		return { x: (z.body.x - r.x) / u, y: (z.body.y - r.y) / u, w: z.body.w / u, h: z.body.h / u };
+	}
+	/* Больше самого крупного формата (печатный стол). */
+	function maxFormat() { return SIZES[SIZES.length - 1]; }
+	function tooBig(o) {
+		var f = maxFormat();
+		if (!f) return false;
+		var b = bbox(o);
+		var a = f.w * 1.03;
+		var c = f.h * 1.03;
+		return !((b.w <= a && b.h <= c) || (b.w <= c && b.h <= a));
+	}
+	function needsApproval(o, zkey) { return isOut(o, zkey) || tooBig(o); }
 	function fmtRank(key) { for (var i = 0; i < SIZES.length; i++) if (SIZES[i].key === key) return i; return -1; }
 
 	function isOut(o, zkey) {
-		var z = ZMAP[zkey || S.zone];
+		var bd = bounds(zkey || S.zone);
 		var a = (o.rot || 0) * Math.PI / 180;
 		var cx = o.x + o.w / 2;
 		var cy = o.y + o.h / 2;
@@ -263,7 +314,7 @@
 			var dy = p[1] * o.h / 2;
 			var x = cx + dx * Math.cos(a) - dy * Math.sin(a);
 			var y = cy + dx * Math.sin(a) + dy * Math.cos(a);
-			return x < -tol || y < -tol || x > z.cm.w + tol || y > z.cm.h + tol;
+			return x < bd.x - tol || y < bd.y - tol || x > bd.x + bd.w + tol || y > bd.y + bd.h + tol;
 		});
 	}
 	/* Разрешение картинки на изделии; 0 — неизвестно (PDF, SVG, PSD). */
@@ -289,7 +340,7 @@
 		var low = null;
 		zoneObjs(zkey).forEach(function (o) {
 			if (o.hidden) return;
-			if (isOut(o, zkey)) out = true;
+			if (needsApproval(o, zkey)) out = true;
 			if (!low && isLow(o)) low = o;
 		});
 		return { out: out, low: low };
@@ -356,12 +407,14 @@
 			top = H / 2 - (z.rect.y + z.rect.h / 2) * size;
 		}
 		G.size = size; G.left = left; G.top = top;
-		G.zx = z.rect.x * size; G.zy = z.rect.y * size; G.zw = z.rect.w * size; G.zh = z.rect.h * size;
+		var zr = zoneRect(S.zone);
+		G.zx = zr.x * size; G.zy = zr.y * size; G.zw = zr.w * size; G.zh = zr.h * size;
 		G.ppc = G.zw / z.cm.w;
 		view.style.cssText = 'left:' + left + 'px;top:' + top + 'px;width:' + size + 'px;height:' + size + 'px';
 		var zone = $('ctor-zone');
 		zone.style.cssText = 'left:' + G.zx + 'px;top:' + G.zy + 'px;width:' + G.zw + 'px;height:' + G.zh + 'px';
 		zone.classList.toggle('is-small', G.zw < 150 || G.zh < 150);
+		zone.classList.toggle('is-off', !S.frame);
 	}
 
 	function paintGarment() {
@@ -381,7 +434,19 @@
 		}
 		view.classList.toggle('is-mirror', !!z.mirror);
 		view.classList.toggle('is-light', !!c.light);
-		$('ctor-zone-label').textContent = t('zone_label', zoneFormat(z));
+		var lab = $('ctor-zone-label');
+		var movable = !!z.body;
+		lab.innerHTML = (movable ? ic('move') : '') + '<span>' + esc(t('zone_label', zoneFormat(z), z.cm.w, z.cm.h)) + '</span>'
+			+ (movable && moved(S.zone) ? '<button type="button" class="ctor-zone__reset" data-zone-reset aria-label="' + esc(t('zone_reset')) + '" title="' + esc(t('zone_reset')) + '">' + ic('refresh') + '</button>' : '');
+		lab.classList.toggle('is-movable', movable);
+		if (movable) { lab.setAttribute('data-zone-drag', ''); lab.title = t('zone_move'); }
+		else { lab.removeAttribute('data-zone-drag'); lab.removeAttribute('title'); }
+		var fb = $('ctor-frame');
+		if (fb) {
+			fb.setAttribute('aria-pressed', String(S.frame));
+			fb.setAttribute('aria-label', t(S.frame ? 'frame_hide' : 'frame_show'));
+			fb.title = t(S.frame ? 'frame_hide' : 'frame_show');
+		}
 	}
 
 	/* ═══════════ сцена ═══════════ */
@@ -518,7 +583,13 @@
 		var html = '';
 		var o = selObj();
 		if (o && zoneOf(o.id) === S.zone && !o.hidden) {
-			if (isOut(o)) html += toastHtml('warning', t('toast.out_t'), t('toast.out'), t('toast.out_a'), 'fit');
+			if (tooBig(o)) {
+				var mf = maxFormat().key;
+				html += toastHtml('warning', t('toast.big_t', mf), t('toast.out'), t('toast.big_a', mf), 'fitfmt');
+			} else if (isOut(o)) {
+				if (S.frame || !ZMAP[S.zone].body) html += toastHtml('warning', t('toast.out_t', zoneFormat(ZMAP[S.zone])), t('toast.out'), t('toast.out_a'), 'fit');
+				else html += toastHtml('warning', t('toast.edge_t'), t('toast.out'), '', '');
+			}
 			if (isLow(o)) {
 				var u = upOf(o);
 				var fix = lowFix(o);
@@ -783,7 +854,7 @@
 						: '<span class="ctor-ly__thumb' + (u && u.src ? '' : ' pp-tex-concrete') + '"' + (u && u.src ? ' style="background-image:url(\'' + esc(u.src) + '\')"' : '') + '></span>';
 					var name = o.type === 'text' ? o.text.split('\n')[0] : (u ? u.name : '');
 					var meta = o.type === 'text' ? t('layers.text', fontOf(o).label) : objFormat(o);
-					var out = !o.hidden && isOut(o) ? ' · <span class="ctor-ly__out">' + esc(t('layers.out')) + '</span>' : '';
+					var out = !o.hidden && needsApproval(o) ? ' · <span class="ctor-ly__out">' + esc(t('layers.out')) + '</span>' : '';
 					return '<li class="ctor-ly__row' + (o.id === S.sel ? ' is-sel' : '') + (o.hidden ? ' is-hidden' : '') + '" data-layer="' + o.id + '">' + thumb + '<div class="ctor-ly__body"><b>' + esc(name) + '</b><span class="pp-small">' + esc(meta) + out + '</span></div>'
 						+ '<button type="button" class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s" data-hide="' + o.id + '" aria-pressed="' + !!o.hidden + '" aria-label="' + esc(t(o.hidden ? 'layers.show' : 'layers.hide')) + '">' + ic(o.hidden ? 'eye-off' : 'eye') + '</button>'
 						+ '<button type="button" class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s" data-lock="' + o.id + '" aria-pressed="' + !!o.locked + '" aria-label="' + esc(t(o.locked ? 'layers.unlock' : 'layers.lock')) + '">' + ic('lock') + '</button></li>';
@@ -965,6 +1036,13 @@
 				list.splice(i, 1);
 				S.sel = null;
 				break;
+			case 'fitfmt':
+				var mf = maxFormat();
+				var bb = bbox(o);
+				var land = bb.w > bb.h;
+				var kk = Math.min((land ? mf.h : mf.w) / bb.w, (land ? mf.w : mf.h) / bb.h);
+				if (kk < 1) resizeBy(o, kk * 0.99, true);
+				break;
 			case 'shrink':
 				var fix = lowFix(o);
 				if (fix && fix.k) resizeBy(o, fix.k, true);
@@ -996,6 +1074,14 @@
 		var h = e.target.closest('[data-h]');
 		var o = selObj();
 		var p = pointFromEvent(e);
+		if (e.target.closest('[data-zone-reset]')) return;
+		if (e.target.closest('[data-zone-drag]')) {
+			e.preventDefault();
+			var cur = S.off[S.zone] || { x: 0, y: 0 };
+			drag = { mode: 'zone', px: p.x, py: p.y, x0: cur.x, y0: cur.y, start: JSON.stringify(cur) };
+			view.setPointerCapture(e.pointerId);
+			return;
+		}
 		if (h && o && !o.locked) {
 			e.preventDefault();
 			var cx = G.zx + (o.x + o.w / 2) * G.ppc;
@@ -1028,6 +1114,22 @@
 		var z = ZMAP[S.zone];
 		var gv = $('ctor-guide-v');
 		var gh = $('ctor-guide-h');
+		if (drag.mode === 'zone') {
+			var off = { x: drag.x0 + (p.x - drag.px) / G.ppc, y: drag.y0 + (p.y - drag.py) / G.ppc };
+			// Липнет к середине изделия по горизонтали и к месту по умолчанию по вертикали.
+			var sx = Math.abs(off.x) < 8 / G.ppc;
+			if (sx) off.x = 0;
+			if (Math.abs(off.y) < 8 / G.ppc) off.y = 0;
+			S.off[S.zone] = off;
+			clampOff(S.zone);
+			layout();
+			gv.hidden = !sx;
+			if (sx) gv.style.cssText = 'left:' + (G.zx + G.zw / 2) + 'px;top:' + (z.body.y * G.size) + 'px;height:' + (z.body.h * G.size) + 'px';
+			placeSel();
+			renderStatus();
+			renderToasts();
+			return;
+		}
 		if (drag.mode === 'move') {
 			o.x = drag.x0 + (p.x - drag.px) / G.ppc;
 			o.y = drag.y0 + (p.y - drag.py) / G.ppc;
@@ -1064,6 +1166,13 @@
 
 	function endDrag() {
 		if (!drag) return;
+		if (drag.mode === 'zone') {
+			drag = null;
+			$('ctor-guide-v').hidden = true;
+			save();
+			refresh(S.panel === 'layers');
+			return;
+		}
 		var changed = JSON.stringify(drag.o) !== drag.start;
 		drag = null;
 		$('ctor-guide-v').hidden = true;
@@ -1102,6 +1211,8 @@
 			return;
 		}
 		if ((b = e.target.closest('[data-zoom]'))) { zoomBy(+b.dataset.zoom); return; }
+		if (e.target.closest('[data-zone-reset]')) { delete S.off[S.zone]; save(); refresh(true); return; }
+		if (e.target.closest('#ctor-frame')) { S.frame = !S.frame; save(); refresh(true); return; }
 		if (e.target.closest('#ctor-drop')) { pickFiles(); return; }
 		if ((b = e.target.closest('[data-del]'))) {
 			e.stopPropagation();
@@ -1273,9 +1384,12 @@
 		var c = colorDef();
 		var tone = isBlack(c) && C.images.black ? 'black' : 'white';
 		var OUT = 900;
-		var side = Math.max(z.rect.w, z.rect.h) * 1.5;
-		var cx = z.rect.x + z.rect.w / 2;
-		var cy = z.rect.y + z.rect.h / 2;
+		var zr = zoneRect(zkey);
+		// Перед и спина — вся ткань, чтобы было видно, где принт на изделии; рукав — вокруг рамки.
+		var area = z.body || { x: zr.x - zr.w / 4, y: zr.y - zr.h / 4, w: zr.w * 1.5, h: zr.h * 1.5 };
+		var side = Math.max(area.w, area.h) * 1.06;
+		var cx = area.x + area.w / 2;
+		var cy = area.y + area.h / 2;
 		var scale = OUT / (side * 800);
 		var list = visible(zkey);
 		return loadImg(C.images[tone][z.view]).then(function (shirt) {
@@ -1303,13 +1417,10 @@
 				}
 				g.drawImage(layer, ox, oy, side * 800, side * 800, 0, 0, OUT, OUT);
 			}
-			var zx = (z.rect.x * 800 - ox) * scale;
-			var zy = (z.rect.y * 800 - oy) * scale;
-			var ppc = z.rect.w * 800 * scale / z.cm.w;
+			var zx = (zr.x * 800 - ox) * scale;
+			var zy = (zr.y * 800 - oy) * scale;
+			var ppc = zr.w * 800 * scale / z.cm.w;
 			g.save();
-			g.beginPath();
-			g.rect(zx, zy, z.cm.w * ppc, z.cm.h * ppc);
-			g.clip();
 			return list.reduce(function (p, o) {
 				return p.then(function () {
 					var u = upOf(o);
@@ -1343,10 +1454,12 @@
 				});
 			}, Promise.resolve()).then(function () {
 				g.restore();
-				g.setLineDash([8, 6]);
-				g.strokeStyle = 'rgba(128,128,128,.7)';
-				g.lineWidth = 1.5;
-				g.strokeRect(zx, zy, z.cm.w * ppc, z.cm.h * ppc);
+				if (S.frame) {
+					g.setLineDash([8, 6]);
+					g.strokeStyle = 'rgba(128,128,128,.7)';
+					g.lineWidth = 1.5;
+					g.strokeRect(zx, zy, z.cm.w * ppc, z.cm.h * ppc);
+				}
 				return new Promise(function (resolve) {
 					try { cv.toBlob(function (b) { resolve(b); }, 'image/png'); } catch (e) { resolve(null); }
 				});
@@ -1417,6 +1530,11 @@
 			Object.keys(S.qty).forEach(function (s) { if (S.qty[s]) fd.append('qty[' + s + ']', S.qty[s]); });
 			fd.append('layout', JSON.stringify(layoutJson()));
 			fd.append('previews', JSON.stringify(ids.filter(Boolean)));
+			var offs = {};
+			used.forEach(function (k) { if (moved(k)) offs[k] = { x: r1(S.off[k].x), y: r1(S.off[k].y) }; });
+			fd.append('offsets', JSON.stringify(offs));
+			fd.append('frame', S.frame ? '1' : '');
+			fd.append('approve', ZONES.some(function (z) { return issues(z.key).out; }) ? '1' : '');
 			return post(fd);
 		}).then(function (res) {
 			if (!res || !res.success) throw new Error((res && res.data && res.data.message) || '');
@@ -1424,7 +1542,7 @@
 			S.sel = null;
 			hist = { undo: [], redo: [], cur: snap() };
 			try {
-				localStorage.setItem(STORE, JSON.stringify({ v: 1, model: S.model, color: S.color, qty: {}, objs: S.objs, uploads: JSON.parse(localStorage.getItem(STORE) || '{}').uploads || [] }));
+				localStorage.setItem(STORE, JSON.stringify({ v: 1, model: S.model, color: S.color, qty: {}, objs: S.objs, off: S.off, frame: S.frame, uploads: JSON.parse(localStorage.getItem(STORE) || '{}').uploads || [] }));
 			} catch (e) { /* ignore */ }
 			clearTimeout(saveTimer);
 			saveTimer = null;
