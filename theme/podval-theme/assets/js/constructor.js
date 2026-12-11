@@ -672,8 +672,10 @@
 
 	function renderZones() {
 		$('ctor-zones').innerHTML = ZONES.map(function (z) {
-			var dot = visible(z.key).length ? '<span class="pp-zone__dot" aria-label="есть печать"></span>' : '';
-			var ex = zoneExtra(z.key);
+			var used = visible(z.key).length > 0;
+			var dot = used ? '<span class="pp-zone__dot" aria-label="есть печать"></span>' : '';
+			// Цена — подсказка до печати: на занятой стороне её заменяет точка, сумма — в итоге.
+			var ex = used ? 0 : zoneExtra(z.key);
 			var mark = ex === 'incl' ? '<span class="ctor-zt__px">' + esc(t('zone_incl')) + '</span>' : (ex > 0.001 ? '<span class="ctor-zt__px" aria-label="' + esc(t('zone_extra_a')) + '">+' + money(ex) + '</span>' : '');
 			return '<button type="button" class="pp-zone" role="tab" data-zone="' + z.key + '" aria-selected="' + (z.key === S.zone) + '">' + esc(z.label) + mark + dot + '</button>';
 		}).join('');
