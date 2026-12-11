@@ -299,6 +299,7 @@ return array(
 		'm_design'   => 'Дизайн',
 		'sheet_close' => 'Свернуть панель',
 		'm_back'     => 'Назад к разделу «Дизайн»',
+		'm_done'     => 'Готово · %d шт.',
 		'm_hub'      => array(
 			'upload'    => 'PNG, JPG, PDF',
 			'text'      => 'шрифтов: %d',

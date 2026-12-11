@@ -359,3 +359,29 @@ html:has(> .ctor-body) { overflow: hidden; }
 /* Доплата за зону на вкладках сторон */
 .ctor-zt__px { margin-left: -2px; font-size: 12px; font-weight: 500; color: var(--ink-2); }
 .pp-zone[aria-selected="true"] .ctor-zt__px { color: var(--ink-2); }
+
+/* Касание: крупнее зона захвата ручек */
+@media (pointer: coarse) {
+	.ctor-sel__h::after, .ctor-sel__rot::after { content: ""; position: absolute; inset: -12px; }
+	.ctor-sel__h { width: 13px; height: 13px; }
+	.ctor-sel__h[data-h="nw"] { left: -7px; top: -7px; }
+	.ctor-sel__h[data-h="ne"] { right: -7px; top: -7px; }
+	.ctor-sel__h[data-h="sw"] { left: -7px; bottom: -7px; }
+	.ctor-sel__h[data-h="se"] { right: -7px; bottom: -7px; }
+}
+
+/* Телефон, шаги 3–4: действия с объектом над цветами изделия, тосты выше,
+   кнопка «Готово» в шторке «Изделие». */
+@media (max-width: 767px) {
+	.ctor-objbar { position: fixed !important; left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(var(--ctor-sum, 100px) + 68px) !important; transform: none !important; justify-content: space-between; z-index: 25; }
+	.is-sheet .ctor-objbar { display: none; }
+	.ctor:has(#ctor-objbar:not([hidden])) .ctor-zoomctl { display: none; }
+	.ctor-toasts { bottom: 120px; }
+	.ctor:has(#ctor-objbar:not([hidden])) .ctor-toasts { bottom: 128px; }
+	.ctor-done { position: sticky; bottom: 0; margin-top: 4px; box-shadow: 0 -12px 12px var(--bg); }
+	.ctor-summary__price .pp-small { font-size: 12px; }
+}
+@media (max-width: 374px) {
+	.ctor-summary__more { font-size: 0; gap: 0; }
+	.ctor-summary__price .pp-price { font-size: 18px; }
+}
