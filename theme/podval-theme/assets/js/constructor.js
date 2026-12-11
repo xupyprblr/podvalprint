@@ -897,6 +897,10 @@
 		l.hidden = !fontOpen;
 		if (btn) btn.setAttribute('aria-expanded', String(fontOpen));
 		if (fontOpen) {
+			// Образец — текущий текст надписи (панель могла отрисоваться до набора).
+			var o = selObj();
+			var smp = o && o.type === 'text' ? (o.text.split('\n')[0] || '').trim().slice(0, 24) : '';
+			if (smp) [].forEach.call(l.querySelectorAll('.ctor-fsel__smp'), function (x) { x.textContent = smp; });
 			var on = l.querySelector('.is-on');
 			if (on) l.scrollTop = on.offsetTop - l.clientHeight / 2 + on.offsetHeight / 2;
 			fontScroll = l.scrollTop;
@@ -1604,7 +1608,10 @@
 	/* Подпись строки в списке надписей — без перерисовки всей панели. */
 	function syncTextList(o) {
 		var b = document.querySelector('.ctor-tx__item[data-layer="' + o.id + '"] b');
-		if (b) b.textContent = o.text.split('\n')[0] || ' ';
+		var first = o.text.split('\n')[0] || ' ';
+		if (b) b.textContent = first;
+		var del = document.querySelector('[data-tdel="' + o.id + '"]');
+		if (del) del.setAttribute('aria-label', t('text.remove', first));
 	}
 
 	function setStyle(key, val) {

@@ -95,6 +95,7 @@
 
 /* Панель «Текст» */
 /* Выбор шрифта: кнопка и раскрывающийся список в потоке панели (не всплывает поверх) */
+.ctor-fsel { grid-template-columns: minmax(0, 1fr); }
 .ctor-fsel__btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 12px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .ctor-fsel__btn:hover { border-color: var(--line-strong); }
 .ctor-fsel__btn[aria-expanded="true"] { border-color: var(--ink); }
@@ -102,7 +103,7 @@
 .ctor-fsel__btn svg { flex: none; transition: transform .15s; }
 .ctor-fsel__btn[aria-expanded="true"] svg { transform: rotate(180deg); }
 .ctor-fsel__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; line-height: 1.2; }
-.ctor-fsel__pop { max-height: 340px; overflow-y: auto; overscroll-behavior: contain; padding: 0 4px 4px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); }
+.ctor-fsel__pop { position: relative; max-height: 340px; overflow-y: auto; overscroll-behavior: contain; padding: 0 4px 4px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); }
 .ctor-fsel__cat { position: sticky; top: 0; z-index: 1; padding: 10px 8px 4px; background: var(--bg); color: var(--ink-2); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .ctor-fsel__opt { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 7px 8px; border-radius: var(--radius-xs); cursor: pointer; }
 .ctor-fsel__opt:hover { background: var(--surface-2); }
