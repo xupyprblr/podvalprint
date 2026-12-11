@@ -90,8 +90,17 @@ function podval_pp_icon( string $name, string $size = '' ): string {
 		return '';
 	}
 	$class = 'pp-icon' . ( $size ? ' pp-icon--' . sanitize_html_class( $size ) : '' );
-	$svg   = preg_replace( '/\s(xmlns|width|height)="[^"]*"/', '', $cache[ $name ] );
-	return preg_replace( '/^<svg/', '<svg class="' . esc_attr( $class ) . '" aria-hidden="true" focusable="false"', trim( (string) $svg ), 1 );
+	// Размеры и xmlns снимаем только с корневого <svg>: у <rect> внутри они нужны.
+	$svg = preg_replace_callback(
+		'/^\s*<svg\b[^>]*>/',
+		function ( $m ) use ( $class ) {
+			$open = preg_replace( '/\s(xmlns|width|height)="[^"]*"/', '', $m[0] );
+			return preg_replace( '/^\s*<svg/', '<svg class="' . esc_attr( $class ) . '" aria-hidden="true" focusable="false"', $open, 1 );
+		},
+		trim( $cache[ $name ] ),
+		1
+	);
+	return (string) $svg;
 }
 
 /**
