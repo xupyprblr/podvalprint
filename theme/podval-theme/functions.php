@@ -891,6 +891,7 @@ require get_template_directory() . '/inc/print-filenames.php';
 require get_template_directory() . '/inc/print-templates.php';
 require get_template_directory() . '/inc/tpl-builder.php';
 require get_template_directory() . '/inc/tpl-admin.php';
+require get_template_directory() . '/inc/constructor.php'; // конструктор своего дизайна (?builder=1 у товаров «Свой дизайн»)
 
 /* Карусель вариантов дизайна в карточке каталога */
 require get_template_directory() . '/inc/card-carousel.php';
@@ -1688,6 +1689,8 @@ function podval_handle_print_upload() {
         'can_preview' => in_array( $ext, array( 'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'svg' ), true ),
         'preview'     => $preview_url,
         'ext'         => $ext,
+        'width'       => (int) ( $meta['width'] ?? 0 ),
+        'height'      => (int) ( $meta['height'] ?? 0 ),
     ) );
 }
 

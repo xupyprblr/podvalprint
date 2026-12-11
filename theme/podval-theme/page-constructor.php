@@ -1,0 +1,144 @@
+<?php
+/**
+ * Конструктор своего дизайна — полноэкранное приложение.
+ *
+ * Открывается на URL товара раздела «Свой дизайн» с ?builder=1 (inc/constructor.php).
+ * Вёрстка — design/screens/Constructor.html и ConstructorStates.html:
+ * строка сверху, рейка инструментов, панель, холст с зонами печати, низ с ценой.
+ * Здесь только каркас; панели, холст и цену собирает assets/js/constructor.js
+ * из window.PodvalCtor.
+ *
+ * @package Podval Print
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+$product_id = get_queried_object_id();
+$product    = function_exists( 'wc_get_product' ) ? wc_get_product( $product_id ) : null;
+if ( ! $product ) {
+	wp_safe_redirect( home_url( '/' ) );
+	exit;
+}
+
+$c    = (array) podval_copy( 'constructor' );
+$rail = (array) ( $c['rail'] ?? array() );
+$back = get_permalink( $product_id );
+
+$tools = array(
+	'product'   => 'shirt',
+	'upload'    => 'upload',
+	'text'      => 'text',
+	'templates' => 'template',
+	'layers'    => 'layers',
+);
+?><!DOCTYPE html>
+<html <?php language_attributes(); ?>>
+<head>
+<meta charset="<?php bloginfo( 'charset' ); ?>">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<?php wp_head(); ?>
+</head>
+<body <?php body_class( 'ctor-body' ); ?> data-theme="light">
+<?php wp_body_open(); ?>
+
+<main class="ctor" id="ctor">
+
+	<header class="ctor-bar">
+		<a class="pp-btn pp-btn--text pp-btn--s" href="<?php echo esc_url( $back ); ?>"><?php echo podval_pp_icon( 'chevron-left', 's' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span id="ctor-back"><?php echo esc_html( $product->get_name() ); ?></span></a>
+		<span class="ctor-bar__sep" aria-hidden="true"></span>
+		<h1 class="ctor-bar__title" id="ctor-title"><?php echo esc_html( $product->get_name() ); ?></h1>
+		<span class="pp-small ctor-bar__saved"><?php echo esc_html( $c['saved'] ?? '' ); ?></span>
+		<div class="ctor-bar__tools">
+			<button type="button" class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s" id="ctor-undo" aria-label="<?php echo esc_attr( $c['undo'] ?? '' ); ?>" title="<?php echo esc_attr( ( $c['undo'] ?? '' ) . ' · Ctrl+Z' ); ?>" disabled><?php echo podval_pp_icon( 'undo', 's' ); // phpcs:ignore ?></button>
+			<button type="button" class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s" id="ctor-redo" aria-label="<?php echo esc_attr( $c['redo'] ?? '' ); ?>" title="<?php echo esc_attr( ( $c['redo'] ?? '' ) . ' · Ctrl+Shift+Z' ); ?>" disabled><?php echo podval_pp_icon( 'redo', 's' ); // phpcs:ignore ?></button>
+			<span class="ctor-bar__sep" aria-hidden="true"></span>
+			<a class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s" href="<?php echo esc_url( $back ); ?>" aria-label="<?php echo esc_attr( $c['close'] ?? '' ); ?>"><?php echo podval_pp_icon( 'close', 's' ); // phpcs:ignore ?></a>
+		</div>
+	</header>
+
+	<noscript><div class="ctor-noscript"><?php echo esc_html( $c['noscript'] ?? '' ); ?></div></noscript>
+
+	<div class="ctor-main">
+		<nav class="pp-rail ctor-rail" aria-label="Инструменты">
+			<?php foreach ( $tools as $key => $icon ) : ?>
+				<button type="button" class="pp-rail__item" data-panel="<?php echo esc_attr( $key ); ?>"<?php echo 'upload' === $key ? ' aria-current="true"' : ''; ?>><?php echo podval_pp_icon( $icon ); // phpcs:ignore ?><?php echo esc_html( $rail[ $key ] ?? $key ); ?></button>
+			<?php endforeach; ?>
+			<span class="ctor-rail__gap" aria-hidden="true"></span>
+			<button type="button" class="pp-rail__item" data-panel="help"><?php echo podval_pp_icon( 'help' ); // phpcs:ignore ?><?php echo esc_html( $rail['help'] ?? '' ); ?></button>
+		</nav>
+
+		<aside class="ctor-panel" id="ctor-panel" aria-live="polite">
+			<?php foreach ( array_merge( array_keys( $tools ), array( 'help' ) ) as $key ) : ?>
+				<div class="ctor-panel__pane" data-pane="<?php echo esc_attr( $key ); ?>"<?php echo 'upload' === $key ? '' : ' hidden'; ?>></div>
+			<?php endforeach; ?>
+		</aside>
+
+		<section class="ctor-stage" id="ctor-stage">
+			<div class="ctor-stage__top">
+				<div class="pp-zones" role="tablist" aria-label="Зона печати" id="ctor-zones"></div>
+				<div class="ctor-stage__status" id="ctor-status" role="status"></div>
+			</div>
+
+			<div class="ctor-canvas" id="ctor-canvas">
+				<div class="ctor-view" id="ctor-view">
+					<img class="ctor-view__img" id="ctor-img" alt="" width="800" height="800" decoding="async" draggable="false">
+					<span class="ctor-view__tint" id="ctor-tint" aria-hidden="true"></span>
+					<div class="ctor-zone" id="ctor-zone">
+						<span class="ctor-zone__label" id="ctor-zone-label"></span>
+						<div class="ctor-zone__objs" id="ctor-objs"></div>
+						<button type="button" class="ctor-zone__drop" id="ctor-drop"><?php echo podval_pp_icon( 'upload' ); // phpcs:ignore ?><span><?php echo wp_kses( $c['zone_drop'] ?? '', array( 'br' => array() ) ); ?></span></button>
+						<div class="ctor-zone__busy" id="ctor-busy" hidden></div>
+					</div>
+					<span class="ctor-guide" id="ctor-guide-v" hidden></span>
+					<span class="ctor-guide ctor-guide--h" id="ctor-guide-h" hidden></span>
+					<div class="ctor-sel" id="ctor-sel" hidden>
+						<span class="ctor-sel__frame"></span>
+						<span class="ctor-sel__h" data-h="nw"></span><span class="ctor-sel__h" data-h="ne"></span><span class="ctor-sel__h" data-h="sw"></span><span class="ctor-sel__h" data-h="se"></span>
+						<button type="button" class="ctor-sel__rot" data-h="rot" aria-label="<?php echo esc_attr( $c['obj']['handle'] ?? '' ); ?>"><?php echo podval_pp_icon( 'rotate', 's' ); // phpcs:ignore ?></button>
+						<span class="pp-printsize ctor-sel__size" id="ctor-sel-size"></span>
+					</div>
+				</div>
+				<div class="pp-objbar ctor-objbar" id="ctor-objbar" role="toolbar" aria-label="Действия с объектом" hidden>
+					<?php
+					$obj = (array) ( $c['obj'] ?? array() );
+					foreach ( array( 'rotate' => 'rotate', 'fit' => 'scale', 'center' => 'center', 'duplicate' => 'duplicate', 'up' => 'forward', 'down' => 'backward', 'delete' => 'trash' ) as $act => $icon ) :
+						?>
+						<button type="button" class="pp-btn pp-btn--icon pp-btn--s<?php echo 'delete' === $act ? ' is-danger' : ''; ?>" data-act="<?php echo esc_attr( $act ); ?>" aria-label="<?php echo esc_attr( $obj[ $act ] ?? $act ); ?>" title="<?php echo esc_attr( $obj[ $act ] ?? $act ); ?>"><?php echo podval_pp_icon( $icon ); // phpcs:ignore ?></button>
+					<?php endforeach; ?>
+				</div>
+			</div>
+
+			<fieldset class="pp-swatches ctor-colors" id="ctor-colors"><legend class="pp-sr"><?php echo esc_html( $c['colors'] ?? '' ); ?></legend></fieldset>
+
+			<div class="ctor-zoomctl">
+				<button type="button" class="pp-btn pp-btn--icon pp-btn--secondary pp-btn--s" data-zoom="1" aria-label="<?php echo esc_attr( $c['zoom_in'] ?? '' ); ?>"><?php echo podval_pp_icon( 'plus', 's' ); // phpcs:ignore ?></button>
+				<button type="button" class="pp-btn pp-btn--icon pp-btn--secondary pp-btn--s" data-zoom="-1" aria-label="<?php echo esc_attr( $c['zoom_out'] ?? '' ); ?>"><?php echo podval_pp_icon( 'minus', 's' ); // phpcs:ignore ?></button>
+			</div>
+			<div class="ctor-toasts" id="ctor-toasts" aria-live="polite"></div>
+		</section>
+	</div>
+
+	<div class="pp-summary ctor-summary">
+		<span class="pp-tex-concrete ctor-summary__thumb" aria-hidden="true"><?php echo podval_pp_icon( 'shirt', 'l' ); // phpcs:ignore ?></span>
+		<div class="pp-summary__info"><b id="ctor-sum-title"></b><span class="pp-small" id="ctor-sum-meta"></span></div>
+		<div class="ctor-summary__price">
+			<button type="button" class="pp-small ctor-summary__more" id="ctor-more" aria-expanded="false" aria-controls="ctor-breakdown"><?php echo esc_html( $c['summary']['total'] ?? '' ); ?><?php echo podval_pp_icon( 'info', 's' ); // phpcs:ignore ?></button>
+			<span class="pp-price" id="ctor-price"></span>
+			<div class="ctor-breakdown" id="ctor-breakdown" hidden></div>
+		</div>
+		<button type="button" class="pp-btn pp-btn--accent pp-btn--l" id="ctor-cart" disabled><?php echo podval_pp_icon( 'cart' ); // phpcs:ignore ?><span><?php echo esc_html( $c['summary']['cart'] ?? '' ); ?></span></button>
+	</div>
+
+	<input type="file" id="ctor-file" multiple hidden accept=".png,.jpg,.jpeg,.webp,.pdf,.svg,.tif,.tiff,.psd,.ai,.eps,image/*,application/pdf">
+
+	<?php
+	$sc_type = get_post_meta( $product_id, '_podval_size_chart', true );
+	if ( $sc_type ) {
+		get_template_part( 'template-parts/size-chart-popup', null, array( 'sc_type' => $sc_type, 'sc_id' => 'ctor-size-chart' ) );
+	}
+	?>
+</main>
+
+<?php wp_footer(); ?>
+</body>
+</html>

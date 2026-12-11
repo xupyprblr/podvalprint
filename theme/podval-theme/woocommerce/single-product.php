@@ -279,6 +279,11 @@ if ( $raw_tags && ! is_wp_error( $raw_tags ) ) {
       // вместо «В корзину» человек уходит собирать макет.
       $tpl_group = function_exists( 'podval_tpl_product_group' ) ? podval_tpl_product_group( $product_id ) : '';
       $is_tpl    = (bool) $tpl_group;
+
+      // Товар «Свой дизайн» с конструктором (inc/constructor.php): сторона и
+      // рукав выбираются в конструкторе по тому, куда положили принт.
+      $is_ctor   = ! $is_tpl && function_exists( 'podval_ctor_enabled' ) && podval_ctor_enabled( $product_id );
+      $ctor_copy = $is_ctor ? (array) podval_copy( 'constructor' ) : array();
       $tpl_garment = $is_tpl && function_exists( 'podval_tpl_garment_options' ) ? podval_tpl_garment_options( $product_id ) : array();
 
       // Artwork upload page URL (page with template "page-artwork-upload.php")
@@ -546,7 +551,7 @@ if ( $raw_tags && ! is_wp_error( $raw_tags ) ) {
 
         <?php elseif ( $is_print ) : ?>
         <!-- ═══ PRINT GROUP (segmented + toggle) ═══ -->
-        <div class="sp-section sp-section--print-group">
+        <div class="sp-section sp-section--print-group"<?php echo $is_ctor ? ' hidden' : ''; ?>>
           <div class="sp-section__label"><span>Печать</span></div>
 
           <!-- Segmented: Где печатаем? -->
@@ -645,6 +650,12 @@ if ( $raw_tags && ! is_wp_error( $raw_tags ) ) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </a>
           <p class="sp-custom-hint">Дальше выберете основу, впишете надписи и загрузите фото</p>
+        <?php elseif ( $is_ctor && $in_stock ) : ?>
+          <a href="<?php echo esc_url( podval_ctor_url( $product_id ) ); ?>" class="sp-add-btn sp-add-btn--tpl js-ctor-go" id="sp-ctor-go">
+            <?php echo esc_html( $ctor_copy['cta'] ?? '' ); ?>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+          <p class="sp-custom-hint"><?php echo esc_html( $ctor_copy['cta_hint'] ?? '' ); ?></p>
         <?php elseif ( $is_base_garment ) :
           // Find podval-production product URL for the order form
           $podval_prod = get_posts( array( 'post_type' => 'product', 'posts_per_page' => 1, 'tax_query' => array( array( 'taxonomy' => 'product_cat', 'field' => 'slug', 'terms' => 'podval-production' ) ) ) );
@@ -743,12 +754,39 @@ if ( $raw_tags && ! is_wp_error( $raw_tags ) ) {
                и здесь только мешал бы. -->
           <a href="<?php echo esc_url( podval_tpl_builder_url( $product_id ) ); ?>"
              class="sp-sticky-bar__btn" id="sp-tpl-go-sticky">Создать принт →</a>
+        <?php elseif ( $is_ctor && $in_stock ) : ?>
+          <a href="<?php echo esc_url( podval_ctor_url( $product_id ) ); ?>" class="sp-sticky-bar__btn js-ctor-go"><?php echo esc_html( ( $ctor_copy['cta'] ?? '' ) . ' →' ); ?></a>
         <?php else : ?>
         <button type="button" class="sp-sticky-bar__btn" id="sp-sticky-btn" data-label-continue="<?php echo esc_attr( $is_custom_design ? 'Продолжить →' : 'В корзину →' ); ?>" data-label-choose="Выбрать параметры →">
           <?php echo esc_html( $is_custom_design ? 'Продолжить →' : 'В корзину →' ); ?>
         </button>
         <?php endif; ?>
       </div>
+
+      <?php if ( $is_ctor ) : ?>
+      <script>
+      /* Модель, цвет и размер с карточки уезжают во фрагмент ссылки
+         конструктора (как у шаблонов — фрагмент не ломает кеш страницы). */
+      (function () {
+        var roles = <?php echo wp_json_encode( array_map( function ( $r ) { return sanitize_title( $r['key'] ); }, podval_ctor_attr_roles( $product ) ) ); ?>;
+        function norm(s) { try { s = decodeURIComponent(s); } catch (e) {} return String(s || '').toLowerCase(); }
+        document.querySelectorAll('.js-ctor-go').forEach(function (a) {
+          a.addEventListener('click', function () {
+            var frag = [];
+            ['model', 'color', 'size'].forEach(function (role) {
+              if (!roles[role]) return;
+              document.querySelectorAll('.sp-size-btn.is-selected[data-attr-group]').forEach(function (b) {
+                if (norm(b.dataset.attrGroup).replace(/^attribute_/, '') !== norm(roles[role])) return;
+                var val = b.dataset.colorName || b.textContent.trim();
+                if (val) frag.push(role + '=' + encodeURIComponent(val));
+              });
+            });
+            a.href = a.href.split('#')[0] + (frag.length ? '#' + frag.join('&') : '');
+          });
+        });
+      })();
+      </script>
+      <?php endif; ?>
 
       <?php if ( $is_tpl ) : ?>
       <script>
