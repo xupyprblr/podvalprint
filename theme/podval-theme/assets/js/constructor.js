@@ -210,6 +210,14 @@
 		lines.forEach(function (l) { w = Math.max(w, measureCtx.measureText(l || ' ').width); });
 		return { w: o.fs * w / 100, h: o.fs * lines.length * 1.05 };
 	}
+	/* Новая надпись подстраивается под зону, пока её не масштабировали вручную. */
+	function autoSize(o, z) {
+		o.fs = 4;
+		var b = textBox(o);
+		var k = Math.min(z.cm.w * 0.6 / b.w, z.cm.h * 0.3 / b.h);
+		o.fs = Math.round(o.fs * k * 100) / 100 || 1;
+		fitText(o);
+	}
 	function fitText(o, keepCenter) {
 		var cx = o.x + o.w / 2;
 		var cy = o.y + o.h / 2;
@@ -272,7 +280,9 @@
 		var k = d / C.dpiMin * 0.99;
 		var b = bbox(o);
 		if (Math.max(b.w, b.h) * k < 5) return { none: true };
-		return { k: k, fmt: formatFor(b.w * k, b.h * k) };
+		var f = formatFor(b.w * k, b.h * k);
+		// Формат тот же (объект крупнее A3) — называем размер в сантиметрах.
+		return { k: k, fmt: f !== objFormat(o) ? f : Math.floor(b.w * k) + ' × ' + Math.floor(b.h * k) + ' см' };
 	}
 	function issues(zkey) {
 		var out = false;
@@ -304,11 +314,8 @@
 	}
 	function addText(text) {
 		var z = ZMAP[S.zone];
-		var o = { id: uid('o'), type: 'text', text: text || t('text.default'), font: S.style.font, color: S.style.color, stroke: S.style.stroke, align: S.style.align, fs: 4, x: 0, y: 0, w: 1, h: 1, rot: 0 };
-		var b = textBox(o);
-		var k = Math.min(z.cm.w * 0.6 / b.w, z.cm.h * 0.3 / b.h);
-		o.fs = r1(o.fs * k * 10) / 10 || 1;
-		fitText(o);
+		var o = { id: uid('o'), type: 'text', text: text || t('text.default'), font: S.style.font, color: S.style.color, stroke: S.style.stroke, align: S.style.align, fs: 4, x: 0, y: 0, w: 1, h: 1, rot: 0, auto: true };
+		autoSize(o, z);
 		o.x = (z.cm.w - o.w) / 2;
 		o.y = (S.zone === 'front' || S.zone === 'back') ? z.cm.h * 0.12 : (z.cm.h - o.h) / 2;
 		if (S.zone === 'front' || S.zone === 'back') {
@@ -464,7 +471,7 @@
 		chip.style.transform = 'translateX(-50%)' + (o.rot ? ' rotate(' + -o.rot + 'deg)' : '');
 		bar.hidden = false;
 		var cx = G.left + G.zx + (b.x + b.w / 2) * G.ppc;
-		var top = G.top + G.zy + b.y * G.ppc - 96;
+		var top = G.top + G.zy + b.y * G.ppc - 104;
 		if (top < 4) top = G.top + G.zy + (b.y + b.h) * G.ppc + 56;
 		bar.style.left = clamp(cx, 160, canvas.clientWidth - 160) + 'px';
 		bar.style.top = clamp(top, 4, canvas.clientHeight - 48) + 'px';
@@ -967,6 +974,7 @@
 		refresh(true);
 	}
 	function resizeBy(o, k, keepCenter) {
+		delete o.auto;
 		var cx = o.x + o.w / 2;
 		var cy = o.y + o.h / 2;
 		if (o.type === 'text') { o.fs = Math.max(0.5, o.fs * k); fitText(o); }
@@ -1153,7 +1161,15 @@
 		var o = selObj();
 		if (!o || o.type !== 'text') return;
 		o.text = e.target.value || ' ';
-		fitText(o, true);
+		if (o.auto) {
+			var cx = o.x + o.w / 2;
+			var cy = o.y + o.h / 2;
+			autoSize(o, ZMAP[zoneOf(o.id)]);
+			o.x = cx - o.w / 2;
+			o.y = cy - o.h / 2;
+		} else {
+			fitText(o, true);
+		}
 		renderStage();
 		renderSummary();
 	});
@@ -1162,7 +1178,10 @@
 		var o = selObj();
 		if (o && o.type === 'text') {
 			o[key] = val;
-			if (key === 'font') fitText(o, true);
+			if (key === 'font') {
+				if (o.auto) { var cx = o.x + o.w / 2; autoSize(o, ZMAP[zoneOf(o.id)]); o.x = cx - o.w / 2; }
+				else fitText(o, true);
+			}
 			commit();
 		}
 		S.style[key] = val;
@@ -1427,13 +1446,16 @@
 				var ff = new FontFace(f.family, 'url("' + f.url + '")', { weight: String(f.weight || 400) });
 				return ff.load().then(function (x) { document.fonts.add(x); }, function () {});
 			}
-			return document.fonts.load(f.weight + ' 40px "' + f.family + '"').catch(function () {});
+			// Образец с кириллицей: иначе грузится только латинский файл (unicode-range).
+			return document.fonts.load(f.weight + ' 40px "' + f.family + '"', 'АБВабвABCabc').catch(function () {});
 		});
-		Promise.all(jobs).then(function () {
-			Object.keys(S.objs).forEach(function (z) { S.objs[z].forEach(function (o) { if (o.type === 'text') fitText(o, true); }); });
-			hist.cur = snap();
-			refresh(S.panel === 'text' || S.panel === 'layers');
-		});
+		Promise.all(jobs).then(refitTexts);
+		document.fonts.addEventListener('loadingdone', refitTexts);
+	}
+	function refitTexts() {
+		Object.keys(S.objs).forEach(function (z) { S.objs[z].forEach(function (o) { if (o.type === 'text') { if (o.auto) { var cx = o.x + o.w / 2; autoSize(o, ZMAP[z]); o.x = cx - o.w / 2; } else { fitText(o, true); } } }); });
+		hist.cur = snap();
+		if (!drag) refresh(S.panel === 'text' || S.panel === 'layers');
 	}
 
 	/* ═══════════ старт ═══════════ */
