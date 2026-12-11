@@ -130,6 +130,7 @@
 .ctor-zone__label.is-movable .ctor-zone__grip:hover { background: var(--surface); }
 .ctor-zone__btn { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: var(--bg); color: var(--ink); box-shadow: var(--shadow-1); cursor: pointer; }
 .ctor-zone__btn:hover { background: var(--surface); }
+.ctor-zone__label .ctor-zone__btn .pp-icon { width: 15px; height: 15px; }
 .ctor-view.is-light .ctor-zone__label:not(.is-movable) { color: var(--ink-2); }
 .ctor-zone.is-movable { cursor: grab; }
 .ctor-zone.is-movable:hover:not(.is-out) { border-style: solid; }

@@ -445,6 +445,16 @@
 	}
 	function isBlack(c) { return /^#1[0-9a-f]1[0-9a-f]1[0-9a-f]$/i.test(c.hex) || /ч[её]рн/.test(lower(c.value)); }
 
+	/* Остальные виды того же кроя и тона — заранее, чтобы при смене зоны не мелькал старый мокап. */
+	var preloaded = {};
+	function preload(c, tone) {
+		var set = ((C.images[c] || {})[tone]) || {};
+		Object.keys(set).forEach(function (v) {
+			if (preloaded[set[v]]) return;
+			preloaded[set[v]] = new Image();
+			preloaded[set[v]].src = set[v];
+		});
+	}
 	/* Мокап под крой и тон ткани; цвета, кроме чёрного, — умножением по белому. */
 	function garmentSrc(z, c) {
 		var set = C.images[cut()] || C.images.classic || {};
@@ -487,6 +497,7 @@
 		var src = garmentSrc(z, c);
 		var tone = src.tone;
 		src = src.src;
+		preload(cut(), tone);
 		var img = $('ctor-img');
 		if (img.getAttribute('src') !== src) img.src = src;
 		var tint = $('ctor-tint');
@@ -1310,7 +1321,18 @@
 		s.land = !s.land;
 		S.zt[S.zone] = s;
 		var d1 = dims(S.zone);
-		zoneObjs().forEach(function (o) { o.x += (d1.w - d0.w) / 2; o.y += (d1.h - d0.h) / 2; });
+		zoneObjs().forEach(function (o) {
+			o.x += (d1.w - d0.w) / 2;
+			o.y += (d1.h - d0.h) / 2;
+			// Помещается в новую рамку — подвинуть внутрь, чтобы не было ложного «за рамкой».
+			var b = bbox(o);
+			if (b.w <= d1.w && b.h <= d1.h) {
+				if (b.x < 0) o.x -= b.x;
+				if (b.y < 0) o.y -= b.y;
+				if (b.x + b.w > d1.w) o.x -= b.x + b.w - d1.w;
+				if (b.y + b.h > d1.h) o.y -= b.y + b.h - d1.h;
+			}
+		});
 		clampZone(S.zone);
 		hintDone();
 		commit();
