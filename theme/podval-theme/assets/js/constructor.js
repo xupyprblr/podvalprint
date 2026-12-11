@@ -738,7 +738,7 @@
 				if (S.frame || !movable(S.zone)) html += toastHtml('warning', t('toast.out_t', zoneFormat(ZMAP[S.zone])), t('toast.out'), t('toast.out_a'), 'fit');
 				else html += toastHtml('warning', t('toast.edge_t'), t('toast.out'), '', '');
 			}
-			if (o.type === 'image' && !o.nobg && !o.bgSet) {
+			if (BG_TOAST && o.type === 'image' && !o.nobg && !o.bgSet) {
 				var bi = bgInfo[o.up];
 				if (!bi) analyzeBg(upOf(o));
 				else if (bi.solid) html += toastHtml('warning', t('bg.toast_t'), t('bg.toast'), t('bg.toast_a'), 'nobg');
@@ -921,6 +921,9 @@
 	var bgInfo = {};
 	var bgCut = {};
 	var BG_TOL = 48;
+	/* Тост «У картинки сплошной фон» у выбранной картинки. Выключен (2026-12-12):
+	   хватает переключателя в панели; вернуть — true, если клиенты не найдут его. */
+	var BG_TOAST = false;
 	function bgPixels(im, max) {
 		var k = Math.min(1, max / Math.max(im.naturalWidth || 1, im.naturalHeight || 1));
 		var w = Math.max(1, Math.round(im.naturalWidth * k));
