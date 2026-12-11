@@ -242,7 +242,8 @@ html:has(> .ctor-body) { overflow: hidden; }
 .ctor-sel__h[data-h="se"] { right: -5px; bottom: -5px; cursor: nwse-resize; }
 .ctor-sel__h::after { content: ""; position: absolute; inset: -8px; }
 .ctor-sel__rot { position: absolute; left: 50%; bottom: -40px; margin-left: -14px; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--ink); background: #fff; color: var(--ink); display: grid; place-items: center; padding: 0; pointer-events: auto; cursor: grab; }
-.ctor-sel__size { position: absolute; left: 50%; top: -38px; transform: translateX(-50%); white-space: nowrap; }
+.ctor-sel__size { position: absolute; left: 50%; top: -38px; transform: translateX(-50%); white-space: nowrap; visibility: hidden; }
+.ctor-sel.is-sizing .ctor-sel__size { visibility: visible; }
 .ctor-sel.is-locked .ctor-sel__h, .ctor-sel.is-locked .ctor-sel__rot { display: none; }
 .ctor-guide { position: absolute; width: 0; border-left: 1px dashed #ff3d8b; pointer-events: none; }
 .ctor-guide--h { width: auto; height: 0; border-left: 0; border-top: 1px dashed #ff3d8b; }

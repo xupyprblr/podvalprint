@@ -643,6 +643,9 @@
 		if (!o || zoneOf(o.id) !== S.zone || o.hidden) { sel.hidden = true; bar.hidden = true; $('ctor-zone-label').classList.remove('is-under'); return; }
 		sel.hidden = false;
 		sel.classList.toggle('is-locked', !!o.locked);
+		// Формат и размер над объектом — только пока его тянут; в покое они в «Слоях».
+		var sizing = !!drag && (drag.mode === 'size' || drag.mode === 'pinch');
+		sel.classList.toggle('is-sizing', sizing);
 		sel.style.left = o.x * G.ppc + 'px';
 		sel.style.top = o.y * G.ppc + 'px';
 		sel.style.width = o.w * G.ppc + 'px';
@@ -658,7 +661,7 @@
 		var ty = b.y * G.ppc;
 		var cx = (b.x + b.w / 2) * G.ppc;
 		var half = chip.offsetWidth / 2 + 4;
-		lab.classList.toggle('is-under', ty < 40 && ty > -70 && cx - half < lab.offsetWidth && cx + half > 0);
+		lab.classList.toggle('is-under', sizing && ty < 40 && ty > -70 && cx - half < lab.offsetWidth && cx + half > 0);
 		bar.hidden = false;
 		// Панель действий — над объектом в координатах холста (рамка может быть повёрнута).
 		var pts = corners(o).map(function (c) { var v = toView(S.zone, c.x, c.y); return { x: G.left + v.x * G.size, y: G.top + v.y * G.size }; });
@@ -1325,7 +1328,8 @@
 						? '<span class="ctor-ly__thumb" style="font-family:\'' + esc(fontOf(o).family) + '\'">Аа</span>'
 						: '<span class="ctor-ly__thumb' + (u && u.src ? '' : ' pp-tex-concrete') + '"' + (u && u.src ? ' style="background-image:url(\'' + esc(u.src) + '\')"' : '') + '></span>';
 					var name = o.type === 'text' ? o.text.split('\n')[0] : (u ? u.name : '');
-					var meta = o.type === 'text' ? t('layers.text', fontOf(o).label) : objFormat(o) + (o.nobg ? ' · ' + t('bg.layer') : '');
+					var bb = bbox(o);
+					var meta = (o.type === 'text' ? t('layers.text', fontOf(o).label) + ' · ' + objFormat(o) : objFormat(o) + ' · ' + num(bb.w) + ' × ' + num(bb.h) + ' см') + (o.nobg ? ' · ' + t('bg.layer') : '');
 					var out = !o.hidden && needsApproval(o) ? ' · <span class="ctor-ly__out">' + esc(t('layers.out')) + '</span>' : '';
 					return '<li class="ctor-ly__row' + (o.id === S.sel ? ' is-sel' : '') + (o.hidden ? ' is-hidden' : '') + '" data-layer="' + o.id + '">' + thumb + '<div class="ctor-ly__body"><b>' + esc(name) + '</b><span class="pp-small">' + esc(meta) + out + '</span></div>'
 						+ '<button type="button" class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s" data-hide="' + o.id + '" aria-pressed="' + !!o.hidden + '" aria-label="' + esc(t(o.hidden ? 'layers.show' : 'layers.hide')) + '">' + ic(o.hidden ? 'eye-off' : 'eye') + '</button>'
