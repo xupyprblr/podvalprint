@@ -233,6 +233,10 @@ if ( ! empty( $pp_sizes['A4']['label'] ) ) {
 
 						<div class="tplb-layouts" id="tplb-layouts"></div>
 
+						<?php /* Шаблон из букв: карточки букв, крупный кадр выбранной, масштаб, Ч/б.
+						   Собирает renderLetterPanel() в tpl-builder.js; у остальных шаблонов пусто. */ ?>
+						<div class="tplb-lt" id="tplb-letters" hidden></div>
+
 						<div class="tplb-drop" id="tplb-drop">
 							<input type="file" id="tplb-file" accept="image/jpeg,image/png,image/webp" multiple hidden>
 							<button type="button" class="tplb-drop__btn" id="tplb-drop-btn">
@@ -274,6 +278,21 @@ if ( ! empty( $pp_sizes['A4']['label'] ) ) {
 					</button>
 					<div class="tplb-step__body">
 						<div class="tplb-fields" id="tplb-texts"></div>
+
+						<div class="tplb-step__nav"><button type="button" class="tplb-step__next" hidden></button></div>
+					</div>
+				</section>
+
+				<!-- Стиль: переключатели вида принта, не привязанные к полю текста и не про фото.
+				     Шаг скрыт, если у основы таких нет. -->
+				<section class="tplb-step" data-step="style" data-label="<?php echo esc_attr( $c['steps']['style']['label'] ?? 'Стиль' ); ?>" data-hint="<?php echo esc_attr( $c['steps']['style']['hint'] ?? '' ); ?>" hidden>
+					<button type="button" class="tplb-step__head" aria-expanded="false">
+						<span class="tplb-step__num">5</span>
+						<span class="tplb-step__title"><?php echo esc_html( $c['steps']['style']['label'] ?? 'Стиль' ); ?></span>
+						<span class="tplb-step__pick" data-pick="style"></span>
+						<span class="tplb-step__chevron" aria-hidden="true"></span>
+					</button>
+					<div class="tplb-step__body">
 						<div class="tplb-styles" id="tplb-styles"></div>
 
 						<div class="tplb-step__nav"><button type="button" class="tplb-step__next" hidden></button></div>
