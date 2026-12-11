@@ -272,9 +272,10 @@
 }
 
 /* Фон выбранной картинки (панель «Загрузить») */
-.ctor-bg { display: grid; gap: 8px; padding: 12px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); }
+.ctor-bg { grid-template-columns: minmax(0, 1fr); display: grid; gap: 8px; padding: 12px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); }
 .ctor-bg p { margin: 0; }
 .ctor-bg p svg { vertical-align: -3px; margin-right: 6px; color: var(--success); }
+.ctor-bg .pp-field__label { flex: none; white-space: nowrap; }
 .ctor-bg__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Пожелания к заказу — у кнопки «В корзину» */
@@ -285,3 +286,7 @@
 .ctor-note__pop { position: absolute; right: 0; bottom: 56px; width: 380px; display: grid; gap: 8px; padding: 16px; background: var(--bg); border: 1.5px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-1); z-index: 6; }
 .ctor-note__pop .pp-textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 .ctor-note__pop .ctor-row { align-items: center; }
+
+/* Доплата за зону на вкладках сторон */
+.ctor-zt__px { margin-left: -2px; font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.pp-zone[aria-selected="true"] .ctor-zt__px { color: var(--ink-2); }

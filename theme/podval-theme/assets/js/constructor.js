@@ -673,8 +673,32 @@
 	function renderZones() {
 		$('ctor-zones').innerHTML = ZONES.map(function (z) {
 			var dot = visible(z.key).length ? '<span class="pp-zone__dot" aria-label="есть печать"></span>' : '';
-			return '<button type="button" class="pp-zone" role="tab" data-zone="' + z.key + '" aria-selected="' + (z.key === S.zone) + '">' + esc(z.label) + dot + '</button>';
+			var ex = zoneExtra(z.key);
+			var mark = ex === 'incl' ? '<span class="ctor-zt__px">' + esc(t('zone_incl')) + '</span>' : (ex > 0.001 ? '<span class="ctor-zt__px" aria-label="' + esc(t('zone_extra_a')) + '">+' + money(ex) + '</span>' : '');
+			return '<button type="button" class="pp-zone" role="tab" data-zone="' + z.key + '" aria-selected="' + (z.key === S.zone) + '">' + esc(z.label) + mark + dot + '</button>';
 		}).join('');
+		currencyRefresh();
+	}
+	/* Сколько добавит печать на зоне за штуку (по первому выбранному размеру):
+	   'incl' — нанесение уже в цене изделия, число — доплата, 0 — без доплаты.
+	   В цене — перед, а если печать только на спине, то спина. */
+	function zoneExtra(zkey) {
+		var size = C.sizes.filter(function (s) { return S.qty[s]; })[0] || (sizeAvailable('M') ? 'M' : C.sizes.filter(sizeAvailable)[0]);
+		if (!size) return 0;
+		var base = variation(size, 'front', false);
+		if (!base) return 0;
+		var f = visible('front').length > 0;
+		var b = visible('back').length > 0;
+		if (zkey === 'front' || zkey === 'back') {
+			var mainSide = !f && b ? 'back' : 'front';
+			if (zkey === mainSide) return 'incl';
+			var both = variation(size, 'both', false);
+			return both ? both.price - base.price : 0;
+		}
+		var other = zkey === 'left' ? 'right' : 'left';
+		if (visible(other).length && !visible(zkey).length) return C.sleeveExtra;
+		var sl = variation(size, 'front', true);
+		return sl ? sl.price - base.price : 0;
 	}
 
 	function renderStatus() {
@@ -865,6 +889,7 @@
 		btn.disabled = busyCart || !!why || !q.ok;
 		btn.title = why;
 		currencyRefresh();
+		renderZones();
 	}
 
 	/* ═══════════ панели ═══════════ */
