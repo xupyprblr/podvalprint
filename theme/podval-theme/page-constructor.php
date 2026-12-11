@@ -88,15 +88,17 @@ $tools = array(
 						<div class="ctor-zone__objs" id="ctor-objs"></div>
 						<button type="button" class="ctor-zone__drop" id="ctor-drop"><?php echo podval_pp_icon( 'upload' ); // phpcs:ignore ?><span><?php echo wp_kses( $c['zone_drop'] ?? '', array( 'br' => array() ) ); ?></span></button>
 						<div class="ctor-zone__busy" id="ctor-busy" hidden></div>
-					</div>
-					<span class="ctor-guide" id="ctor-guide-v" hidden></span>
-					<span class="ctor-guide ctor-guide--h" id="ctor-guide-h" hidden></span>
-					<div class="ctor-sel" id="ctor-sel" hidden>
+						<button type="button" class="ctor-zone__rot" id="ctor-zone-rot" data-zone-rot aria-label="<?php echo esc_attr( $c['zone_rotate'] ?? '' ); ?>" title="<?php echo esc_attr( $c['zone_rotate'] ?? '' ); ?>" hidden><?php echo podval_pp_icon( 'rotate', 's' ); // phpcs:ignore ?></button>
+						<span class="ctor-guide" id="ctor-guide-v" hidden></span>
+						<span class="ctor-guide ctor-guide--h" id="ctor-guide-h" hidden></span>
+						<div class="ctor-sel" id="ctor-sel" hidden>
 						<span class="ctor-sel__frame"></span>
 						<span class="ctor-sel__h" data-h="nw"></span><span class="ctor-sel__h" data-h="ne"></span><span class="ctor-sel__h" data-h="sw"></span><span class="ctor-sel__h" data-h="se"></span>
 						<button type="button" class="ctor-sel__rot" data-h="rot" aria-label="<?php echo esc_attr( $c['obj']['handle'] ?? '' ); ?>"><?php echo podval_pp_icon( 'rotate', 's' ); // phpcs:ignore ?></button>
 						<span class="pp-printsize ctor-sel__size" id="ctor-sel-size"></span>
+						</div>
 					</div>
+					<div class="ctor-zone-hint" id="ctor-zone-hint" role="note" hidden></div>
 				</div>
 				<div class="pp-objbar ctor-objbar" id="ctor-objbar" role="toolbar" aria-label="Действия с объектом" hidden>
 					<?php

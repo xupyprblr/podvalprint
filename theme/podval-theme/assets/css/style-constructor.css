@@ -121,14 +121,25 @@
 .ctor-zone.is-out { --ctor-zone: #ffb057 !important; border-color: #ffb057; }
 .ctor-view.is-light .ctor-zone.is-out .ctor-zone__label { color: #b45309; }
 /* Подпись рамки — она же ручка: рамка ориентир размера, её двигают за подпись. */
-.ctor-zone__label { position: absolute; top: -26px; left: -6px; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 6px; border-radius: 4px; white-space: nowrap; font: 600 10px/1 var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--ctor-zone, #e9e7e1); }
+.ctor-zone__label { position: absolute; bottom: calc(100% + 6px); left: -1.5px; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; font: 600 10px/1 var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--ctor-zone, #e9e7e1); }
+.ctor-zone__grip { display: inline-flex; align-items: center; gap: 5px; height: 24px; }
 .ctor-zone__label .pp-icon { width: 12px; height: 12px; }
-.ctor-zone__label.is-movable { cursor: grab; }
-.ctor-zone__label.is-movable:hover { background: rgba(255, 255, 255, .14); }
-.ctor-view.is-light .ctor-zone__label { color: var(--ink-2); }
-.ctor-view.is-light .ctor-zone__label.is-movable:hover { background: rgba(18, 18, 18, .06); }
-.ctor-zone__reset { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 3px; background: none; color: inherit; cursor: pointer; }
-.ctor-zone__reset:hover { background: rgba(255, 255, 255, .2); }
+/* Подвижная рамка: подпись — плашка-ручка, как у объекта, чтобы было видно, что её тянут. */
+.ctor-zone__label.is-movable { color: var(--ink); }
+.ctor-zone__label.is-movable .ctor-zone__grip { padding: 0 8px; border-radius: 4px; background: var(--bg); box-shadow: var(--shadow-1); cursor: grab; }
+.ctor-zone__label.is-movable .ctor-zone__grip:hover { background: var(--surface); }
+.ctor-zone__btn { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: var(--bg); color: var(--ink); box-shadow: var(--shadow-1); cursor: pointer; }
+.ctor-zone__btn:hover { background: var(--surface); }
+.ctor-view.is-light .ctor-zone__label:not(.is-movable) { color: var(--ink-2); }
+.ctor-zone.is-movable { cursor: grab; }
+.ctor-zone.is-movable:hover:not(.is-out) { border-style: solid; }
+.ctor-zone__rot { position: absolute; right: -13px; top: -13px; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink); display: grid; place-items: center; cursor: grab; box-shadow: var(--shadow-1); z-index: 1; }
+.ctor-zone__rot .pp-icon { width: 14px; height: 14px; }
+.ctor-zone.is-off .ctor-zone__rot { display: none; }
+/* Подсказка у рамки при первом заходе. */
+.ctor-zone-hint { position: absolute; width: 240px; padding: 12px; background: var(--bg); border-radius: 6px; box-shadow: var(--shadow-1); border: 1.5px solid var(--line); display: grid; gap: 8px; z-index: 2; }
+.ctor-zone-hint p { margin: 0; font-size: 13px; line-height: 1.4; }
+.ctor-zone-hint .pp-btn { justify-self: start; }
 /* Рамка скрыта: остаётся только приглашение загрузить. */
 .ctor-zone.is-off { border-color: transparent !important; }
 .ctor-zone.is-off .ctor-zone__label { display: none; }

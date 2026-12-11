@@ -136,22 +136,65 @@ function podval_ctor_color_map() {
 function podval_ctor_zones() {
 	$c = (array) podval_copy( 'constructor' );
 	$l = (array) ( $c['zones'] ?? array() );
-	return array(
-		// zoom — во сколько раз приблизить вид, чтобы маленькая зона рукава была удобной.
-		array( 'key' => 'front', 'label' => $l['front'] ?? 'Перед',        'view' => 'front', 'mirror' => false, 'zoom' => 1,   'rect' => array( 'x' => 0.327, 'y' => 0.286, 'w' => 0.346, 'h' => 0.46 ),  'cm' => array( 'w' => 30, 'h' => 40 ), 'body' => array( 'x' => 0.215, 'y' => 0.2,  'w' => 0.57, 'h' => 0.71 ) ),
-		array( 'key' => 'back',  'label' => $l['back'] ?? 'Спина',         'view' => 'back',  'mirror' => false, 'zoom' => 1,   'rect' => array( 'x' => 0.327, 'y' => 0.22,  'w' => 0.346, 'h' => 0.46 ),  'cm' => array( 'w' => 30, 'h' => 40 ), 'body' => array( 'x' => 0.215, 'y' => 0.16, 'w' => 0.57, 'h' => 0.75 ) ),
-		array( 'key' => 'left',  'label' => $l['left'] ?? 'Левый рукав',   'view' => 'side',  'mirror' => false, 'zoom' => 2.2, 'rect' => array( 'x' => 0.452, 'y' => 0.215, 'w' => 0.104, 'h' => 0.115 ), 'cm' => array( 'w' => 9,  'h' => 10 ) ),
-		array( 'key' => 'right', 'label' => $l['right'] ?? 'Правый рукав', 'view' => 'side',  'mirror' => true,  'zoom' => 2.2, 'rect' => array( 'x' => 0.444, 'y' => 0.215, 'w' => 0.104, 'h' => 0.115 ), 'cm' => array( 'w' => 9,  'h' => 10 ) ),
+
+	// Место рамки и ткани на мокапе каждого кроя (замерено по assets/img/pp/ctor/).
+	// Масштаб «см → доли вида» у кроя свой: rect.w / cm.w.
+	$r = function ( $x, $y, $w, $h ) { return array( 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $h ); };
+	$sleeve = array(
+		'classic'  => array( 'rect' => $r( 0.41, 0.36, 0.342, 0.38 ), 'body' => $r( 0.27, 0.06, 0.6, 0.76 ) ),
+		'oversize' => array( 'rect' => $r( 0.40, 0.37, 0.324, 0.36 ), 'body' => $r( 0.2, 0.05, 0.66, 0.8 ) ),
 	);
+	// Правый рукав — зеркало левого.
+	$mirror = function ( $set ) {
+		foreach ( $set as $cut => $g ) {
+			foreach ( array( 'rect', 'body' ) as $k ) {
+				$set[ $cut ][ $k ]['x'] = round( 1 - $g[ $k ]['x'] - $g[ $k ]['w'], 4 );
+			}
+		}
+		return $set;
+	};
+	$zones = array(
+		array(
+			'key' => 'front', 'label' => $l['front'] ?? 'Перед', 'view' => 'front', 'mirror' => false,
+			'cm'  => array( 'w' => 30, 'h' => 40 ),
+			'geo' => array(
+				'classic'  => array( 'rect' => $r( 0.327, 0.286, 0.346, 0.46 ), 'body' => $r( 0.215, 0.2, 0.57, 0.71 ) ),
+				'oversize' => array( 'rect' => $r( 0.361, 0.235, 0.278, 0.37 ), 'body' => $r( 0.235, 0.17, 0.53, 0.74 ) ),
+			),
+		),
+		array(
+			'key' => 'back', 'label' => $l['back'] ?? 'Спина', 'view' => 'back', 'mirror' => false,
+			'cm'  => array( 'w' => 30, 'h' => 40 ),
+			'geo' => array(
+				'classic'  => array( 'rect' => $r( 0.327, 0.22, 0.346, 0.46 ), 'body' => $r( 0.215, 0.16, 0.57, 0.75 ) ),
+				'oversize' => array( 'rect' => $r( 0.361, 0.182, 0.278, 0.37 ), 'body' => $r( 0.235, 0.14, 0.53, 0.77 ) ),
+			),
+		),
+		array( 'key' => 'left', 'label' => $l['left'] ?? 'Левый рукав', 'view' => 'sleeve', 'mirror' => false, 'cm' => array( 'w' => 9, 'h' => 10 ), 'geo' => $sleeve ),
+		array( 'key' => 'right', 'label' => $l['right'] ?? 'Правый рукав', 'view' => 'sleeve', 'mirror' => true, 'cm' => array( 'w' => 9, 'h' => 10 ), 'geo' => $mirror( $sleeve ) ),
+	);
+	foreach ( $zones as &$z ) {
+		$z['zoom'] = 1;
+		$z['rect'] = $z['geo']['classic']['rect'];
+		$z['body'] = $z['geo']['classic']['body'];
+	}
+	unset( $z );
+	return $zones;
 }
 
-/** Мокапы видов: assets/img/pp/ctor/tee-<white|black>-<front|back|side>.webp (800×800, прозрачный фон). */
+/**
+ * Мокапы: assets/img/pp/ctor/tee-<classic|oversize>-<white|black>-<front|back|sleeve>.webp,
+ * квадрат с прозрачным фоном. Перед и спина — от 800 px, рукав крупным планом — 1024 px.
+ * Цвета, кроме чёрного, получаются умножением по белому мокапу.
+ */
 function podval_ctor_images() {
 	$base = get_template_directory_uri() . '/assets/img/pp/ctor/';
 	$out  = array();
-	foreach ( array( 'white', 'black' ) as $tone ) {
-		foreach ( array( 'front', 'back', 'side' ) as $view ) {
-			$out[ $tone ][ $view ] = $base . 'tee-' . $tone . '-' . $view . '.webp';
+	foreach ( array( 'classic', 'oversize' ) as $cut ) {
+		foreach ( array( 'white', 'black' ) as $tone ) {
+			foreach ( array( 'front', 'back', 'sleeve' ) as $view ) {
+				$out[ $cut ][ $tone ][ $view ] = $base . 'tee-' . $cut . '-' . $tone . '-' . $view . '.webp';
+			}
 		}
 	}
 	return $out;
@@ -176,7 +219,7 @@ function podval_ctor_fonts() {
 
 /** Иконки, которые панели рисуют в JS. */
 function podval_ctor_icon_names() {
-	return array( 'upload', 'warning', 'check', 'close', 'trash', 'plus', 'minus', 'image', 'text', 'info', 'eye', 'eye-off', 'lock', 'move', 'external', 'refresh', 'ruler', 'phone', 'chevron-down' );
+	return array( 'upload', 'warning', 'check', 'close', 'trash', 'plus', 'minus', 'image', 'text', 'info', 'eye', 'eye-off', 'lock', 'move', 'orient', 'external', 'refresh', 'ruler', 'phone', 'chevron-down' );
 }
 
 /**
@@ -246,6 +289,8 @@ function podval_ctor_frontend_config( $product_id ) {
 			'desc'  => $model_copy[ $mk ]['desc'] ?? '',
 			'from'  => $min,
 			'noun'  => $model_copy[ $mk ]['noun'] ?? $opt,
+			// Какой мокап и какие зоны: оверсайз — свой крой, остальное — классика.
+			'cut'   => false !== mb_strpos( $mk, 'овер' ) ? 'oversize' : 'classic',
 		);
 	}
 
@@ -488,10 +533,12 @@ function podval_ctor_add_to_cart() {
 	foreach ( (array) json_decode( wp_unslash( (string) ( $_POST['offsets'] ?? '' ) ), true ) as $zone => $off ) {
 		$zone = sanitize_key( $zone );
 		if ( isset( $layout[ $zone ] ) && is_array( $off ) ) {
-			$x = podval_ctor_num( $off['x'] ?? 0, -60, 60 );
-			$y = podval_ctor_num( $off['y'] ?? 0, -60, 60 );
-			if ( $x || $y ) {
-				$offsets[ $zone ] = array( 'x' => round( $x, 1 ), 'y' => round( $y, 1 ) );
+			$x    = podval_ctor_num( $off['x'] ?? 0, -60, 60 );
+			$y    = podval_ctor_num( $off['y'] ?? 0, -60, 60 );
+			$rot  = (int) podval_ctor_num( $off['rot'] ?? 0, -90, 90 );
+			$land = ! empty( $off['land'] );
+			if ( $x || $y || $rot || $land ) {
+				$offsets[ $zone ] = array( 'x' => round( $x, 1 ), 'y' => round( $y, 1 ), 'rot' => $rot, 'land' => $land );
 			}
 		}
 	}
@@ -646,7 +693,20 @@ add_action( 'woocommerce_after_order_itemmeta', function( $item_id, $item ) {
 	}
 	foreach ( $layout as $zone => $objs ) {
 		$off = $offsets[ $zone ] ?? null;
-		$moved = $off ? sprintf( ' — рамка сдвинута: %s см по горизонтали, %s см по вертикали', $off['x'], $off['y'] ) : '';
+		$moved = '';
+		if ( $off ) {
+			$bits = array();
+			if ( $off['x'] || $off['y'] ) {
+				$bits[] = sprintf( 'центр сдвинут на %s см по горизонтали и %s см по вертикали', $off['x'], $off['y'] );
+			}
+			if ( ! empty( $off['land'] ) ) {
+				$bits[] = 'рамка горизонтальная';
+			}
+			if ( ! empty( $off['rot'] ) ) {
+				$bits[] = sprintf( 'повёрнута на %s°', $off['rot'] );
+			}
+			$moved = ' — ' . implode( ', ', $bits );
+		}
 		echo '<div style="font-size:12px;margin:4px 0 0"><b>' . esc_html( $labels[ $zone ] ?? $zone ) . '</b>' . esc_html( $moved ) . '</div>';
 		foreach ( $objs as $o ) {
 			$geo = sprintf( '%s×%s см, x %s, y %s%s', $o['w'], $o['h'], $o['x'], $o['y'], $o['rot'] ? ', поворот ' . $o['rot'] . '°' : '' );
