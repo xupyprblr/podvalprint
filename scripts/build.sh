@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 
 TERSER="${TERSER:-npx --yes terser@5}"
 JS_DIR="theme/podval-theme/assets/js"
-MINIFIED=(artwork-upload card-carousel checkout main product service-landing service tpl-builder)
+MINIFIED=(artwork-upload card-carousel checkout constructor main product service-landing service tpl-builder)
 
 for name in "${MINIFIED[@]}"; do
   $TERSER "$JS_DIR/$name.js" --compress --mangle --comments false -o "$JS_DIR/$name.min.js"
