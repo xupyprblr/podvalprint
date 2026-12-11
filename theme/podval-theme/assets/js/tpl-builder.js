@@ -3399,6 +3399,8 @@
 			}
 		}
 		if (el.submit) el.submit.hidden = !!next;
+		var foot = document.querySelector('.tplb-panel__foot');
+		if (foot) foot.classList.toggle('is-last', !next);
 
 		// Комментарий менеджеру — на последнем шаге, рядом с «В корзину».
 		var comment = $('tplb-comment');

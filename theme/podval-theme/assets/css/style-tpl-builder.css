@@ -3077,10 +3077,16 @@ html.tplc-lock body { overflow: hidden; overscroll-behavior: none; }
 .tplb-app .tplb-submit:disabled { opacity: .45; cursor: not-allowed; }
 .tplb-app .tplb-error { grid-column: 1 / -1; }
 .tplb-app .tplb-sticky { display: none !important; }
+/* Подсказка «почему нельзя в корзину» — только рядом с самой кнопкой. */
+.tplb-app .tplb-panel__foot:not(.is-last) .tplb-why { display: none; }
+/* Панель администратора WordPress сверху: 32px, на узких экранах 46px. */
+.admin-bar .tplb-app { min-height: calc(100vh - 32px); }
+.admin-bar .tplb-app .tplb-layout { height: calc(100vh - 88px); }
 
 /* Планшет и телефон: превью сверху, панель ниже, низ панели липкий */
 @media (max-width: 1024px) {
 	.tplb-app .tplb-bar { position: sticky; top: 0; z-index: 20; }
+	.admin-bar .tplb-app .tplb-layout { height: auto; }
 	.tplb-app .tplb-bar__alt span { display: none; }
 	.tplb-app .tplb-layout { display: flex; flex-direction: column; height: auto; min-height: 0; }
 	.tplb-app .tplb-side {
