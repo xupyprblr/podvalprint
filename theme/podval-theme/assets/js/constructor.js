@@ -883,13 +883,15 @@
 		list.forEach(function (c) { if (lower(c.hex) === lower(cur)) known = c.label; });
 		var custom = !!cur && !known;
 		var shown = auto && !cur ? t('text.auto') : (known || (custom ? t('text.custom') : ''));
-		var html = '<fieldset class="ctor-pal"><legend class="pp-field__label">' + esc(label) + (shown ? ': <span class="pp-muted">' + esc(shown) + '</span>' : '') + '</legend><div class="ctor-pal__grid">';
-		if (auto) html += '<label class="ctor-pal__c ctor-pal__c--auto" title="' + esc(t('text.auto')) + '"><input type="radio" name="' + name + '" value=""' + (!cur ? ' checked' : '') + ' aria-label="' + esc(t('text.auto')) + '"><span></span></label>';
+		// Сетка — ровно 3 × 10; «Контрастный» и свой цвет — справа от подписи.
+		var extra = '';
+		if (auto) extra += '<label class="ctor-pal__c ctor-pal__c--auto" title="' + esc(t('text.auto')) + '"><input type="radio" name="' + name + '" value=""' + (!cur ? ' checked' : '') + ' aria-label="' + esc(t('text.auto')) + '"><span></span></label>';
+		extra += '<label class="ctor-pal__c ctor-pal__c--custom' + (custom ? ' is-on' : '') + '" title="' + esc(t('text.custom')) + '"' + (custom ? ' style="--c:' + esc(cur) + '"' : '') + '><input type="color" id="' + name + '-c" value="' + esc(custom ? cur : '#ff5500') + '" aria-label="' + esc(t('text.custom')) + '"><span></span></label>';
+		var html = '<div class="ctor-pal" role="radiogroup" aria-label="' + esc(label) + '"><div class="ctor-row ctor-pal__head"><span class="pp-field__label">' + esc(label) + (shown ? ': <span class="pp-muted">' + esc(shown) + '</span>' : '') + '</span><span class="ctor-pal__extra">' + extra + '</span></div><div class="ctor-pal__grid">';
 		html += list.map(function (c) {
 			return '<label class="ctor-pal__c" style="--c:' + esc(c.hex) + '" title="' + esc(c.label) + '"><input type="radio" name="' + name + '" value="' + esc(c.hex) + '"' + (lower(c.hex) === lower(cur) ? ' checked' : '') + ' aria-label="' + esc(c.label) + '"><span></span></label>';
 		}).join('');
-		html += '<label class="ctor-pal__c ctor-pal__c--custom' + (custom ? ' is-on' : '') + '" title="' + esc(t('text.custom')) + '"' + (custom ? ' style="--c:' + esc(cur) + '"' : '') + '><input type="color" id="' + name + '-c" value="' + esc(custom ? cur : '#ff5500') + '" aria-label="' + esc(t('text.custom')) + '"><span></span></label>';
-		return html + '</div></fieldset>';
+		return html + '</div></div>';
 	}
 
 	var PANELS = {
