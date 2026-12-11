@@ -141,8 +141,8 @@ function podval_ctor_zones() {
 	// Масштаб «см → доли вида» у кроя свой: rect.w / cm.w.
 	$r = function ( $x, $y, $w, $h ) { return array( 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $h ); };
 	$sleeve = array(
-		'classic'  => array( 'rect' => $r( 0.41, 0.36, 0.342, 0.38 ), 'body' => $r( 0.27, 0.06, 0.6, 0.76 ) ),
-		'oversize' => array( 'rect' => $r( 0.40, 0.37, 0.324, 0.36 ), 'body' => $r( 0.2, 0.05, 0.66, 0.8 ) ),
+		'classic'  => array( 'rect' => $r( 0.36, 0.36, 0.342, 0.38 ), 'body' => $r( 0.27, 0.06, 0.6, 0.76 ) ),
+		'oversize' => array( 'rect' => $r( 0.358, 0.37, 0.324, 0.36 ), 'body' => $r( 0.2, 0.05, 0.66, 0.8 ) ),
 	);
 	// Правый рукав — зеркало левого.
 	$mirror = function ( $set ) {
