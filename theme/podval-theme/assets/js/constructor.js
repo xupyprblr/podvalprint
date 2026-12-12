@@ -687,7 +687,9 @@
 			// Цена — подсказка до печати: на занятой стороне её заменяет точка, сумма — в итоге.
 			var ex = used ? 0 : zoneExtra(z.key);
 			var mark = ex === 'incl' ? '<span class="ctor-zt__px">' + esc(t('zone_incl')) + '</span>' : (ex > 0.001 ? '<span class="ctor-zt__px" aria-label="' + esc(t('zone_extra_a')) + '">+' + money(ex) + '</span>' : '');
-			return '<button type="button" class="pp-zone" role="tab" data-zone="' + z.key + '" aria-selected="' + (z.key === S.zone) + '">' + esc(z.label) + mark + dot + '</button>';
+			var short = t('zones_short.' + z.key);
+			var name = short ? '<span class="ctor-zt__full">' + esc(z.label) + '</span><span class="ctor-zt__short" aria-hidden="true">' + esc(short) + '</span>' : '<span>' + esc(z.label) + '</span>';
+			return '<button type="button" class="pp-zone" role="tab" data-zone="' + z.key + '" aria-selected="' + (z.key === S.zone) + '"><span class="ctor-zt__name">' + name + dot + '</span>' + mark + '</button>';
 		}).join('');
 		currencyRefresh();
 	}

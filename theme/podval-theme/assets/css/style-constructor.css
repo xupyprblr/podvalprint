@@ -369,6 +369,8 @@ html:has(> .ctor-body) { overflow: hidden; }
 	.ctor-summary__price .pp-small { font-size: 12px; }
 }
 .ctor-summary__acts { display: contents; }
+.ctor-zt__name { display: inline-flex; align-items: center; gap: 8px; }
+.ctor-zt__short { display: none; }
 .ctor-zone__short { display: none; }
 .ctor-zone__label { transition: opacity .15s; }
 .ctor-zone__label.is-under { opacity: 0; pointer-events: none; }
@@ -397,6 +399,16 @@ html:has(> .ctor-body) { overflow: hidden; }
 	.ctor-mnav[aria-expanded="true"] { background: var(--surface-2); border-color: var(--ink); }
 	.ctor-summary #ctor-cart { height: 48px; width: 100%; padding: 0 6px; gap: 6px; font-size: 14px; white-space: nowrap; }
 	.ctor-summary #ctor-cart .pp-icon { flex: none; width: 18px; height: 18px; }
+
+	/* Стороны — четыре равные вкладки без прокрутки: название, под ним цена. */
+	.ctor-stage__top { overflow: visible; }
+	.ctor-stage__top .pp-zones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; box-sizing: border-box; }
+	.ctor-stage__top .pp-zone { height: 44px; padding: 0 4px; flex-direction: column; justify-content: center; gap: 3px; font-size: 13px; min-width: 0; }
+	.ctor-stage__top .pp-zone .ctor-zt__name { gap: 4px; max-width: 100%; }
+	.ctor-stage__top .pp-zone .ctor-zt__name > span:not(.pp-zone__dot) { overflow: hidden; text-overflow: ellipsis; }
+	.ctor-stage__top .ctor-zt__px { margin: 0; font-size: 11px; }
+	.ctor-zt__full:not(:only-child) { display: none; }
+	.ctor-zt__short { display: inline; }
 
 	/* Подпись рамки: значок, формат и поворот — без «Рамка · 30 × 40 см». */
 	.ctor-zone__full { display: none; }
