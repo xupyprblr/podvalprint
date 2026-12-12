@@ -722,8 +722,10 @@
 		var zoneEl = $('ctor-zone');
 		zoneEl.classList.toggle('is-out', is.out);
 		if (!list.length) { box.innerHTML = ''; return; }
-		if (is.out) box.innerHTML = '<span class="pp-status pp-status--warning">' + ic('warning') + esc(t('status.out')) + '</span>';
-		else if (is.low) box.innerHTML = '<span class="pp-status pp-status--warning">' + ic('warning') + esc(t('status.low', objFormat(is.low))) + '</span>';
+		// Предупреждение — кнопка: свёрнутое пояснение раскрывается по нажатию.
+		var warn = function (text) { return '<button type="button" class="pp-status pp-status--warning ctor-status__btn" data-issues aria-expanded="' + issueOpen + '" aria-controls="ctor-toasts" title="' + esc(t('status.more')) + '">' + ic('warning') + '<span>' + esc(text) + '</span></button>'; };
+		if (is.out) box.innerHTML = warn(t('status.out'));
+		else if (is.low) box.innerHTML = warn(t('status.low', objFormat(is.low)));
 		else box.innerHTML = '<span class="pp-status">' + ic('check') + esc(t('status.ok')) + '</span>';
 	}
 
@@ -736,19 +738,37 @@
 		flashTimer = setTimeout(function () { flash = null; renderToasts(); }, 8000);
 		renderToasts();
 	}
-	function toastHtml(kind, title, body, action, act) {
-		return '<div class="pp-toast pp-toast--' + kind + '" role="' + (kind === 'danger' ? 'alert' : 'status') + '"><span class="pp-toast__icon">' + ic('warning') + '</span><div class="pp-toast__body"><b>' + esc(title) + '</b>' + esc(body) + (action ? ' <button type="button" class="pp-toast__action" data-toast="' + act + '">' + esc(action) + '</button>' : '') + '</div></div>';
+	function toastHtml(kind, title, body, action, act, close) {
+		return '<div class="pp-toast pp-toast--' + kind + (close ? ' ctor-toast--x' : '') + '" role="' + (kind === 'danger' ? 'alert' : 'status') + '"><span class="pp-toast__icon">' + ic('warning') + '</span><div class="pp-toast__body"><b>' + esc(title) + '</b>' + esc(body) + (action ? ' <button type="button" class="pp-toast__action" data-toast="' + act + '">' + esc(action) + '</button>' : '') + '</div>'
+			+ (close ? '<button type="button" class="ctor-toast__x" data-issues-x aria-label="' + esc(t('status.hide')) + '">' + ic('close') + '</button>' : '') + '</div>';
+	}
+	/* Проблемы объекта (за рамкой, мало пикселей) показываются один раз и через несколько секунд
+	   сворачиваются в значок статуса над холстом; нажатие на значок раскрывает их снова. */
+	var issueSeen = {};
+	var issueOpen = false;
+	var issueTimer = null;
+	var issueKeys = [];
+	function issuesFold() {
+		clearTimeout(issueTimer);
+		issueTimer = null;
+		issueKeys.forEach(function (k) { issueSeen[k] = true; });
+		issueKeys = [];
+		issueOpen = false;
+		renderToasts();
+		renderStatus();
 	}
 	function renderToasts() {
 		var html = '';
 		var o = selObj();
+		var found = [];
+		var add = function (key, kind, title, body, action, act) { found.push({ key: o.id + ':' + key, html: toastHtml(kind, title, body, action, act, true) }); };
 		if (o && zoneOf(o.id) === S.zone && !o.hidden) {
 			if (tooBig(o)) {
 				var mf = maxFormat().key;
-				html += toastHtml('warning', t('toast.big_t', mf), t('toast.out'), t('toast.big_a', mf), 'fitfmt');
+				add('big', 'warning', t('toast.big_t', mf), t('toast.out'), t('toast.big_a', mf), 'fitfmt');
 			} else if (isOut(o)) {
-				if (S.frame || !movable(S.zone)) html += toastHtml('warning', t('toast.out_t', zoneFormat(ZMAP[S.zone])), t('toast.out'), t('toast.out_a'), 'fit');
-				else html += toastHtml('warning', t('toast.edge_t'), t('toast.out'), '', '');
+				if (S.frame || !movable(S.zone)) add('out', 'warning', t('toast.out_t', zoneFormat(ZMAP[S.zone])), t('toast.out'), t('toast.out_a'), 'fit');
+				else add('edge', 'warning', t('toast.edge_t'), t('toast.out'), '', '');
 			}
 			if (BG_TOAST && o.type === 'image' && !o.nobg && !o.bgSet) {
 				var bi = bgInfo[o.up];
@@ -758,10 +778,15 @@
 			if (isLow(o)) {
 				var u = upOf(o);
 				var fix = lowFix(o);
-				if (fix && fix.none) html += toastHtml('warning', t('toast.low_t', u.w, u.h), t('toast.low_none'), '', '');
-				else if (fix) html += toastHtml('warning', t('toast.low_t', u.w, u.h), t('toast.low', objFormat(o), fix.fmt), t('toast.low_a', fix.fmt), 'shrink');
+				if (fix && fix.none) add('low', 'warning', t('toast.low_t', u.w, u.h), t('toast.low_none'), '', '');
+				else if (fix) add('low', 'warning', t('toast.low_t', u.w, u.h), t('toast.low', objFormat(o), fix.fmt), t('toast.low_a', fix.fmt), 'shrink');
 			}
 		}
+		var shown = found.filter(function (f) { return issueOpen || !issueSeen[f.key]; });
+		shown.forEach(function (f) { if (issueKeys.indexOf(f.key) < 0) issueKeys.push(f.key); });
+		if (!shown.length) { issueOpen = false; clearTimeout(issueTimer); issueTimer = null; }
+		else if (!issueTimer) issueTimer = setTimeout(issuesFold, 6000);
+		html += shown.map(function (f) { return f.html; }).join('');
 		if (flash) html += toastHtml(flash.kind, flash.title, flash.body, flash.action, flash.act);
 		$('ctor-toasts').innerHTML = html;
 	}
@@ -792,9 +817,19 @@
 		var box = $('ctor-colors');
 		if (!C.colors.length) { box.hidden = true; return; }
 		var legend = box.querySelector('legend').outerHTML;
-		box.innerHTML = legend + C.colors.map(function (c) {
-			return '<label class="pp-swatch" style="--swatch:' + esc(c.hex) + '"><input type="radio" name="ctor-color" value="' + esc(c.value) + '"' + (c.value === S.color ? ' checked' : '') + '><span class="pp-swatch__dot"></span>' + esc(c.value) + '</label>';
+		box.innerHTML = legend + colorsHtml('ctor-color');
+		syncColorDot();
+	}
+	function colorsHtml(name) {
+		return C.colors.map(function (c) {
+			return '<label class="pp-swatch" style="--swatch:' + esc(c.hex) + '"><input type="radio" name="' + name + '" value="' + esc(c.value) + '"' + (c.value === S.color ? ' checked' : '') + '><span class="pp-swatch__dot"></span>' + esc(c.value) + '</label>';
 		}).join('');
+	}
+	/* Точка текущего цвета на кнопке «Изделие» (телефон). */
+	function syncColorDot() {
+		var dot = root.querySelector('.ctor-mnav__dot');
+		var c = C.colors.filter(function (x) { return x.value === S.color; })[0];
+		if (dot) { dot.hidden = !c; if (c) dot.style.setProperty('--swatch', c.hex); }
 	}
 
 	/* ═══════════ цена ═══════════ */
@@ -1294,6 +1329,8 @@
 					return '<label class="pp-option"><input type="radio" name="ctor-model" value="' + esc(m.value) + '"' + (m.value === S.model ? ' checked' : '') + '><span class="pp-option__title">' + esc(m.label) + '</span><span class="pp-option__desc">' + esc(desc) + (m.from ? money(m.from) : '') + '</span></label>';
 				}).join('') + '</div>';
 			}
+			// Телефон: цвет — в «Изделии», чтобы не занимать место под макетом.
+			if (C.colors.length > 1) html += '<fieldset class="ctor-field ctor-m ctor-pr__colors"><legend class="pp-field__label">' + esc(t('colors')) + '</legend><div class="pp-swatches">' + colorsHtml('ctor-color-m') + '</div></fieldset>';
 			var chart = document.getElementById('ctor-size-chart');
 			html += '<div class="ctor-field"><div class="ctor-row"><span class="pp-field__label">' + esc(t('product.sizes')) + '</span>' + (chart ? '<button type="button" class="pp-link pp-small ctor-link" data-act="chart">' + esc(t('product.chart')) + '</button>' : '') + '</div><div class="pp-sizes ctor-pr__sizes">';
 			C.sizes.forEach(function (s) {
@@ -1847,6 +1884,18 @@
 		if ((b = e.target.closest('.ctor-rail [data-panel]'))) { setPanel(b.dataset.panel); syncMnav(); return; }
 		if ((b = e.target.closest('[data-zone]'))) { S.zone = b.dataset.zone; S.zoom = 1; if (S.sel && zoneOf(S.sel) !== S.zone) S.sel = null; refresh(true); return; }
 		if ((b = e.target.closest('#ctor-objbar [data-act]'))) { act(b.dataset.act); return; }
+		if (e.target.closest('[data-issues-x]')) { issuesFold(); return; }
+		if (e.target.closest('[data-issues]')) {
+			if (issueOpen) { issuesFold(); return; }
+			// Раскрыть пояснение: если выбран объект без проблем — выбрать проблемный на этой стороне.
+			var cur = selObj();
+			var bad = function (x) { return !x.hidden && (needsApproval(x) || isLow(x)); };
+			if (!cur || zoneOf(cur.id) !== S.zone || !bad(cur)) { var first = zoneObjs().filter(bad)[0]; if (first) S.sel = first.id; }
+			issueOpen = true;
+			clearTimeout(issueTimer); issueTimer = null;
+			refresh(true);
+			return;
+		}
 		if ((b = e.target.closest('[data-toast]'))) {
 			var a = b.dataset.toast;
 			flash = null;
@@ -1916,7 +1965,7 @@
 
 	root.addEventListener('change', function (e) {
 		var el = e.target;
-		if (el.name === 'ctor-color') { S.color = el.value; save(); renderStage(); renderSummary(); if (S.panel === 'product') renderPanel('product'); return; }
+		if (el.name === 'ctor-color' || el.name === 'ctor-color-m') { S.color = el.value; save(); renderColors(); renderStage(); renderSummary(); return; }
 		if (el.name === 'ctor-model') { S.model = el.value; Object.keys(S.qty).forEach(function (k) { if (!sizeAvailable(k)) delete S.qty[k]; }); Object.keys(S.zt).forEach(clampZone); save(); renderStage(); renderPanel('product'); renderSummary(); return; }
 		if (el.name === 'ctor-tcolor' || el.id === 'ctor-tcolor-c') { setStyle('color', el.value); return; }
 		if (el.name === 'ctor-scolor' || el.id === 'ctor-scolor-c') { setStyle('sc', el.value); return; }
