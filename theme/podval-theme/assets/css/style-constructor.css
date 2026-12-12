@@ -384,7 +384,7 @@ html:has(> .ctor-body) { overflow: hidden; }
 	.ctor-summary .pp-summary__info b { display: none; }
 	.ctor-summary .pp-summary__info .pp-small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; font-size: 12px; line-height: 1.3; }
 	.ctor-note { flex: none; margin: 0; position: static; }
-	.ctor-note__btn { height: 36px; padding: 0 10px; gap: 6px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm); font-size: 13px; }
+	.ctor-note__btn { height: 36px; padding: 0 10px; gap: 6px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm); font-size: 13px; text-decoration: none; }
 	.ctor-note__btn .pp-icon { width: 16px; height: 16px; }
 	.ctor-note__dot { top: -4px; right: -4px; }
 	.ctor-note__pop, .ctor-breakdown { position: fixed; left: 8px; right: 8px; width: auto; max-width: none; bottom: calc(max(var(--ctor-sum, 120px), var(--ctor-kb, 0px)) + 8px); box-sizing: border-box; z-index: 32; }
