@@ -81,6 +81,19 @@ $tools = array(
 			<?php foreach ( array_merge( array_keys( $tools ), array( 'help', 'design' ) ) as $key ) : ?>
 				<div class="ctor-panel__pane" data-pane="<?php echo esc_attr( $key ); ?>"<?php echo 'upload' === $key ? '' : ' hidden'; ?>></div>
 			<?php endforeach; ?>
+			<?php
+			/* Шаблон: шапка панели — constructor.js, шаги — движок tpl-builder во
+			   встроенном режиме (их разметка общая с отдельным редактором). */
+			if ( function_exists( 'podval_ctor_tpl_list' ) && podval_ctor_tpl_list() ) :
+				?>
+				<div class="ctor-panel__pane ctor-tplpane" data-pane="tpl" hidden>
+					<div class="ctor-tplpane__head" id="ctor-tpl-head"></div>
+					<div class="tplb-error" id="tplb-error" role="alert" hidden></div>
+					<div class="tplb-steps ctor-tplsteps" id="tplb-steps" hidden>
+						<?php get_template_part( 'template-parts/tpl-builder/steps', null, array( 'templates' => array(), 'c' => (array) podval_copy( 'tpl_builder' ) ) ); ?>
+					</div>
+				</div>
+			<?php endif; ?>
 		</aside>
 		</div>
 
@@ -154,6 +167,18 @@ $tools = array(
 		<button type="button" class="pp-btn pp-btn--accent pp-btn--l" id="ctor-cart" disabled><?php echo podval_pp_icon( 'cart' ); // phpcs:ignore ?><span><?php echo esc_html( $c['summary']['cart'] ?? '' ); ?></span></button>
 		</div>
 	</div>
+
+	<?php if ( function_exists( 'podval_ctor_tpl_list' ) && podval_ctor_tpl_list() ) : ?>
+		<?php /* Превью движка шаблона в вёрстке: на экран не выводится (слой на холсте — растр),
+		   но живёт в потоке, чтобы подгон кеглей и замеры движка видели настоящие размеры. */ ?>
+		<div class="ctor-tplhost" aria-hidden="true" inert>
+			<div class="tplb-previewfit" id="tplb-previewfit">
+				<div class="tplb-preview" id="tplb-preview" data-color="black">
+					<div class="tplb-preview__tee"><div class="tplb-preview__area"><div class="tplb-preview__art" id="tplb-art"><div class="tplb-preview__empty" id="tplb-empty"></div></div></div></div>
+				</div>
+			</div>
+		</div>
+	<?php endif; ?>
 
 	<input type="file" id="ctor-file" multiple hidden accept=".png,.jpg,.jpeg,.webp,.pdf,.svg,.tif,.tiff,.psd,.ai,.eps,image/*,application/pdf">
 

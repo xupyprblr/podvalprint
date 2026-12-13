@@ -415,10 +415,71 @@ add_action( 'wp_enqueue_scripts', function() {
 
 	wp_enqueue_style( 'podval-style-constructor', $uri . '/assets/css/style-constructor.css', array( 'podval-pp-bundle' ), $ver );
 
+	// Шаблоны внутри конструктора: движок tpl-builder во встроенном режиме.
+	// Грузится раньше конструктора — тот при старте восстанавливает слой шаблона.
+	$deps = array();
+	$tpl  = podval_ctor_tpl_config( $product_id );
+	if ( $tpl ) {
+		wp_enqueue_style( 'podval-style-tpl-builder', $uri . '/assets/css/style-tpl-builder.css', array( 'podval-pp-bundle' ), $ver );
+		$tjs = function_exists( 'podval_js_file' ) ? podval_js_file( 'tpl-builder.js' ) : $uri . '/assets/js/tpl-builder.js';
+		wp_enqueue_script( 'podval-tpl-builder', $tjs, array(), $ver, true );
+		wp_localize_script( 'podval-tpl-builder', 'PodvalTpl', $tpl );
+		$deps[] = 'podval-tpl-builder';
+	}
+
 	$js = function_exists( 'podval_js_file' ) ? podval_js_file( 'constructor.js' ) : $uri . '/assets/js/constructor.js';
-	wp_enqueue_script( 'podval-constructor', $js, array(), $ver, true );
+	wp_enqueue_script( 'podval-constructor', $js, $deps, $ver, true );
 	wp_localize_script( 'podval-constructor', 'PodvalCtor', podval_ctor_frontend_config( $product_id ) );
 }, 20 );
+
+/**
+ * Шаблоны на одну футболку для конструктора: все группы, кроме парных
+ * (пара — две футболки, пока живёт в отдельном редакторе шаблона).
+ *
+ * @return array id => шаблон из реестра + 'group'.
+ */
+function podval_ctor_tpl_list() {
+	if ( ! function_exists( 'podval_tpl_groups' ) || ! function_exists( 'podval_tpl_by_group' ) ) {
+		return array();
+	}
+	$out = array();
+	foreach ( array_keys( podval_tpl_groups() ) as $group ) {
+		if ( '' === $group || 'couple' === $group ) {
+			continue;
+		}
+		foreach ( podval_tpl_by_group( $group ) as $id => $tpl ) {
+			if ( ! isset( $out[ $id ] ) ) {
+				$out[ $id ] = array_merge( $tpl, array( 'group' => $group ) );
+			}
+		}
+	}
+	return $out;
+}
+
+/**
+ * Конфиг PodvalTpl для встроенного режима: те же поля, что у отдельного
+ * редактора, плюс embed и группы для фильтра в панели «Шаблоны».
+ *
+ * @param int $product_id ID товара конструктора.
+ * @return array Пустой, если шаблонов нет.
+ */
+function podval_ctor_tpl_config( $product_id ) {
+	$list = podval_ctor_tpl_list();
+	if ( ! $list || ! function_exists( 'podval_tpl_frontend_config' ) || ! function_exists( 'podval_tpl_client_template' ) ) {
+		return array();
+	}
+	$cfg    = podval_tpl_frontend_config( $product_id, '' );
+	$groups = podval_tpl_groups();
+	$cfg['templates'] = array();
+	$cfg['groups']    = array();
+	foreach ( $list as $id => $tpl ) {
+		$cfg['templates'][ $id ] = array_merge( podval_tpl_client_template( $tpl ), array( 'group' => $tpl['group'] ) );
+		$cfg['groups'][ $tpl['group'] ] = (string) ( $groups[ $tpl['group'] ] ?? $tpl['group'] );
+	}
+	$cfg['preset'] = array( 'tplId' => '', 'styles' => (object) array(), 'lock' => false );
+	$cfg['embed']  = true;
+	return $cfg;
+}
 
 /* ═══════════════════════════════════════════
    4. КОРЗИНА

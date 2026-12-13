@@ -164,6 +164,7 @@
 		S.uploads.forEach(function (u) { ok[u.id] = true; });
 		Object.keys(S.objs).forEach(function (z) {
 			S.objs[z] = ((data.objs || {})[z] || []).filter(function (o) {
+				if (o && o.type === 'tpl') return !!(window.PodvalTplApi && window.PodvalTplApi.templates[o.tplId]);
 				return o && (o.type === 'text' || ok[o.up]);
 			});
 		});
@@ -573,6 +574,11 @@
 		el.style.width = o.w * G.ppc + 'px';
 		el.style.height = o.h * G.ppc + 'px';
 		el.style.transform = o.rot ? 'rotate(' + o.rot + 'deg)' : '';
+		if (o.type === 'tpl' && tplSrc) {
+			var ti = el.querySelector('img');
+			if (!ti) { el.innerHTML = '<img alt="" draggable="false">'; ti = el.firstChild; }
+			if (ti.getAttribute('src') !== tplSrc) ti.src = tplSrc;
+		}
 		if (o.type === 'image') {
 			var im = el.querySelector('img');
 			var src = srcOf(o);
@@ -611,6 +617,8 @@
 				el.dataset.id = o.id;
 				if (o.type === 'text') {
 					el.innerHTML = '<div class="ctor-obj__text"></div>';
+				} else if (o.type === 'tpl') {
+					el.innerHTML = tplSrc ? '<img alt="" draggable="false" src="' + esc(tplSrc) + '">' : '<div class="ctor-obj__ph pp-tex-concrete">' + esc(t('tpl.loading')) + '</div>';
 				} else {
 					var u = upOf(o);
 					if (u && u.src) {
@@ -627,7 +635,7 @@
 			}
 			el.hidden = !!o.hidden;
 			el.classList.toggle('is-locked', !!o.locked);
-			el.setAttribute('aria-label', o.type === 'text' ? o.text : (upOf(o) || {}).name || '');
+			el.setAttribute('aria-label', objName(o));
 			host.appendChild(el);
 			placeObj(o, el);
 		});
@@ -676,7 +684,7 @@
 			var a = btn.dataset.act;
 			var list = zoneObjs();
 			var i = list.indexOf(o);
-			btn.disabled = (a === 'up' && i === list.length - 1) || (a === 'down' && i === 0) || (o.locked && a !== 'duplicate' && a !== 'delete');
+			btn.disabled = (a === 'up' && i === list.length - 1) || (a === 'down' && i === 0) || (o.locked && a !== 'duplicate' && a !== 'delete') || (a === 'duplicate' && o.type === 'tpl');
 		});
 	}
 
@@ -947,7 +955,7 @@
 
 	/* ═══════════ телефон: панели в шторке снизу ═══════════ */
 	var phoneMq = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
-	var DESIGN = ['design', 'upload', 'text', 'templates', 'layers'];
+	var DESIGN = ['design', 'upload', 'text', 'templates', 'tpl', 'layers'];
 	var SCRIM = ['design', 'product', 'help'];
 	function isPhone() { return !!(phoneMq && phoneMq.matches); }
 	function sheetOpen() { return root.classList.contains('is-sheet'); }
@@ -1026,8 +1034,9 @@
 		if (name === 'design' && !isPhone()) name = 'upload';
 		if (name !== S.panel) fontOpen = false;
 		S.panel = name;
+		var railName = name === 'tpl' ? 'templates' : name;
 		root.querySelectorAll('.ctor-rail [data-panel]').forEach(function (b) {
-			if (b.dataset.panel === name) b.setAttribute('aria-current', 'true');
+			if (b.dataset.panel === railName) b.setAttribute('aria-current', 'true');
 			else b.removeAttribute('aria-current');
 		});
 		root.querySelectorAll('.ctor-panel__pane').forEach(function (p) { p.hidden = p.dataset.pane !== name; });
@@ -1038,6 +1047,93 @@
 		name = name || S.panel;
 		var fn = PANELS[name];
 		if (fn) fn(pane(name));
+	}
+
+	/* ═══════════ шаблоны ═══════════
+	   Шаблон — слой type:'tpl' на стороне. Картинку слоя рисует движок
+	   tpl-builder во встроенном режиме (window.PodvalTplApi): прозрачный PNG
+	   по ширине печати шаблона. Шаблон на дизайне один — движок один. */
+	var tplSrc = '';
+	var tplBusy = false;
+	var tplAgain = false;
+	var tplGroup = '';
+	function tplApi() { return window.PodvalTplApi || null; }
+	function tplObj() {
+		var f = null;
+		Object.keys(S.objs).forEach(function (z) { S.objs[z].forEach(function (o) { if (o.type === 'tpl') f = o; }); });
+		return f;
+	}
+	function objName(o) {
+		if (o.type === 'text') return o.text;
+		if (o.type === 'tpl') { var a = tplApi(); return a && a.templates[o.tplId] ? a.templates[o.tplId].title : ''; }
+		return (upOf(o) || {}).name || '';
+	}
+	/* Цвет ткани для движка: светлая — white, тёмная — black. */
+	function tplColor() {
+		var c = C.colors.filter(function (x) { return x.value === S.color; })[0];
+		return c && c.light ? 'white' : 'black';
+	}
+	function tplRender() {
+		var api = tplApi();
+		if (!api || !tplObj()) return;
+		if (tplBusy) { tplAgain = true; return; }
+		tplBusy = true;
+		api.layer(1000, function (layer) {
+			tplBusy = false;
+			var o = tplObj();
+			if (layer && layer.blob && o) {
+				if (tplSrc) URL.revokeObjectURL(tplSrc);
+				tplSrc = URL.createObjectURL(layer.blob);
+				var zk = zoneOf(o.id);
+				var h = o.w * layer.h / layer.w;
+				if (o.fresh) {
+					// Первый слой: ширина печати шаблона, но не больше рамки по обеим сторонам.
+					var d = dims(zk);
+					var k = Math.min(1, d.w / o.w, d.h / h);
+					o.w *= k; h *= k;
+					o.x = (d.w - o.w) / 2;
+					o.y = Math.max(0, (d.h - h) / 2);
+					delete o.fresh;
+				}
+				o.h = h;
+				o.snap = api.snapshot();
+				hist.cur = snap();
+				save();
+				refresh(false);
+			}
+			if (tplAgain) { tplAgain = false; tplRender(); }
+		});
+	}
+	function tplPlace(id) {
+		var api = tplApi();
+		if (!api || !api.templates[id]) return;
+		var old = tplObj();
+		if (old && old.tplId === id) {
+			S.sel = old.id;
+			if (zoneOf(old.id) !== S.zone) S.zone = zoneOf(old.id);
+		} else {
+			if (old) { var z0 = zoneOf(old.id); S.objs[z0] = S.objs[z0].filter(function (x) { return x !== old; }); }
+			var w = parseFloat(api.templates[id].printWidthCm) || 30;
+			var o = { id: uid('o'), type: 'tpl', tplId: id, x: 0, y: 0, w: w, h: w, rot: 0, fresh: true };
+			S.objs[S.zone].push(o);
+			S.sel = o.id;
+			api.select(id);
+			api.color(tplColor());
+			commit();
+		}
+		setPanel('tpl');
+		refresh(true);
+		tplRender();
+	}
+	function tplBoot() {
+		var api = tplApi();
+		if (!api) return;
+		api.on(tplRender);
+		var o = tplObj();
+		if (!o) return;
+		api.select(o.tplId, o.snap);
+		api.color(tplColor());
+		tplRender();
 	}
 
 	/* ═══════════ фон картинки ═══════════
@@ -1366,7 +1462,7 @@
 					var thumb = o.type === 'text'
 						? '<span class="ctor-ly__thumb" style="font-family:\'' + esc(fontOf(o).family) + '\'">Аа</span>'
 						: '<span class="ctor-ly__thumb' + (u && u.src ? '' : ' pp-tex-concrete') + '"' + (u && u.src ? ' style="background-image:url(\'' + esc(u.src) + '\')"' : '') + '></span>';
-					var name = o.type === 'text' ? o.text.split('\n')[0] : (u ? u.name : '');
+					var name = o.type === 'text' ? o.text.split('\n')[0] : objName(o);
 					var bb = bbox(o);
 					var meta = (o.type === 'text' ? t('layers.text', fontOf(o).label) + ' · ' + objFormat(o) : objFormat(o) + ' · ' + num(bb.w) + ' × ' + num(bb.h) + ' см') + (o.nobg ? ' · ' + t('bg.layer') : '');
 					var out = !o.hidden && needsApproval(o) ? ' · <span class="ctor-ly__out">' + esc(t('layers.out')) + '</span>' : '';
@@ -1379,11 +1475,51 @@
 		},
 
 		templates: function (el) {
-			var html = '<h2 class="pp-h pp-h--3">' + esc(t('templates.title')) + '</h2><p class="pp-small pp-muted">' + esc(t('templates.hint')) + '</p>';
-			html += '<div class="ctor-tp">' + (C.templates || []).map(function (tp) {
-				return '<a class="ctor-tp__card" href="' + esc(tp.url) + '"><span class="ctor-tp__img"' + (tp.img ? ' style="background-image:url(\'' + esc(tp.img) + '\')"' : '') + '></span><b>' + esc(tp.title) + '</b></a>';
+			var api = tplApi();
+			var html = '<h2 class="pp-h pp-h--3">' + esc(t('templates.title')) + '</h2>';
+			if (!api) {
+				html += '<p class="pp-small pp-muted">' + esc(t('templates.hint')) + '</p><div class="ctor-tp">' + (C.templates || []).map(function (tp) {
+					return '<a class="ctor-tp__card" href="' + esc(tp.url) + '"><span class="ctor-tp__img"' + (tp.img ? ' style="background-image:url(\'' + esc(tp.img) + '\')"' : '') + '></span><b>' + esc(tp.title) + '</b></a>';
+				}).join('') + '</div>';
+				el.innerHTML = html;
+				return;
+			}
+			var groups = api.groups || {};
+			var gkeys = Object.keys(groups);
+			var cur = tplObj();
+			html += '<p class="pp-small pp-muted">' + esc(t('tpl.hint')) + '</p>';
+			if (gkeys.length > 1) {
+				html += '<div class="pp-chips ctor-tp__filter" role="group" aria-label="' + esc(t('templates.title')) + '">'
+					+ ['', ].concat(gkeys).map(function (g) {
+						return '<button type="button" class="pp-chip" data-tpl-group="' + esc(g) + '" aria-pressed="' + (tplGroup === g) + '">' + esc(g ? groups[g] : t('tpl.all')) + '</button>';
+					}).join('') + '</div>';
+			}
+			html += '<div class="ctor-tp">' + Object.keys(api.templates).filter(function (id) {
+				return !tplGroup || api.templates[id].group === tplGroup;
+			}).map(function (id) {
+				var tp = api.templates[id];
+				var ph = tp.photos || {};
+				var n = ph.max ? (ph.min === ph.max ? t('tpl.photos', ph.min) : t('tpl.photos', ph.min + '–' + ph.max)) : t('tpl.photos_none');
+				return '<button type="button" class="ctor-tp__card' + (cur && cur.tplId === id ? ' is-active' : '') + '" data-tpl-pick="' + esc(id) + '"><span class="ctor-tp__img"' + (tp.preview ? ' style="background-image:url(\'' + esc(tp.preview) + '\')"' : '') + '></span><b>' + esc(tp.title) + '</b><span class="pp-small ctor-tp__meta">' + esc(n) + '</span></button>';
 			}).join('') + '</div>';
 			el.innerHTML = html;
+		},
+
+		/* Настройки шаблона: шаги движка tpl-builder живут в разметке панели
+		   (#tplb-steps), здесь — только шапка. */
+		tpl: function (el) {
+			if (!el) return;
+			var head = el.querySelector('#ctor-tpl-head');
+			var steps = el.querySelector('#tplb-steps');
+			var o = tplObj();
+			var api = tplApi();
+			if (steps) steps.hidden = !o;
+			if (!head) return;
+			var tp = o && api ? api.templates[o.tplId] : null;
+			head.innerHTML = '<button type="button" class="pp-btn pp-btn--text pp-btn--s ctor-tplpane__back" data-hub="templates">' + ic('chevron-left') + esc(t('tpl.back')) + '</button>'
+				+ (tp ? '<div class="ctor-row"><h2 class="pp-h pp-h--3">' + esc(tp.title) + '</h2><button type="button" class="pp-btn pp-btn--text pp-btn--s" data-tpl-del>' + ic('trash') + esc(t('tpl.remove')) + '</button></div>'
+					+ (zoneOf(o.id) !== S.zone ? '<p class="pp-small pp-muted">' + esc(t('tpl.other_side', (ZMAP[zoneOf(o.id)] || {}).label || '')) + '</p>' : '')
+					: '<p class="pp-small pp-muted">' + esc(t('tpl.gone')) + '</p>');
 		},
 
 		help: function (el) {
@@ -1535,6 +1671,7 @@
 				o.x = (z.w - o.w) / 2;
 				break;
 			case 'duplicate':
+				if (o.type === 'tpl') return; // шаблон на дизайне один
 				var c = JSON.parse(JSON.stringify(o));
 				c.id = uid('o');
 				c.x += 1; c.y += 1; c.locked = false;
@@ -1668,6 +1805,7 @@
 			// Настройки выбранного — в своей панели: картинка → «Загрузить», надпись → «Текст».
 			if (changed && obj.type === 'image' && S.panel === 'text') setPanel('upload');
 			else if (changed && obj.type === 'text' && S.panel === 'upload') setPanel('text');
+			else if (changed && obj.type === 'tpl' && (S.panel === 'upload' || S.panel === 'text')) setPanel('tpl');
 			if (changed) refresh(true);
 			if (obj.locked) { if (was) tapEdit(obj); return; }
 			drag = { mode: 'move', o: obj, qx: q.x, qy: q.y, x0: obj.x, y0: obj.y, start: JSON.stringify(obj), was: was };
@@ -1800,7 +1938,7 @@
 	/* Телефон: повторное касание выбранного объекта открывает его настройки в шторке. */
 	function tapEdit(o) {
 		if (!isPhone()) return;
-		setPanel(o.type === 'text' ? 'text' : 'upload');
+		setPanel(o.type === 'text' ? 'text' : (o.type === 'tpl' ? 'tpl' : 'upload'));
 		sheet(true);
 	}
 	view.addEventListener('pointerup', endDrag);
@@ -1884,6 +2022,9 @@
 		if ((b = e.target.closest('.ctor-rail [data-panel]'))) { setPanel(b.dataset.panel); syncMnav(); return; }
 		if ((b = e.target.closest('[data-zone]'))) { S.zone = b.dataset.zone; S.zoom = 1; if (S.sel && zoneOf(S.sel) !== S.zone) S.sel = null; refresh(true); return; }
 		if ((b = e.target.closest('#ctor-objbar [data-act]'))) { act(b.dataset.act); return; }
+		if ((b = e.target.closest('[data-tpl-pick]'))) { tplPlace(b.dataset.tplPick); return; }
+		if ((b = e.target.closest('[data-tpl-group]'))) { tplGroup = b.dataset.tplGroup; renderPanel('templates'); return; }
+		if (e.target.closest('[data-tpl-del]')) { var to = tplObj(); if (to) { S.objs[zoneOf(to.id)] = S.objs[zoneOf(to.id)].filter(function (x) { return x !== to; }); if (S.sel === to.id) S.sel = null; commit(); refresh(true); } return; }
 		if (e.target.closest('[data-issues-x]')) { issuesFold(); return; }
 		if (e.target.closest('[data-issues]')) {
 			if (issueOpen) { issuesFold(); return; }
@@ -1965,7 +2106,7 @@
 
 	root.addEventListener('change', function (e) {
 		var el = e.target;
-		if (el.name === 'ctor-color' || el.name === 'ctor-color-m') { S.color = el.value; save(); renderColors(); renderStage(); renderSummary(); return; }
+		if (el.name === 'ctor-color' || el.name === 'ctor-color-m') { S.color = el.value; save(); renderColors(); renderStage(); renderSummary(); if (tplObj() && tplApi()) tplApi().color(tplColor()); return; }
 		if (el.name === 'ctor-model') { S.model = el.value; Object.keys(S.qty).forEach(function (k) { if (!sizeAvailable(k)) delete S.qty[k]; }); Object.keys(S.zt).forEach(clampZone); save(); renderStage(); renderPanel('product'); renderSummary(); return; }
 		if (el.name === 'ctor-tcolor' || el.id === 'ctor-tcolor-c') { setStyle('color', el.value); return; }
 		if (el.name === 'ctor-scolor' || el.id === 'ctor-scolor-c') { setStyle('sc', el.value); return; }
@@ -2302,6 +2443,8 @@
 
 	function toCart() {
 		if (busyCart) return;
+		// Шаг 1 шаблонов: слой можно настроить и посмотреть, заказ — следующим шагом.
+		if (tplObj()) { toast('warning', t('tpl.cart_t'), t('tpl.cart'), '', ''); return; }
 		busyCart = true;
 		var btn = $('ctor-cart');
 		var label = btn.querySelector('span');
@@ -2398,6 +2541,8 @@
 	setPanel(S.panel);
 	refresh(false);
 	loadFonts();
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(tplBoot, 0); });
+	else setTimeout(tplBoot, 0);
 	syncSumHeight();
 	if (window.ResizeObserver) new ResizeObserver(syncSumHeight).observe(root.querySelector('.ctor-summary'));
 	if (window.ResizeObserver) new ResizeObserver(function () { renderStage(); }).observe(canvas);

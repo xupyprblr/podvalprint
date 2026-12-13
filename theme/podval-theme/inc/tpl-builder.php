@@ -433,6 +433,36 @@ add_action( 'wp', function() {
 } );
 
 /**
+ * Шаблон в виде для клиента (tpl-builder.js): движок, фото, поля, раскладки, стили.
+ *
+ * @param array $tpl Шаблон из реестра.
+ * @return array
+ */
+function podval_tpl_client_template( $tpl ) {
+	return array(
+		'title'     => $tpl['title'],
+		'subtitle'  => $tpl['subtitle'] ?? '',
+		'engine'    => $tpl['engine'],
+		'preview'   => podval_tpl_preview_url( $tpl ),
+		'colors'    => $tpl['colors'],
+		'photos'    => $tpl['photos'],
+		'slotRatio' => $tpl['slot_ratio'] ?? 1,
+		'mergeTexts' => ! empty( $tpl['merge_texts'] ),
+		'stepTitle'  => $tpl['step_title'] ?? '',
+		'printWidthCm' => (float) ( $tpl['print_width_cm'] ?? 30 ),
+		// Движок papa: пара букв в ячейке (PA у папы, MA у мамы).
+		'papaLetters'  => array_values( array_map( 'strval', $tpl['papa_letters'] ?? array( 'P', 'A' ) ) ),
+		'papaLettersCyr' => array_values( array_map( 'strval', $tpl['papa_letters_cyr'] ?? array() ) ),
+		// Откуда заголовок-повтор и имя блочного низа берут текст.
+		'titleKey'    => $tpl['title_key'] ?? 'headline',
+		'footNameKey' => $tpl['foot_name_key'] ?? 'name',
+		'texts'     => $tpl['texts'],
+		'layouts'   => $tpl['layouts'],
+		'styles'    => $tpl['styles'],
+	);
+}
+
+/**
  * Конфиг для фронтенда конструктора.
  *
  * @param int    $product_id ID товара.
@@ -445,27 +475,7 @@ function podval_tpl_frontend_config( $product_id, $group ) {
 
 	$templates = array();
 	foreach ( podval_tpl_by_group( $group ) as $id => $tpl ) {
-		$templates[ $id ] = array(
-			'title'     => $tpl['title'],
-			'subtitle'  => $tpl['subtitle'] ?? '',
-			'engine'    => $tpl['engine'],
-			'preview'   => podval_tpl_preview_url( $tpl ),
-			'colors'    => $tpl['colors'],
-			'photos'    => $tpl['photos'],
-			'slotRatio' => $tpl['slot_ratio'] ?? 1,
-			'mergeTexts' => ! empty( $tpl['merge_texts'] ),
-			'stepTitle'  => $tpl['step_title'] ?? '',
-			'printWidthCm' => (float) ( $tpl['print_width_cm'] ?? 30 ),
-			// Движок papa: пара букв в ячейке (PA у папы, MA у мамы).
-			'papaLetters'  => array_values( array_map( 'strval', $tpl['papa_letters'] ?? array( 'P', 'A' ) ) ),
-			'papaLettersCyr' => array_values( array_map( 'strval', $tpl['papa_letters_cyr'] ?? array() ) ),
-			// Откуда заголовок-повтор и имя блочного низа берут текст.
-			'titleKey'    => $tpl['title_key'] ?? 'headline',
-			'footNameKey' => $tpl['foot_name_key'] ?? 'name',
-			'texts'     => $tpl['texts'],
-			'layouts'   => $tpl['layouts'],
-			'styles'    => $tpl['styles'],
-		);
+		$templates[ $id ] = podval_tpl_client_template( $tpl );
 	}
 
 	// Что человек выбрал ещё на карточке товара.
