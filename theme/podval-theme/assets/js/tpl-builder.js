@@ -19,6 +19,11 @@
 	if (typeof window.PodvalTpl === 'undefined') return;
 
 	var CFG = window.PodvalTpl;
+	/* Встроенный режим: движок работает внутри конструктора своего дизайна
+	   (page-constructor.php). Основу выбирают в панели «Шаблоны», изделие и
+	   корзина — у конструктора; отсюда он берёт шаги и слой принта через
+	   window.PodvalTplApi (внизу файла). */
+	var EMBED = !!CFG.embed;
 
 	/* ───────────────────── Шрифт печатного макета ─────────────────────
 	   кириллица — Unbounded Black, подключённый к семейству
@@ -215,6 +220,7 @@
 	}
 
 	function step(name, show) {
+		if (EMBED && (name === 'base' || name === 'garment')) show = false;
 		var node = el.steps.querySelector('[data-step="' + name + '"]');
 		if (node) node.hidden = !show;
 	}
@@ -3959,6 +3965,10 @@
 	 */
 	function scrollToStep(node) {
 		if (!node) return;
+		if (EMBED) {
+			if (node.scrollIntoView) node.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+			return;
+		}
 
 		var offset = scrollOffset();
 		var head = node.querySelector('.tplb-step__head') || node;
@@ -5097,6 +5107,7 @@
 		renderPreview();
 		renderTotal();
 		renderStepHeads();
+		if (EMBED) embedChanged();
 	}
 
 	/* ───────────────────────── Отправка ───────────────────────── */
@@ -6338,6 +6349,10 @@
 						return out;
 					});
 					var base = paint(imgs);
+					if (wantPrint && wantPrint.layer) {
+						paintLayer(imgs, base.geo, wantPrint.layer, function (layer) { cb(base.dataUrl, layer); });
+						return;
+					}
 					if (!base.dataUrl || !wantPrint) {
 						cb(base.dataUrl, null);
 						return;
@@ -6469,6 +6484,39 @@
 		 * на остальных — потолок 40 Мп. Фактический ppi уходит на сервер и
 		 * прописывается в JPEG, чтобы файл открывался в нужном размере в см.
 		 */
+		/* Слой для конструктора: принт без полей и фона футболки, PNG шириной W. */
+		function paintLayer(imgs, geo, W, done) {
+			if (!geo) { done(null); return; }
+			var hK = geo.h + geo.over + PRINT_BOTTOM_K;
+			var H = Math.ceil(W * hK);
+			var cv = null;
+			try {
+				RW = W;
+				rasterSqueeze = geo.squeeze * RW;
+				cv = document.createElement('canvas');
+				cv.width = W;
+				cv.height = H;
+				var lctx = cv.getContext('2d');
+				rasterClear = true;
+				lctx.translate(0, geo.over * RW);
+				lctx.save();
+				lctx.beginPath();
+				lctx.rect(0, -geo.over * RW, W, H);
+				lctx.clip();
+				drawAll(lctx, imgs);
+				lctx.restore();
+			} catch (e) {
+				cv = null;
+			}
+			rasterClear = false;
+			RW = RW_BASE;
+			rasterSqueeze = 0;
+			if (!cv || typeof cv.toBlob !== 'function') { done(null); return; }
+			cv.toBlob(function (blob) {
+				done(blob ? { blob: blob, w: W, h: H, cm: parseFloat(t.printWidthCm) || 30 } : null);
+			}, 'image/png');
+		}
+
 		function paintPrint(imgs, geo, done) {
 			if (!geo) { done(null); return; }
 
@@ -6724,7 +6772,7 @@
 		initCrop();
 		watchPeekHeight();
 
-		if (el.submit) el.submit.addEventListener('click', submit);
+		if (el.submit && !EMBED) el.submit.addEventListener('click', submit);
 		if (el.stickyBtn) el.stickyBtn.addEventListener('click', submit);
 
 		// «Назад» из корзины: страница возвращается из bfcache в состоянии
@@ -6795,6 +6843,7 @@
 	   стартует с dad_single + frame:polaroid и прячет выбор основы. */
 
 	function applyPreset() {
+		if (EMBED) return;
 		var preset = CFG.preset || {};
 		var ids = Object.keys(CFG.templates);
 		var start = (preset.tplId && CFG.templates[preset.tplId]) ? preset.tplId : ids[0];
@@ -6841,6 +6890,97 @@
 			if (next.length) openStep(next[0].dataset.step);
 			renderAll();
 		}
+	}
+
+	/* ───────────────────────── Встроенный режим ─────────────────────────
+	   Конструктор своего дизайна подписывается на изменения (on), выбирает
+	   основу (select), передаёт цвет изделия (color) и забирает слой (layer).
+	   Состояние для сохранения — snapshot(), восстановление — select(id, snap). */
+
+	var embedFns = [];
+	var embedTimer = null;
+	function embedChanged() {
+		if (booting) return;
+		window.clearTimeout(embedTimer);
+		embedTimer = window.setTimeout(function () {
+			embedFns.forEach(function (fn) { try { fn(); } catch (e) { /* ignore */ } });
+		}, 120);
+	}
+	function snapshot() {
+		if (!state.tplId) return null;
+		var copy = function (v) { return JSON.parse(JSON.stringify(v)); };
+		return {
+			tplId: state.tplId,
+			layoutId: state.layoutId,
+			texts: copy(state.texts),
+			textsTouched: copy(state.textsTouched),
+			styles: copy(state.styles),
+			// Локальные blob-ссылки после перезагрузки мертвы — сохраняем адрес на сервере.
+			pool: state.pool.filter(function (p) { return p && !p.pending; }).map(function (p) {
+				return { id: p.id, url: p.remoteUrl || p.url, remoteUrl: p.remoteUrl || p.url, soft: !!p.soft, w: p.w || 0, h: p.h || 0, fit: p.fit || null };
+			}),
+			slots: state.slots.map(function (s) { return { key: s.key, poolIndex: s.poolIndex }; }),
+			photosLater: !!state.photosLater,
+			laterTouched: !!state.laterTouched,
+			letterIdx: state.letterIdx || 0
+		};
+	}
+	function restore(snap) {
+		if (!snap || !CFG.templates[snap.tplId]) return;
+		var t = CFG.templates[snap.tplId];
+		if (snap.layoutId && t.layouts && t.layouts[snap.layoutId]) state.layoutId = snap.layoutId;
+		Object.keys(snap.texts || {}).forEach(function (k) { if (t.texts[k]) state.texts[k] = String(snap.texts[k]); });
+		state.textsTouched = snap.textsTouched || {};
+		Object.keys(snap.styles || {}).forEach(function (k) {
+			var d = (t.styles || {})[k];
+			if (d && d.options && d.options[snap.styles[k]]) state.styles[k] = snap.styles[k];
+		});
+		state.pool = (snap.pool || []).filter(function (p) { return p && p.url; });
+		state.slots = (snap.slots || []).map(function (s) {
+			return { key: s.key, poolIndex: s.poolIndex != null && state.pool[s.poolIndex] ? s.poolIndex : null };
+		});
+		state.photosLater = !!snap.photosLater;
+		state.laterTouched = !!snap.laterTouched;
+		state.letterIdx = snap.letterIdx || 0;
+		renderLayouts();
+		renderTexts();
+		renderStyles();
+		syncSlots();
+	}
+
+	if (EMBED) {
+		window.PodvalTplApi = {
+			templates: CFG.templates,
+			groups: CFG.groups || {},
+			current: function () { return state.tplId; },
+			select: function (id, snap) {
+				if (!CFG.templates[id]) return false;
+				booting = true;
+				selectBase(id);
+				if (snap && snap.tplId === id) restore(snap);
+				state.seen = {};
+				booting = false;
+				var first = firstVisibleStep();
+				if (first) openStep(first.dataset.step, true);
+				updateSteps();
+				renderAll();
+				return true;
+			},
+			clear: function () { state.tplId = null; },
+			color: function (c) {
+				if (state.garment.color === c) return;
+				state.garment.color = c;
+				if (state.tplId) { renderStyles(); renderAll(); }
+			},
+			on: function (fn) { embedFns.push(fn); },
+			snapshot: snapshot,
+			complete: function () { return isComplete(); },
+			reason: function () { return blockReason(); },
+			// cb(layer|null): { blob, w, h, cm } — прозрачный PNG шириной w пикселей.
+			layer: function (w, cb) {
+				buildPreviewDataUrl(function (u, layer) { cb(layer || null); }, { layer: w || 1200 });
+			}
+		};
 	}
 
 	if (document.readyState === 'loading') {
