@@ -3179,3 +3179,7 @@ html.tplc-lock body { overflow: hidden; overscroll-behavior: none; }
 	.tplb-app .tplb-panel__foot { position: sticky; bottom: 0; z-index: 6; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 14px -8px rgba(18, 18, 18, .16); display: grid !important; }
 	.tplb-app .tplb-zoom { display: none; }
 }
+
+/* Прогресс загрузки фото: в ячейке и в кадре буквы. */
+.tplb-slot__prog { position: absolute; left: 8px; right: 8px; bottom: 8px; width: auto; height: 4px; }
+.tplb-lt__prog { position: absolute; left: 14px; right: 14px; bottom: 34px; width: auto; height: 4px; }

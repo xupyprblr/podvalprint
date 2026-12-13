@@ -1329,6 +1329,35 @@
 		});
 	}
 
+	/* POST с прогрессом отправки (fetch его не отдаёт). Ответ — как у fetch: { json() }. */
+	function postWithProgress(fd, onProgress) {
+		return new Promise(function (resolve, reject) {
+			var x = new XMLHttpRequest();
+			x.open('POST', CFG.ajaxUrl);
+			x.withCredentials = true;
+			if (x.upload) {
+				x.upload.onprogress = function (e) { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+			}
+			x.onload = function () {
+				var text = x.responseText;
+				resolve({ json: function () { return Promise.resolve().then(function () { return JSON.parse(text); }); } });
+			};
+			x.onerror = function () { reject(new Error('net')); };
+			x.send(fd);
+		});
+	}
+	/* Процент загрузки: ячейки и кадр буквы без полной перерисовки макета. */
+	var progressTimer = null;
+	function uploadProgress() {
+		if (progressTimer) return;
+		progressTimer = window.setTimeout(function () {
+			progressTimer = null;
+			renderSlots();
+			if (EMBED) embedFns.forEach(function (fn) { try { fn('progress'); } catch (e) { /* ignore */ } });
+		}, 120);
+	}
+	function pendingPct(p) { return p && p.pending ? Math.round((p.progress || 0) * 100) : 0; }
+
 	function uploadOne(file, targetSlot) {
 		if (!/^image\//.test(file.type)) {
 			showError('Можно загружать только изображения.');
@@ -1361,7 +1390,10 @@
 			fd.append('action', 'podval_upload_print');
 			fd.append('_wpnonce', CFG.nonce);
 			fd.append('podval_print_file', payload.blob, payload.name);
-			return fetch(CFG.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' });
+			return postWithProgress(fd, function (k) {
+				placeholder.progress = k;
+				uploadProgress();
+			});
 		})
 			.then(function (r) { return r.json(); })
 			.then(function (res) {
@@ -1448,8 +1480,9 @@
 			return {
 				cls: ' is-pending',
 				html: '<span class="tplb-spin" aria-hidden="true"></span>' +
-					'<span class="tplb-slot__label">' + esc(label) + '</span>',
-				title: 'Загружается…'
+					'<span class="tplb-slot__label">' + esc(label) + '</span>' +
+					'<span class="pp-progress tplb-slot__prog" aria-hidden="true"><i style="--p:' + (pendingPct(p) / 100) + '"></i></span>',
+				title: 'Загружается… ' + pendingPct(p) + '%'
 			};
 		}
 
@@ -1763,7 +1796,7 @@
 			if (i === cur) {
 				st = '<span class="pp-small tplb-lt__st is-now">' + esc(lc('now')) + '</span>';
 			} else if (q && q.pending) {
-				st = '<span class="pp-small tplb-lt__st">' + esc(lc('loading')) + '</span>';
+				st = '<span class="pp-small tplb-lt__st">' + pendingPct(q) + '%</span>';
 			} else if (q) {
 				st = '<span class="pp-small tplb-lt__st is-ok">' + LT_ICO.check + esc(lc('has')) + '</span>';
 			} else {
@@ -1775,7 +1808,7 @@
 		}).join('');
 
 		var state_cls = ready ? ' is-ready' : (p ? ' is-loading' : ' is-empty');
-		var cap = ready ? lc('drag') : (p ? lc('loading') : lc('empty'));
+		var cap = ready ? lc('drag') : (p ? lc('loading') + ' ' + pendingPct(p) + '%' : lc('empty'));
 		var dis = ready ? '' : ' disabled';
 
 		box.innerHTML =
@@ -1788,6 +1821,7 @@
 				(ready ? '' : ' role="button" tabindex="0" aria-label="' + esc(lc('upload')) + '"') + '>' +
 				'<span class="tplb-lt__glyph" data-ltglyph></span>' +
 				'<span class="pp-label tplb-lt__cap">' + esc(cap) + '</span>' +
+				(p && p.pending ? '<span class="pp-progress tplb-lt__prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pendingPct(p) + '"><i style="--p:' + (pendingPct(p) / 100) + '"></i></span>' : '') +
 			'</div>' +
 			(p && p.soft ? '<p class="tplb-softnote"><span class="tplb-softnote__mark" aria-hidden="true">!</span>' +
 				'<span>' + esc(lc('soft')) + '</span></p>' : '') +
@@ -6922,7 +6956,7 @@
 		if (booting) return;
 		window.clearTimeout(embedTimer);
 		embedTimer = window.setTimeout(function () {
-			embedFns.forEach(function (fn) { try { fn(); } catch (e) { /* ignore */ } });
+			embedFns.forEach(function (fn) { try { fn('change'); } catch (e) { /* ignore */ } });
 		}, 120);
 	}
 	function snapshot() {
@@ -7001,6 +7035,12 @@
 				if (state.tplId) { renderStyles(); renderAll(); }
 			},
 			on: function (fn) { embedFns.push(fn); },
+			// Фото в загрузке: { n, p } — сколько и средний прогресс 0..1.
+			pending: function () {
+				var list = state.pool.filter(function (p) { return p && p.pending; });
+				var sum = list.reduce(function (s, p) { return s + (p.progress || 0); }, 0);
+				return { n: list.length, p: list.length ? sum / list.length : 0 };
+			},
 			snapshot: snapshot,
 			complete: function () { return isComplete(); },
 			reason: function () { return blockReason(); },
