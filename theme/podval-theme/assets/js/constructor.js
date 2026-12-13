@@ -2306,7 +2306,10 @@
 		var btn = $('ctor-cart');
 		var label = btn.querySelector('span');
 		var old = label.textContent;
+		// Пока кладём — крутилка на кнопке (текст остаётся для чтения с экрана и не вылезает за кнопку).
 		label.textContent = t('summary.adding');
+		btn.classList.add('is-loading');
+		btn.setAttribute('aria-busy', 'true');
 		btn.disabled = true;
 		var used = ZONES.filter(function (z) { return visible(z.key).length; }).map(function (z) { return z.key; });
 		var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
@@ -2345,6 +2348,8 @@
 		}).catch(function (err) {
 			busyCart = false;
 			label.textContent = old;
+			btn.classList.remove('is-loading');
+			btn.removeAttribute('aria-busy');
 			toast('danger', t('toast.cart_t'), (err && err.message) || t('upload.net'), '', '');
 			renderSummary();
 		});

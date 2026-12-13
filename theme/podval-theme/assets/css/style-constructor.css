@@ -267,6 +267,7 @@ html:has(> .ctor-body) { overflow: hidden; }
 .ctor-breakdown { position: absolute; right: 0; bottom: 64px; width: 320px; padding: 16px; background: var(--bg); border: 1.5px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-1); z-index: 5; }
 .ctor-breakdown .pp-small { margin: 10px 0 0; }
 .ctor-summary #ctor-cart:disabled { opacity: .5; cursor: not-allowed; }
+.ctor-summary #ctor-cart.is-loading { opacity: 1; position: relative; }
 
 @media (max-width: 1024px) {
 	.ctor-panel { width: 300px; }
