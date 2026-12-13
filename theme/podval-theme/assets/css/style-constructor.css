@@ -174,7 +174,21 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 .ctor-tp__filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
 .ctor-tp__filter .pp-chip { height: 32px; padding: 0 12px; font-size: 13px; }
 
-/* Шаблон в панели: шапка + шаги движка tpl-builder (аккордеон «по одному»). */
+/* Шаблон в панели: шапка + шаги движка tpl-builder (аккордеон «по одному»).
+   Переменные цвета движка — те же, что у .tplb-page в style-tpl-builder.css. */
+.ctor-tplpane, .ctor-tplhost {
+	--tplp-display: 'Horizon', var(--font-display);
+	--tplp-display-outline: 'Horizon Outlined', var(--font-display);
+	--tplb-accent: var(--ink);
+	--tplb-bg: var(--bg);
+	--tplb-card: var(--surface);
+	--tplb-line: var(--line);
+	--tplb-text: var(--ink);
+	--tplb-dim: var(--ink-2);
+	--tplb-ok: var(--success);
+	--tplb-ok-bg: var(--success-soft);
+	--tplb-script: Georgia, 'Times New Roman', serif;
+}
 .ctor-tplpane__head { display: grid; gap: 8px; margin-bottom: 12px; }
 .ctor-tplpane__back { justify-self: start; padding-left: 0; }
 .ctor-tplpane__head .ctor-row { align-items: center; }
@@ -189,6 +203,7 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 .ctor-tplsteps .tplb-step__title { font: 700 15px/1.25 var(--font-text); text-transform: none; letter-spacing: 0; }
 .ctor-tplsteps .tplb-step__pick { min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .ctor-tplsteps .tplb-step__body { margin-top: 12px; }
+.ctor-tplsteps .tplb-step__thumbs, .ctor-tplsteps [data-step="layout"] .tplb-step__pick { display: none; }
 .ctor-tplhost { position: fixed; left: -10000px; top: 0; width: 520px; pointer-events: none; visibility: hidden; }
 
 /* Панель «Помощь» */
