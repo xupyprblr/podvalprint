@@ -1091,8 +1091,9 @@
 					var d = dims(zk);
 					var k = Math.min(1, d.w / o.w, d.h / h);
 					o.w *= k; h *= k;
+					// По центру по ширине, у верха рамки — как грудной принт.
 					o.x = (d.w - o.w) / 2;
-					o.y = Math.max(0, (d.h - h) / 2);
+					o.y = Math.max(0, Math.min(3, d.h - h));
 					delete o.fresh;
 				}
 				o.h = h;

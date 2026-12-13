@@ -195,15 +195,25 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 .ctor-tplpane__head .pp-h { margin: 0; }
 .ctor-tplsteps { min-height: 0 !important; }
 .ctor-tplsteps .tplb-steps__boot { display: none; }
-/* Шаги движка в узкой панели: карточки компактнее, заголовки — шрифтом интерфейса. */
-.ctor-tplsteps .tplb-step { padding: 12px; margin: 0 0 8px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); }
-.ctor-tplsteps .tplb-step.is-open { border-color: var(--ink); }
-.ctor-tplsteps .tplb-step__head { gap: 8px; min-width: 0; }
-.ctor-tplsteps .tplb-step__num { width: 24px; height: 24px; font: 700 13px/1 var(--font-text); }
-.ctor-tplsteps .tplb-step__title { font: 700 15px/1.25 var(--font-text); text-transform: none; letter-spacing: 0; }
-.ctor-tplsteps .tplb-step__pick { min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-.ctor-tplsteps .tplb-step__body { margin-top: 12px; }
-.ctor-tplsteps .tplb-step__thumbs, .ctor-tplsteps [data-step="layout"] .tplb-step__pick { display: none; }
+/* Режим «шаг за шагом» (.tplb-app) в узкой панели: меньше отступов и кеглей,
+   загрузка — в слотах и в кадре буквы, без отдельной большой зоны. */
+.ctor-tplpane.tplb-app .tplb-progress { padding: 0 0 12px; margin-bottom: 12px; }
+.ctor-tplpane.tplb-app .tplb-progress .pp-steps__head { flex-wrap: wrap; gap: 2px 8px; }
+.ctor-tplpane.tplb-app .tplb-step__title { font-size: 18px; }
+.ctor-tplpane.tplb-app .tplb-step__body { margin-top: 12px; gap: 14px; }
+.ctor-tplpane.tplb-app .tplb-lt { gap: 12px; }
+.ctor-tplpane.tplb-app .tplb-lt__tabs { gap: 6px; }
+.ctor-tplpane.tplb-app .tplb-lt__tab { min-height: 0; padding: 6px 2px; }
+.ctor-tplpane.tplb-app .tplb-lt__view { height: 200px; }
+.ctor-tplpane.tplb-app .tplb-lt__zoom { gap: 8px; }
+.ctor-tplpane.tplb-app .tplb-lt__note { display: none; }
+.ctor-tplpane.tplb-app .tplb-lt__more { margin-top: -4px; }
+.ctor-tplpane.tplb-app .tplb-drop { padding: 0; border: 0; background: none; }
+.ctor-tplpane.tplb-app .tplb-drop__hint { display: none; }
+.ctor-tplpane.tplb-app .tplb-drop__btn { height: 36px; padding: 0 14px; font-size: 13px; }
+.ctor-tplpane.tplb-app .tplb-slots__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ctor-tplpane__next { margin-top: 16px; }
+.ctor-tplpane__next[hidden] { display: none; }
 .ctor-tplhost { position: fixed; left: -10000px; top: 0; width: 520px; pointer-events: none; visibility: hidden; }
 
 /* Панель «Помощь» */

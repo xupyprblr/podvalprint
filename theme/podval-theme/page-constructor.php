@@ -86,12 +86,21 @@ $tools = array(
 			   встроенном режиме (их разметка общая с отдельным редактором). */
 			if ( function_exists( 'podval_ctor_tpl_list' ) && podval_ctor_tpl_list() ) :
 				?>
-				<div class="ctor-panel__pane ctor-tplpane" data-pane="tpl" hidden>
+				<?php /* tplb-app — режим «шаг за шагом» отдельного редактора: полоса шагов сверху,
+				   один шаг на экране, «Дальше» внизу (стили — style-tpl-builder.css). */ ?>
+				<div class="ctor-panel__pane ctor-tplpane tplb-app" data-pane="tpl" hidden>
 					<div class="ctor-tplpane__head" id="ctor-tpl-head"></div>
+					<div class="tplb-progress" id="tplb-progress-box" hidden>
+						<div class="pp-steps">
+							<div class="pp-steps__head"><span class="pp-label" id="tplb-progress-now"></span><span class="pp-small" id="tplb-progress-next"></span></div>
+							<ol class="pp-steps__bar" id="tplb-progress"></ol>
+						</div>
+					</div>
 					<div class="tplb-error" id="tplb-error" role="alert" hidden></div>
 					<div class="tplb-steps ctor-tplsteps" id="tplb-steps" hidden>
 						<?php get_template_part( 'template-parts/tpl-builder/steps', null, array( 'templates' => array(), 'c' => (array) podval_copy( 'tpl_builder' ) ) ); ?>
 					</div>
+					<button type="button" class="pp-btn pp-btn--primary pp-btn--block tplb-next ctor-tplpane__next" id="tplb-next" hidden><span class="tplb-next__label"></span><?php echo podval_pp_icon( 'arrow-right', 's' ); // phpcs:ignore ?></button>
 				</div>
 			<?php endif; ?>
 		</aside>
