@@ -193,6 +193,7 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 .ctor-tplpane__back { justify-self: start; padding-left: 0; }
 .ctor-tplpane__head .ctor-row { align-items: center; }
 .ctor-tplpane__head .pp-h { margin: 0; }
+.ctor-tplpane__reset.is-confirm { color: var(--danger); }
 .ctor-tplsteps { min-height: 0 !important; }
 .ctor-tplsteps .tplb-steps__boot { display: none; }
 /* Режим «шаг за шагом» (.tplb-app) в узкой панели: меньше отступов и кеглей,

@@ -1126,6 +1126,21 @@
 		refresh(true);
 		tplRender();
 	}
+	/* Сброс: исходные надписи и стили, без фото, на исходном месте в рамке. */
+	function tplReset() {
+		var api = tplApi();
+		var o = tplObj();
+		if (!api || !o) return;
+		api.reset(o.tplId);
+		api.color(tplColor());
+		o.w = parseFloat(api.templates[o.tplId].printWidthCm) || 30;
+		o.rot = 0;
+		o.fresh = true;
+		S.sel = o.id;
+		commit();
+		renderPanel('tpl');
+		tplRender();
+	}
 	function tplBoot() {
 		var api = tplApi();
 		if (!api) return;
@@ -1517,10 +1532,11 @@
 			if (steps) steps.hidden = !o;
 			if (!head) return;
 			var tp = o && api ? api.templates[o.tplId] : null;
+			// Шаблон убрали с футболки (корзина на холсте, «Слои») — назад к списку основ.
+			if (!tp) { setPanel('templates'); return; }
 			head.innerHTML = '<button type="button" class="pp-btn pp-btn--text pp-btn--s ctor-tplpane__back" data-hub="templates">' + ic('chevron-left') + esc(t('tpl.back')) + '</button>'
-				+ (tp ? '<div class="ctor-row"><h2 class="pp-h pp-h--3">' + esc(tp.title) + '</h2><button type="button" class="pp-btn pp-btn--text pp-btn--s" data-tpl-del>' + ic('trash') + esc(t('tpl.remove')) + '</button></div>'
-					+ (zoneOf(o.id) !== S.zone ? '<p class="pp-small pp-muted">' + esc(t('tpl.other_side', (ZMAP[zoneOf(o.id)] || {}).label || '')) + '</p>' : '')
-					: '<p class="pp-small pp-muted">' + esc(t('tpl.gone')) + '</p>');
+				+ '<div class="ctor-row"><h2 class="pp-h pp-h--3">' + esc(tp.title) + '</h2><button type="button" class="pp-btn pp-btn--text pp-btn--s ctor-tplpane__reset" data-tpl-reset title="' + esc(t('tpl.reset_t')) + '">' + ic('refresh') + '<span>' + esc(t('tpl.reset')) + '</span></button></div>'
+				+ (zoneOf(o.id) !== S.zone ? '<p class="pp-small pp-muted">' + esc(t('tpl.other_side', (ZMAP[zoneOf(o.id)] || {}).label || '')) + '</p>' : '');
 		},
 
 		help: function (el) {
@@ -2025,7 +2041,18 @@
 		if ((b = e.target.closest('#ctor-objbar [data-act]'))) { act(b.dataset.act); return; }
 		if ((b = e.target.closest('[data-tpl-pick]'))) { tplPlace(b.dataset.tplPick); return; }
 		if ((b = e.target.closest('[data-tpl-group]'))) { tplGroup = b.dataset.tplGroup; renderPanel('templates'); return; }
-		if (e.target.closest('[data-tpl-del]')) { var to = tplObj(); if (to) { S.objs[zoneOf(to.id)] = S.objs[zoneOf(to.id)].filter(function (x) { return x !== to; }); if (S.sel === to.id) S.sel = null; commit(); refresh(true); } return; }
+		if ((b = e.target.closest('[data-tpl-reset]'))) {
+			// Сброс стирает фото и надписи шаблона — первое нажатие переспрашивает.
+			var rl = b.querySelector('span');
+			if (!b.classList.contains('is-confirm')) {
+				b.classList.add('is-confirm');
+				rl.textContent = t('tpl.reset_q');
+				setTimeout(function () { if (b.isConnected) { b.classList.remove('is-confirm'); rl.textContent = t('tpl.reset'); } }, 3000);
+				return;
+			}
+			tplReset();
+			return;
+		}
 		if (e.target.closest('[data-issues-x]')) { issuesFold(); return; }
 		if (e.target.closest('[data-issues]')) {
 			if (issueOpen) { issuesFold(); return; }
