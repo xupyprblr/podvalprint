@@ -200,6 +200,12 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 .ctor-tplsteps .tplb-steps__boot { display: none; }
 /* Режим «шаг за шагом» (.tplb-app) в узкой панели: меньше отступов и кеглей,
    загрузка — в слотах и в кадре буквы, без отдельной большой зоны. */
+/* .tplb-app из движка обнуляет padding и тянет высоту на экран — возвращаем
+   отступы обычной панели, иначе поля шаблона липнут к рейке и полосе прокрутки. */
+.ctor-panel__pane.ctor-tplpane.tplb-app { padding: 20px; min-height: 0; }
+@media (max-width: 767px) {
+	.ctor-panel__pane.ctor-tplpane.tplb-app { padding: 4px 16px 16px; }
+}
 .ctor-tplpane.tplb-app .tplb-progress { padding: 0 0 12px; margin-bottom: 12px; }
 .ctor-tplpane.tplb-app .tplb-progress .pp-steps__head { flex-wrap: wrap; gap: 2px 8px; }
 /* .pp-steps li из pp-site.css (блок шагов на лендингах) рисует вторую полосу — гасим. */
