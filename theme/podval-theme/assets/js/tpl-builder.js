@@ -1926,6 +1926,9 @@
 	 */
 	function syncLetterView() {
 		if (!isLettersTpl()) return;
+		// Во встроенном режиме на холсте конструктора не это превью, а растр
+		// слоя: сдвиг и масштаб кадра должны его перерисовать.
+		if (EMBED) embedChanged();
 		var cur = letterIdx();
 		var wrap = el.art && el.art.querySelector('.tplp-letters');
 		if (wrap) {
@@ -3815,7 +3818,8 @@
 		var cur = currentStep();
 		var idx = list.indexOf(cur);
 		var next = idx >= 0 ? list[idx + 1] || null : null;
-		box.hidden = !list.length;
+		// Один шаг — полоса прогресса ни о чём не говорит.
+		box.hidden = list.length < 2;
 
 		var now = $('tplb-progress-now');
 		if (now) now.textContent = 'Шаг ' + (idx + 1) + ' из ' + list.length + ' · ' + stepLabel(cur);
@@ -3834,7 +3838,9 @@
 		// Подсказка справа от заголовка шага (data-hint из copy-data;
 		// у шага фото в шаблоне из букв — своя).
 		var lettersPick = !!cur && 'layout' === cur.dataset.step && isLettersTpl();
-		var hintText = cur ? (lettersPick ? lc('hint') : (cur.dataset.hint || '')) : '';
+		// Со словом в том же шаге подсказку несёт само поле слова.
+		var lettersMerged = lettersPick && !!(tpl() && tpl().mergeTexts);
+		var hintText = cur ? (lettersMerged ? '' : lettersPick ? lc('hint') : (cur.dataset.hint || '')) : '';
 		var head = cur && cur.querySelector('.tplb-step__head');
 		if (head) {
 			var hint = head.querySelector('.tplb-step__hint');
@@ -6952,12 +6958,19 @@
 
 	var embedFns = [];
 	var embedTimer = null;
+	var embedFirst = 0;
+	/* Пауза 120 мс, но не дольше 300 мс от первого изменения: пока фото
+	   в букве тянут или крутят масштаб, слой на холсте обновляется по ходу,
+	   а не только когда палец остановился. */
 	function embedChanged() {
 		if (booting) return;
+		var now = Date.now();
+		if (!embedTimer) embedFirst = now;
 		window.clearTimeout(embedTimer);
 		embedTimer = window.setTimeout(function () {
+			embedTimer = null;
 			embedFns.forEach(function (fn) { try { fn('change'); } catch (e) { /* ignore */ } });
-		}, 120);
+		}, Math.max(0, Math.min(120, embedFirst + 300 - now)));
 	}
 	function snapshot() {
 		if (!state.tplId) return null;
