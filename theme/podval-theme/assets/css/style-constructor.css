@@ -181,6 +181,14 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 .ctor-tplpane__head .pp-h { margin: 0; }
 .ctor-tplsteps { min-height: 0 !important; }
 .ctor-tplsteps .tplb-steps__boot { display: none; }
+/* Шаги движка в узкой панели: карточки компактнее, заголовки — шрифтом интерфейса. */
+.ctor-tplsteps .tplb-step { padding: 12px; margin: 0 0 8px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); }
+.ctor-tplsteps .tplb-step.is-open { border-color: var(--ink); }
+.ctor-tplsteps .tplb-step__head { gap: 8px; min-width: 0; }
+.ctor-tplsteps .tplb-step__num { width: 24px; height: 24px; font: 700 13px/1 var(--font-text); }
+.ctor-tplsteps .tplb-step__title { font: 700 15px/1.25 var(--font-text); text-transform: none; letter-spacing: 0; }
+.ctor-tplsteps .tplb-step__pick { min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.ctor-tplsteps .tplb-step__body { margin-top: 12px; }
 .ctor-tplhost { position: fixed; left: -10000px; top: 0; width: 520px; pointer-events: none; visibility: hidden; }
 
 /* Панель «Помощь» */
