@@ -5301,6 +5301,8 @@
 	 * как раньше, на фоне футболки.
 	 */
 	var rasterClear = false;
+	/* Рисуем слой для конструктора (paintLayer): пустые слоты заметнее. */
+	var rasterLayerMode = false;
 
 	function rasterAlpha(a) { return rasterClear ? 1 : a; }
 
@@ -5541,6 +5543,19 @@
 	/** Пустой слот — пунктирная рамка, как в превью. */
 	function drawEmptyBox(ctx, x, y, w, h) {
 		ctx.save();
+		if (rasterLayerMode) {
+			// Слой в конструкторе: пустой слот должен читаться на мелком масштабе.
+			ctx.fillStyle = rasterInk();
+			ctx.globalAlpha = 0.14;
+			ctx.fillRect(x, y, w, h);
+			ctx.globalAlpha = 0.6;
+			ctx.strokeStyle = rasterInk();
+			ctx.setLineDash([px(0.02), px(0.014)]);
+			ctx.lineWidth = Math.max(2, px(0.006));
+			ctx.strokeRect(x, y, w, h);
+			ctx.restore();
+			return;
+		}
 		ctx.strokeStyle = rasterInk();
 		ctx.globalAlpha = 0.28;
 		ctx.setLineDash([px(0.008), px(0.008)]);
@@ -6498,6 +6513,7 @@
 				cv.height = H;
 				var lctx = cv.getContext('2d');
 				rasterClear = true;
+				rasterLayerMode = true;
 				lctx.translate(0, geo.over * RW);
 				lctx.save();
 				lctx.beginPath();
@@ -6509,6 +6525,7 @@
 				cv = null;
 			}
 			rasterClear = false;
+			rasterLayerMode = false;
 			RW = RW_BASE;
 			rasterSqueeze = 0;
 			if (!cv || typeof cv.toBlob !== 'function') { done(null); return; }
@@ -6744,6 +6761,8 @@
 		initUpload();
 		initAccordion();
 		initWizard();
+		// Встроенный режим: основу выбирают в панели «Шаблоны», изделие — у конструктора.
+		if (EMBED) { step('base', false); step('garment', false); }
 
 		// Шрифты макета подгружаются асинхронно — до этого замер ширины врёт.
 		// Horizon запрашивается ЯВНО, а не через fonts.ready: у него
