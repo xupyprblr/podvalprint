@@ -1126,6 +1126,20 @@
 		refresh(true);
 		tplRender();
 	}
+	/* Фото шаблона в загрузке — плашка с прогрессом поверх слоя на холсте. */
+	function tplBusy_() {
+		var api = tplApi();
+		var o = tplObj();
+		var elx = o && objEls[o.id];
+		if (!api || !elx) return;
+		var pd = api.pending();
+		var box = elx.querySelector('.ctor-obj__busy');
+		if (!pd.n) { if (box) box.parentNode.removeChild(box); return; }
+		if (!box) { box = document.createElement('div'); box.className = 'ctor-obj__busy'; elx.appendChild(box); }
+		var pc = Math.round(pd.p * 100);
+		box.innerHTML = '<b>' + esc(t('tpl.uploading', pd.n)) + ' ' + pc + '%</b><span class="pp-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pc + '"><i style="--p:' + pd.p + '"></i></span>';
+	}
+
 	/* Сброс: исходные надписи и стили, без фото, на исходном месте в рамке. */
 	function tplReset() {
 		var api = tplApi();
@@ -1144,7 +1158,7 @@
 	function tplBoot() {
 		var api = tplApi();
 		if (!api) return;
-		api.on(tplRender);
+		api.on(function (kind) { if (kind === 'progress') tplBusy_(); else { tplBusy_(); tplRender(); } });
 		var o = tplObj();
 		if (!o) return;
 		api.select(o.tplId, o.snap);
