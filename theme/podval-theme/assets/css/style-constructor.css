@@ -199,6 +199,8 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
    загрузка — в слотах и в кадре буквы, без отдельной большой зоны. */
 .ctor-tplpane.tplb-app .tplb-progress { padding: 0 0 12px; margin-bottom: 12px; }
 .ctor-tplpane.tplb-app .tplb-progress .pp-steps__head { flex-wrap: wrap; gap: 2px 8px; }
+/* .pp-steps li из pp-site.css (блок шагов на лендингах) рисует вторую полосу — гасим. */
+.ctor-tplpane .pp-steps__bar li { padding-top: 0; border-top: 0; gap: 8px; }
 .ctor-tplpane.tplb-app .tplb-step__title { font-size: 18px; }
 .ctor-tplpane.tplb-app .tplb-step__body { margin-top: 12px; gap: 14px; }
 .ctor-tplpane.tplb-app .tplb-lt { gap: 12px; }
