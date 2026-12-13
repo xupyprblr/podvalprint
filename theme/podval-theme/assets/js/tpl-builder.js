@@ -6986,6 +6986,15 @@
 				return true;
 			},
 			clear: function () { state.tplId = null; },
+			// К исходному виду: без фото и правок текста, дефолты основы.
+			reset: function (id) {
+				state.pool = [];
+				state.slots = [];
+				state.textsTouched = {};
+				state.photosLater = false;
+				state.laterTouched = false;
+				return window.PodvalTplApi.select(id);
+			},
 			color: function (c) {
 				if (state.garment.color === c) return;
 				state.garment.color = c;
