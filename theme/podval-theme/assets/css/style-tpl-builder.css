@@ -2171,6 +2171,8 @@
 }
 .tplb-fields--media[hidden] { display: none; }
 .tplb-fields--media .tplb-field { margin-bottom: 10px; }
+/* Вид букв под словом: отступ от подсказки поля, иначе подпись «Буквы» липнет к ней. */
+.tplb-fields--media .tplb-field + .tplb-optrow { margin-top: 4px; padding-top: 14px; }
 
 /* Пресеты слова — основное управление, как у поля «только из списка». */
 .tplb-field.is-word .tplb-presets { margin-top: 6px; gap: 8px; }
