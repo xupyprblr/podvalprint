@@ -334,6 +334,16 @@
 		return { x: (dx * Math.cos(a) - dy * Math.sin(a)) / f.u + f.d.w / 2, y: (dx * Math.sin(a) + dy * Math.cos(a)) / f.u + f.d.h / 2 };
 	}
 	function movable(zkey) { return !!geo(zkey).body; }
+	/* Телефон: рамка закреплена, пока её не открыли «Ещё → Настроить рамку» — иначе
+	   её сдвигают случайно, работая с объектом. */
+	var frameEdit = false;
+	function frameMovable(zkey) { return movable(zkey) && (!isPhone() || frameEdit); }
+	function setFrameEdit(on) {
+		frameEdit = !!on;
+		root.classList.toggle('is-frame-edit', frameEdit);
+		if (frameEdit) { S.sel = null; sheet(false); }
+		refresh(true);
+	}
 	function moved(zkey) {
 		var s = S.zt[zkey];
 		return !!(s && (Math.abs(s.x) > 0.05 || Math.abs(s.y) > 0.05 || s.rot || s.land));
@@ -538,7 +548,9 @@
 		zone.style.cssText = 'left:' + G.zx + 'px;top:' + G.zy + 'px;width:' + G.zw + 'px;height:' + G.zh + 'px' + (f.rot ? ';transform:rotate(' + f.rot + 'deg)' : '');
 		zone.classList.toggle('is-small', G.zw < 150 || G.zh < 150);
 		zone.classList.toggle('is-off', !S.frame);
-		zone.classList.toggle('is-movable', S.frame && movable(S.zone));
+		zone.classList.toggle('is-movable', S.frame && frameMovable(S.zone));
+		var zf = root.querySelector('[data-zoom-fit]');
+		if (zf) zf.hidden = !(S.zoom > 1.01) || !!vis;
 	}
 
 	function paintGarment() {
@@ -560,14 +572,15 @@
 		view.classList.toggle('is-mirror', !!z.mirror);
 		view.classList.toggle('is-light', !!c.light);
 		var lab = $('ctor-zone-label');
-		var mv = movable(S.zone);
+		var mv = frameMovable(S.zone);
 		var d = dims(S.zone);
 		var land = zt(S.zone).land;
 		var btn = function (attr, icon, label) { return '<button type="button" class="ctor-zone__btn" ' + attr + ' aria-label="' + esc(label) + '" title="' + esc(label) + '">' + ic(icon) + '</button>'; };
 		lab.innerHTML = (mv ? '<span class="ctor-zone__grip" data-zone-drag title="' + esc(t('zone_move')) + '">' + ic('move') : '<span class="ctor-zone__grip">')
 			+ '<span class="ctor-zone__full">' + esc(t('zone_label', zoneFormat(z), d.w, d.h)) + '</span><span class="ctor-zone__short" aria-hidden="true">' + esc(zoneFormat(z)) + '</span></span>'
 			+ (mv ? btn('data-zone-land', 'orient', t(land ? 'zone_port' : 'zone_land')) : '')
-			+ (mv && moved(S.zone) ? btn('data-zone-reset', 'refresh', t('zone_reset')) : '');
+			+ (mv && moved(S.zone) ? btn('data-zone-reset', 'refresh', t('zone_reset')) : '')
+			+ (frameEdit && isPhone() ? '<button type="button" class="ctor-zone__done" data-zone-done>' + ic('check') + esc(t('zone_done')) + '</button>' : '');
 		lab.classList.toggle('is-movable', mv);
 		$('ctor-zone-rot').hidden = !mv || !S.frame;
 		renderHint();
@@ -661,10 +674,21 @@
 		});
 	}
 
+	/* Меню «Ещё» у панели объекта (телефон). */
+	function objMore(force) {
+		var m = $('ctor-objmore');
+		var b = root.querySelector('[data-act="more"]');
+		if (!m) return;
+		var open = typeof force === 'boolean' ? force : m.hidden;
+		m.hidden = !open;
+		if (b) b.setAttribute('aria-expanded', String(open));
+	}
+	var moreFor = null;
 	function placeSel() {
 		var o = selObj();
 		var sel = $('ctor-sel');
 		var bar = $('ctor-objbar');
+		if (moreFor !== S.sel) { objMore(false); moreFor = S.sel; }
 		if (!o || zoneOf(o.id) !== S.zone || o.hidden) { sel.hidden = true; bar.hidden = true; $('ctor-zone-label').classList.remove('is-under'); return; }
 		sel.hidden = false;
 		sel.classList.toggle('is-locked', !!o.locked);
@@ -1653,6 +1677,8 @@
 			var z = ZMAP[S.zone];
 			var list = zoneObjs().slice().reverse();
 			var html = '<h2 class="pp-h pp-h--3">' + esc(t('layers.title', lower(z.label))) + '</h2>';
+			// Телефон: рамка закреплена — настроить её можно отсюда или из «Ещё» у объекта.
+			if (isPhone() && movable(S.zone)) html += '<button type="button" class="pp-btn pp-btn--secondary pp-btn--s" data-act="frame">' + ic('frame') + esc(t('obj.frame')) + '</button>';
 			if (!list.length) {
 				html += '<p class="pp-small pp-muted">' + esc(t('layers.empty')) + '</p>';
 			} else {
@@ -1851,7 +1877,15 @@
 
 	function act(name) {
 		var o = selObj();
+		if (name === 'frame') { objMore(false); setFrameEdit(true); return; }
+		if (name === 'more') { objMore(); return; }
+		objMore(false);
 		if (!o) return;
+		if (name === 'edit') {
+			tapEdit(o);
+			if (o.type === 'text') { var tx = $('ctor-text'); if (tx) tx.focus(); }
+			return;
+		}
 		var z = dims(S.zone);
 		var list = zoneObjs();
 		var i = list.indexOf(o);
@@ -1977,12 +2011,18 @@
 				drag = { mode: 'pinch', o: po, d0: pg.d, a0: pg.a, st: JSON.parse(JSON.stringify(po)), start: prev };
 				view.setPointerCapture(e.pointerId);
 				e.preventDefault();
+			} else if (isPhone() && !sheetOpen()) {
+				// Щипок по пустому месту — масштаб вида (вместо кнопок «+/−»).
+				var vg = pinchGeo();
+				drag = { mode: 'vzoom', d0: vg.d, z0: S.zoom || 1 };
+				view.setPointerCapture(e.pointerId);
+				e.preventDefault();
 			}
 			return;
 		}
 		if (e.button !== 0) return;
 		var tg = e.target;
-		if (tg.closest('[data-zone-reset],[data-zone-land],[data-hint-ok]')) return;
+		if (tg.closest('[data-zone-reset],[data-zone-land],[data-hint-ok],[data-zone-done]')) return;
 		if (tg.closest('[data-zone-rot]')) { zoneStart('zrot', e); return; }
 		if (tg.closest('[data-zone-drag]')) { zoneStart('zone', e); return; }
 		var h = tg.closest('[data-h]');
@@ -2015,13 +2055,19 @@
 		}
 		if (tg.closest('#ctor-drop')) return;
 		// Пустое место в рамке: щелчок снимает выделение, протяжка двигает рамку.
-		if (S.frame && movable(S.zone) && tg.closest('#ctor-zone')) { zoneStart('zone-maybe', e); return; }
+		if (S.frame && frameMovable(S.zone) && tg.closest('#ctor-zone')) { zoneStart('zone-maybe', e); return; }
 		if (S.sel) { S.sel = null; refresh(true); }
 	});
 
 	view.addEventListener('pointermove', function (e) {
 		if (touches[e.pointerId]) touches[e.pointerId] = pointFromEvent(e);
 		if (!drag) return;
+		if (drag.mode === 'vzoom') {
+			if (Object.keys(touches).length < 2) return;
+			S.zoom = clamp(drag.z0 * pinchGeo().d / drag.d0, 1, 3);
+			renderStage();
+			return;
+		}
 		if (drag.mode === 'pinch') {
 			if (Object.keys(touches).length < 2) return;
 			var pg = pinchGeo();
@@ -2116,9 +2162,10 @@
 	function endDrag(e) {
 		if (!drag) return;
 		// Щипок заканчивается, когда отпущены оба пальца.
-		if (drag.mode === 'pinch' && e && Object.keys(touches).length > 0) return;
+		if ((drag.mode === 'pinch' || drag.mode === 'vzoom') && e && Object.keys(touches).length > 0) return;
 		var d = drag;
 		drag = null;
+		if (d.mode === 'vzoom') { if (S.zoom < 1.05) S.zoom = 1; renderStage(); return; }
 		$('ctor-guide-v').hidden = true;
 		$('ctor-guide-h').hidden = true;
 		zoneGuide(false);
@@ -2230,7 +2277,7 @@
 			if (rp === 'templates' && tplObj() && S.panel !== 'tpl') rp = 'tpl';
 			setPanel(rp); syncMnav(); return;
 		}
-		if ((b = e.target.closest('[data-zone]'))) { S.zone = b.dataset.zone; S.zoom = 1; if (S.sel && zoneOf(S.sel) !== S.zone) S.sel = null; refresh(true); return; }
+		if ((b = e.target.closest('[data-zone]'))) { if (frameEdit) { frameEdit = false; root.classList.remove('is-frame-edit'); } S.zone = b.dataset.zone; S.zoom = 1; if (S.sel && zoneOf(S.sel) !== S.zone) S.sel = null; refresh(true); return; }
 		if ((b = e.target.closest('#ctor-objbar [data-act]'))) { act(b.dataset.act); return; }
 		if ((b = e.target.closest('[data-tpl-pick]'))) { tplPlace(b.dataset.tplPick); return; }
 		if ((b = e.target.closest('[data-tpl-group]'))) { tplGroup = b.dataset.tplGroup; renderPanel('templates'); return; }
@@ -2265,6 +2312,8 @@
 			return;
 		}
 		if ((b = e.target.closest('[data-zoom]'))) { zoomBy(+b.dataset.zoom); return; }
+		if (e.target.closest('[data-zoom-fit]')) { S.zoom = 1; stageAnim(); return; }
+		if (e.target.closest('[data-zone-done]')) { setFrameEdit(false); return; }
 		if (e.target.closest('[data-zone-reset]')) { delete S.zt[S.zone]; commit(); refresh(true); return; }
 		if (e.target.closest('[data-zone-land]')) { toggleLand(); return; }
 		if (e.target.closest('[data-hint-ok]')) { hintDone(); return; }
@@ -2300,6 +2349,7 @@
 				return o;
 			}
 			if (name === 'chart') openChart();
+			if (name === 'frame') setFrameEdit(true);
 			return;
 		}
 		if ((b = e.target.closest('#ctor-font-btn'))) { setFontOpen(!fontOpen, false); return; }

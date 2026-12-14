@@ -545,3 +545,36 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 	.ctor-field .pp-field__label .pp-icon { width: 16px; height: 16px; vertical-align: -3px; }
 	.ctor-start .pp-btn--primary { box-shadow: 0 0 0 1.5px var(--bg); }
 }
+
+.ctor-objbar__l { display: none; }
+.ctor-zone__done { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink, #fff); font: 700 12px/1 var(--font-text); box-shadow: var(--shadow-1); cursor: pointer; }
+.ctor-zone__done .pp-icon { width: 14px; height: 14px; }
+
+/* Телефон, этап 4: объект на холсте. */
+@media (max-width: 767px) {
+	/* Панель объекта: значок и подпись; «Ещё» — меню над панелью. */
+	.ctor-objbar { gap: 2px; padding: 4px; }
+	.ctor-objbar > .pp-btn { flex: 1 1 0; width: auto; height: 52px; min-width: 0; flex-direction: column; gap: 3px; padding: 4px 2px; }
+	.ctor-objbar > .pp-btn .pp-icon { width: 20px; height: 20px; }
+	.ctor-objbar__l { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 11px/1.1 var(--font-text); }
+	.ctor-objbar__edit { order: -1; }
+	.ctor-objbar > [data-act="delete"] { order: 8; }
+	.ctor-objbar__more { order: 9; }
+	.ctor-objmore { position: absolute; right: 4px; bottom: calc(100% + 6px); min-width: 220px; display: grid; padding: 4px; background: var(--bg); border: 1.5px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow-2); }
+	.ctor-objmore[hidden] { display: none; }
+	.ctor-objmore button { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-xs, 4px); background: none; color: var(--ink); font: 500 15px/1 var(--font-text); text-align: left; cursor: pointer; }
+	.ctor-objmore button:active, .ctor-objmore button:hover { background: var(--surface); }
+	.ctor-objmore button:disabled { opacity: .4; }
+	/* Ручки: видимые 18 px, касание 44 px; поворот — щипком и в «Ещё», кружка нет. */
+	.ctor-sel__rot { display: none; }
+	.ctor-sel__h { width: 18px; height: 18px; }
+	.ctor-sel__h[data-h="nw"] { left: -9px; top: -9px; }
+	.ctor-sel__h[data-h="ne"] { right: -9px; top: -9px; }
+	.ctor-sel__h[data-h="sw"] { left: -9px; bottom: -9px; }
+	.ctor-sel__h[data-h="se"] { right: -9px; bottom: -9px; }
+	.ctor-sel__h::after { inset: -13px; }
+	/* Масштаб — щипком; кнопка «Показать всё», пока вид приближен. */
+	.ctor-zoomctl [data-zoom] { display: none; }
+	.ctor-zoomfit { gap: 6px; padding: 0 12px; }
+	.ctor-zoomfit[hidden] { display: none; }
+}
