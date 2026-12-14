@@ -578,3 +578,17 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 	.ctor-zoomfit { gap: 6px; padding: 0 12px; }
 	.ctor-zoomfit[hidden] { display: none; }
 }
+
+/* Выход за рамку — нейтральная пометка, не ошибка. */
+.ctor-status--info { background: var(--surface-2); color: var(--ink); }
+.pp-toast--info .pp-toast__icon { background: rgba(255, 255, 255, .14); color: var(--on-ink, #fff); }
+.ctor-st__short { display: none; }
+
+/* Телефон, этап 5: значок статуса короткий, «всё в рамке» не показываем — место отдаём холсту. */
+@media (max-width: 767px) {
+	.ctor-stage__status > span.pp-status { display: none; }
+	.ctor-st__full { display: none; }
+	.ctor-st__short { display: inline; }
+	.ctor-stage__status .pp-status { height: 28px; padding: 0 10px 0 6px; font-size: 12px; box-shadow: var(--shadow-1); }
+	.ctor-stage__status .pp-status .pp-icon { width: 16px; height: 16px; }
+}
