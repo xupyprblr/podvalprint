@@ -598,9 +598,22 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 @media (max-width: 767px) {
 	/* Мастер шагов — одной строкой, «Дальше» прилипает к низу шторки. */
 	.ctor-tplpane.tplb-app .tplb-progress { padding-bottom: 8px; margin-bottom: 8px; }
-	.ctor-tplpane.tplb-app .tplb-progress .pp-steps__bar { display: none; }
+	/* Полоса шагов остаётся (по ней возвращаются к прошлому шагу), но мелко. */
+	.ctor-tplpane.tplb-app .tplb-progress .pp-steps__bar { margin-top: 6px; }
+	.ctor-tplpane.tplb-app .tplb-progress .pp-steps__bar button { font-size: 12px; padding-top: 4px; }
 	.ctor-tplpane.tplb-app .tplb-step__title { font-size: 16px; }
 	.ctor-tplpane__next { position: sticky; bottom: 0; z-index: 2; margin-top: 12px; box-shadow: 0 -12px 12px var(--bg); }
+
+	/* Шапка шаблона в одну строку: «‹ Все шаблоны» и «Сбросить», ниже название.
+	   Заголовок шага повторяет название и строку прогресса — на телефоне не нужен. */
+	.ctor-tplpane__head { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; margin-bottom: 8px; }
+	.ctor-tplpane__head .ctor-row { display: contents; }
+	.ctor-tplpane__head .ctor-tplpane__back { grid-row: 1; grid-column: 1; }
+	.ctor-tplpane__head .ctor-tplpane__reset { grid-row: 1; grid-column: 2; }
+	.ctor-tplpane__head .pp-h { grid-column: 1 / -1; font-size: 17px; }
+	.ctor-tplpane__head > :not(.ctor-tplpane__back):not(.ctor-row) { grid-column: 1 / -1; }
+	.ctor-tplpane.tplb-app .tplb-step__head { display: none; }
+	.ctor-tplpane.tplb-app .tplb-step__body { margin-top: 0; }
 
 	/* «Слово из фото», шторка: «сразу несколько» сверху, буквы — лентой, кадр — по тапу. */
 	.ctor-tplpane #tplb-letters { display: flex; flex-direction: column; gap: 10px; }
