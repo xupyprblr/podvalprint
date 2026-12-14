@@ -615,6 +615,13 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 	.ctor-tplpane.tplb-app .tplb-step__head { display: none; }
 	.ctor-tplpane.tplb-app .tplb-step__body { margin-top: 0; }
 
+	/* Слово: пресеты — одной прокручиваемой строкой, подсказку заменяет лента букв ниже. */
+	.ctor-tplpane .tplb-field.is-word .tplb-presets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 0 16px 2px; }
+	.ctor-tplpane .tplb-field.is-word .tplb-presets::-webkit-scrollbar { display: none; }
+	.ctor-tplpane .tplb-field.is-word .tplb-preset { flex: none; }
+	.ctor-tplpane .tplb-fields--media .tplb-field__hint { display: none; }
+	.ctor-tplpane .tplb-fields--media { margin-bottom: 8px; padding-bottom: 0; }
+
 	/* «Слово из фото», шторка: «сразу несколько» сверху, буквы — лентой, кадр — по тапу. */
 	.ctor-tplpane #tplb-letters { display: flex; flex-direction: column; gap: 10px; }
 	.ctor-tplpane #tplb-letters:not(.is-ltfull) > :is(.tplb-lt__head, .tplb-lt__view, .tplb-softnote, .tplb-lt__zoom, .tplb-lt__acts, .tplb-lt__note) { display: none; }
