@@ -67,7 +67,7 @@ $tools = array(
 		<div class="ctor-dock__head ctor-m" id="ctor-dock-head">
 			<button type="button" class="pp-btn pp-btn--text pp-btn--s ctor-dock__back" data-panel="design" aria-label="<?php echo esc_attr( $c['m_back'] ?? '' ); ?>"><?php echo podval_pp_icon( 'chevron-left', 's' ); // phpcs:ignore ?><?php echo esc_html( $c['m_design'] ?? '' ); ?></button>
 			<span class="ctor-dock__grab" aria-hidden="true"><span class="pp-sheet__grab"></span></span>
-			<button type="button" class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s ctor-dock__close" data-sheet-close aria-label="<?php echo esc_attr( $c['sheet_close'] ?? '' ); ?>"><?php echo podval_pp_icon( 'close', 's' ); // phpcs:ignore ?></button>
+			<button type="button" class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s ctor-dock__close" data-sheet-close aria-label="<?php echo esc_attr( $c['sheet_close'] ?? '' ); ?>"><?php echo podval_pp_icon( 'chevron-down', 's' ); // phpcs:ignore ?></button>
 		</div>
 		<nav class="pp-rail ctor-rail" aria-label="Инструменты">
 			<?php foreach ( $tools as $key => $icon ) : ?>
