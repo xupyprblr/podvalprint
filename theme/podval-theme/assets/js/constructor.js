@@ -969,10 +969,17 @@
 		if (sum) root.style.setProperty('--ctor-sum', sum.offsetHeight + 'px');
 	}
 	function inGroup(name) { return name === S.panel || (name === 'design' && DESIGN.indexOf(S.panel) > -1); }
-	/* «Дизайн» всегда открывает разводящую шторку; повторное нажатие сворачивает. */
+	/* «Дизайн» возвращает туда, где шторку закрыли: свернул посмотреть превью —
+	   и снова в настройках шаблона, а не в разводящей шторке. К ней ведёт «‹ Дизайн»
+	   в шапке. Повторное нажатие сворачивает. */
+	var lastDesign = '';
+	function designResume() {
+		if (!lastDesign || (lastDesign === 'tpl' && !tplObj())) return 'design';
+		return lastDesign;
+	}
 	function toggleSheet(name) {
 		if (sheetOpen() && inGroup(name)) { sheet(false); return; }
-		setPanel(name);
+		setPanel(name === 'design' ? designResume() : name);
 		sheet(true);
 	}
 	function syncMnav() {
@@ -1034,6 +1041,7 @@
 		if (name === 'design' && !isPhone()) name = 'upload';
 		if (name !== S.panel) fontOpen = false;
 		S.panel = name;
+		if (DESIGN.indexOf(name) > 0) lastDesign = name;
 		var railName = name === 'tpl' ? 'templates' : name;
 		root.querySelectorAll('.ctor-rail [data-panel]').forEach(function (b) {
 			if (b.dataset.panel === railName) b.setAttribute('aria-current', 'true');
@@ -1434,9 +1442,11 @@
 
 		/* Телефон: разводящая шторка «Дизайн» (ConstructorMobileStates, «Шторка „Дизайн“»). */
 		design: function (el) {
-			var tiles = [['upload', 'upload', t('m_hub.upload')], ['text', 'text', t('m_hub.text', FONTS.length)], ['templates', 'template', t('m_hub.templates')], ['layers', 'layers', t('m_hub.layers')]];
+			// Шаблон уже на изделии — плитка ведёт сразу в его настройки и называет его.
+			var to = tplObj();
+			var tiles = [['upload', 'upload', t('m_hub.upload')], ['text', 'text', t('m_hub.text', FONTS.length)], ['templates', 'template', to ? objName(to) : t('m_hub.templates'), to ? 'tpl' : 'templates'], ['layers', 'layers', t('m_hub.layers')]];
 			var html = '<h2 class="pp-h pp-h--3">' + esc(t('m_design')) + '</h2><div class="ctor-hub">' + tiles.map(function (x) {
-				return '<button type="button" class="pp-option ctor-hub__tile" data-hub="' + x[0] + '"><span class="pp-option__icon">' + ic(x[1]) + '</span><span class="pp-option__title">' + esc(t('rail.' + x[0])) + '</span><span class="pp-option__desc">' + esc(x[2]) + '</span></button>';
+				return '<button type="button" class="pp-option ctor-hub__tile" data-hub="' + (x[3] || x[0]) + '"><span class="pp-option__icon">' + ic(x[1]) + '</span><span class="pp-option__title">' + esc(t('rail.' + x[0])) + '</span><span class="pp-option__desc">' + esc(x[2]) + '</span></button>';
 			}).join('') + '</div>';
 			var ready = S.uploads.filter(function (u) { return u.status === 'ready' && u.src; }).slice(-5).reverse();
 			if (ready.length) {
@@ -2050,7 +2060,12 @@
 		if ((b = e.target.closest('[data-msheet]'))) { toggleSheet(b.dataset.panel); return; }
 		if ((b = e.target.closest('.ctor-dock__back, [data-hub]'))) { setPanel(b.dataset.hub || 'design'); return; }
 		if (e.target.closest('[data-sheet-close]')) { sheet(false); return; }
-		if ((b = e.target.closest('.ctor-rail [data-panel]'))) { setPanel(b.dataset.panel); syncMnav(); return; }
+		if ((b = e.target.closest('.ctor-rail [data-panel]'))) {
+			// «Шаблоны» при шаблоне на изделии — в его настройки; из настроек — к списку.
+			var rp = b.dataset.panel;
+			if (rp === 'templates' && tplObj() && S.panel !== 'tpl') rp = 'tpl';
+			setPanel(rp); syncMnav(); return;
+		}
 		if ((b = e.target.closest('[data-zone]'))) { S.zone = b.dataset.zone; S.zoom = 1; if (S.sel && zoneOf(S.sel) !== S.zone) S.sel = null; refresh(true); return; }
 		if ((b = e.target.closest('#ctor-objbar [data-act]'))) { act(b.dataset.act); return; }
 		if ((b = e.target.closest('[data-tpl-pick]'))) { tplPlace(b.dataset.tplPick); return; }
