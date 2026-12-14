@@ -510,13 +510,29 @@
 			left = W / 2 - (g.rect.x + g.rect.w / 2) * size;
 			top = H / 2 - (g.rect.y + g.rect.h / 2) * size;
 		}
+		// Телефон, открыта шторка: рамка целиком в видимой полосе над шторкой.
+		var vis = sheetVisible();
+		if (vis) {
+			var f0 = frameGeo(S.zone);
+			var a0 = f0.rot * Math.PI / 180;
+			var bw = Math.abs(f0.w * Math.cos(a0)) + Math.abs(f0.h * Math.sin(a0));
+			var bh = Math.abs(f0.w * Math.sin(a0)) + Math.abs(f0.h * Math.cos(a0));
+			var pad = 14;
+			size = clamp(Math.min((W - pad * 2) / bw, (vis - pad * 2) / bh), base * 0.5, base * 4);
+			left = W / 2 - f0.cx * size;
+			top = vis / 2 - f0.cy * size;
+		}
 		G.size = size; G.left = left; G.top = top;
 		var f = frameGeo(S.zone);
 		G.zw = f.w * size; G.zh = f.h * size;
 		G.zx = f.cx * size - G.zw / 2; G.zy = f.cy * size - G.zh / 2;
 		G.ppc = f.u * size;
 		G.rot = f.rot;
-		view.style.cssText = 'left:' + left + 'px;top:' + top + 'px;width:' + size + 'px;height:' + size + 'px';
+		// По свойствам, а не cssText: анимация шторки держит на виде transform.
+		view.style.left = left + 'px';
+		view.style.top = top + 'px';
+		view.style.width = size + 'px';
+		view.style.height = size + 'px';
 		var zone = $('ctor-zone');
 		zone.style.cssText = 'left:' + G.zx + 'px;top:' + G.zy + 'px;width:' + G.zw + 'px;height:' + G.zh + 'px' + (f.rot ? ';transform:rotate(' + f.rot + 'deg)' : '');
 		zone.classList.toggle('is-small', G.zw < 150 || G.zh < 150);
@@ -961,9 +977,59 @@
 	var SCRIM = ['design', 'product', 'help'];
 	function isPhone() { return !!(phoneMq && phoneMq.matches); }
 	function sheetOpen() { return root.classList.contains('is-sheet'); }
+	/* Две высоты шторки: низкая (по умолчанию) оставляет футболку видимой,
+	   высокая — свайпом вверх или тапом по ручке, когда нужно больше настроек. */
+	var sheetHigh = false;
+	var dockEl = $('ctor-dock');
+	function cssPx(name) { return parseFloat(root.style.getPropertyValue(name)) || 0; }
+	function dockHeight() {
+		var vh = cssPx('--ctor-vh') || window.innerHeight;
+		var high = vh - Math.max(cssPx('--ctor-sum') - cssPx('--ctor-kb'), 0) - 56;
+		return Math.max(160, Math.round(sheetHigh ? high : Math.min(high, vh * 0.42)));
+	}
+	function sizeDock() {
+		if (!dockEl) return;
+		dockEl.style.height = isPhone() && sheetOpen() ? dockHeight() + 'px' : '';
+	}
+	/* Высота полосы холста над открытой шторкой (px от верха холста) или 0. */
+	function sheetVisible() {
+		if (!isPhone() || !sheetOpen() || !dockEl) return 0;
+		var top = window.innerHeight - Math.max(cssPx('--ctor-sum'), cssPx('--ctor-kb')) - dockHeight();
+		var h = top - canvas.getBoundingClientRect().top;
+		return h >= 90 ? h : 0;
+	}
+	/* Плавный переход вида (FLIP): после пересчёта раскладки вид стартует с прежнего места. */
+	var flipTimer = null;
+	function stageAnim() {
+		var s0 = G.size, l0 = G.left, t0 = G.top;
+		renderStage();
+		if (!isPhone() || !s0 || (Math.abs(s0 - G.size) < 1 && Math.abs(l0 - G.left) < 1 && Math.abs(t0 - G.top) < 1)) return;
+		if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		view.style.transition = 'none';
+		view.style.transformOrigin = '0 0';
+		view.style.transform = 'translate(' + (l0 - G.left) + 'px,' + (t0 - G.top) + 'px) scale(' + (s0 / G.size) + ')';
+		void view.offsetWidth;
+		view.style.transition = 'transform .22s ease';
+		view.style.transform = '';
+		clearTimeout(flipTimer);
+		flipTimer = setTimeout(function () { view.style.transition = ''; view.style.transformOrigin = ''; }, 260);
+	}
 	function sheet(open) {
+		var was = sheetOpen();
 		root.classList.toggle('is-sheet', !!open);
+		if (!open || !was) { sheetHigh = false; root.classList.remove('is-sheet-hi'); }
+		syncSumHeight();
+		sizeDock();
 		syncMnav();
+		if (was !== !!open) stageAnim();
+	}
+	function setHigh(on) {
+		if (!sheetOpen() || sheetHigh === !!on) return;
+		sheetHigh = !!on;
+		root.classList.toggle('is-sheet-hi', sheetHigh);
+		sizeDock();
+		syncMnav();
+		stageAnim();
 	}
 	/* Шторка и всплывающие окна стоят над нижней строкой: её высота — в --ctor-sum. */
 	function syncSumHeight() {
@@ -994,7 +1060,8 @@
 			b.setAttribute('aria-expanded', String(open && inGroup(b.dataset.panel)));
 		});
 		root.classList.toggle('is-sub', DESIGN.indexOf(S.panel) > 0);
-		root.classList.toggle('is-scrim', open && SCRIM.indexOf(S.panel) > -1);
+		// Низкая шторка без затемнения: футболку видно в цвете.
+		root.classList.toggle('is-scrim', open && sheetHigh && SCRIM.indexOf(S.panel) > -1);
 	}
 	if (phoneMq && phoneMq.addEventListener) {
 		phoneMq.addEventListener('change', function () {
@@ -1008,7 +1075,10 @@
 			var kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
 			root.style.setProperty('--ctor-kb', Math.round(kb) + 'px');
 			root.style.setProperty('--ctor-vh', Math.round(vv.height) + 'px');
+			// Клавиатура меняет место под шторкой — подогнать после того, как она встанет.
+			if (sheetOpen()) { sizeDock(); clearTimeout(kbTimer); kbTimer = setTimeout(stageAnim, 150); }
 		};
+		var kbTimer = null;
 		vv.addEventListener('resize', syncKb);
 		vv.addEventListener('scroll', syncKb);
 		syncKb();
@@ -1020,8 +1090,10 @@
 		if (!head || !dock) return;
 		var y0 = null;
 		var dy = 0;
+		var dragged = false;
 		head.addEventListener('pointerdown', function (e) {
-			if (e.target.closest('button')) return;
+			if (e.target.closest('button:not(.ctor-dock__grab)')) return;
+			dragged = false;
 			y0 = e.clientY;
 			dy = 0;
 			head.setPointerCapture(e.pointerId);
@@ -1029,16 +1101,23 @@
 		});
 		head.addEventListener('pointermove', function (e) {
 			if (y0 === null) return;
-			dy = Math.max(0, e.clientY - y0);
-			dock.style.transform = 'translateY(' + dy + 'px)';
+			dy = e.clientY - y0;
+			if (Math.abs(dy) > 6) dragged = true;
+			dock.style.transform = 'translateY(' + Math.max(0, dy) + 'px)';
 		});
+		// Вверх — высокая шторка; вниз — из высокой в низкую, из низкой — свернуть.
 		function end() {
 			if (y0 === null) return;
 			y0 = null;
 			dock.style.transition = '';
 			dock.style.transform = '';
-			if (dy > 70) sheet(false);
+			if (dy < -40) setHigh(true);
+			else if (dy > 70) { if (sheetHigh) setHigh(false); else sheet(false); }
 		}
+		head.addEventListener('click', function (e) {
+			if (!e.target.closest('.ctor-dock__grab') || dragged) return;
+			setHigh(!sheetHigh);
+		});
 		head.addEventListener('pointerup', end);
 		head.addEventListener('pointercancel', end);
 	}());
@@ -1354,6 +1433,34 @@
 		return html + '</div></div>';
 	}
 
+	/* Телефон, «Текст»: шрифты лентой (образец и название), цвета — ряд частых и «Ещё». */
+	var palMore = false;
+	function fontRibbon(st, o) {
+		var cur = fontOf(st);
+		var smp = ((o ? o.text.split('\n')[0] : '').trim().slice(0, 8)) || 'Аа';
+		return '<div class="ctor-field"><span class="pp-field__label" id="ctor-font-l">' + esc(t('text.font')) + ': <span class="pp-muted">' + esc(cur.label) + '</span></span>'
+			+ '<div class="ctor-fribbon" role="listbox" aria-labelledby="ctor-font-l">' + FONTS.map(function (f) {
+				var on = cur.family === f.family;
+				return '<button type="button" class="ctor-fchip' + (on ? ' is-on' : '') + '" role="option" aria-selected="' + on + '" data-font="' + esc(f.family) + '"><span class="ctor-fchip__smp" style="font-family:\'' + esc(f.family) + '\';font-weight:' + f.weight + '">' + esc(smp) + '</span><span class="ctor-fchip__name">' + esc(f.label) + '</span></button>';
+			}).join('') + '</div></div>';
+	}
+	function quickColors(cur) {
+		var quick = C.textQuick || [];
+		var known = quick.some(function (h) { return lower(h) === lower(cur); });
+		if (palMore || (cur && !known)) {
+			return palette('ctor-tcolor', t('text.color'), cur, false)
+				+ (known || !cur ? '<button type="button" class="pp-btn pp-btn--text pp-btn--s ctor-pal__more" data-palmore>' + esc(t('text.colors_less')) + '</button>' : '');
+		}
+		var byHex = {};
+		(C.textColors || []).forEach(function (c) { byHex[lower(c.hex)] = c.label; });
+		var name = byHex[lower(cur)] || '';
+		return '<div class="ctor-pal" role="radiogroup" aria-label="' + esc(t('text.color')) + '"><span class="pp-field__label">' + esc(t('text.color')) + (name ? ': <span class="pp-muted">' + esc(name) + '</span>' : '') + '</span><div class="ctor-pal__row">'
+			+ quick.map(function (h) {
+				return '<label class="ctor-pal__c" style="--c:' + esc(h) + '" title="' + esc(byHex[lower(h)] || h) + '"><input type="radio" name="ctor-tcolor" value="' + esc(h) + '"' + (lower(h) === lower(cur) ? ' checked' : '') + ' aria-label="' + esc(byHex[lower(h)] || h) + '"><span></span></label>';
+			}).join('')
+			+ '<button type="button" class="ctor-pal__morebtn" data-palmore>' + esc(t('text.colors_more')) + '</button></div></div>';
+	}
+
 	var PANELS = {
 		upload: function (el) {
 			var html = '<h2 class="pp-h pp-h--3">' + esc(t('upload.title')) + '</h2>';
@@ -1389,19 +1496,28 @@
 			var editing = o && o.type === 'text';
 			var st = editing ? o : S.style;
 			var texts = zoneObjs().filter(function (x) { return x.type === 'text'; });
+			var phone = isPhone();
 			var html = '<h2 class="pp-h pp-h--3">' + esc(t('text.title')) + '</h2>';
+			var listHtml = '';
 
 			// Слои-надписи этой стороны: выбрать или удалить, плюс новая.
 			if (texts.length) {
-				html += '<div class="ctor-field"><span class="pp-field__label">' + esc(t('text.list')) + '</span><ul class="ctor-tx__list">' + texts.map(function (x) {
+				listHtml += '<div class="ctor-field"><span class="pp-field__label">' + esc(t('text.list')) + '</span><ul class="ctor-tx__list">' + texts.map(function (x) {
 					var first = x.text.split('\n')[0] || ' ';
 					return '<li class="ctor-tx__item' + (x.id === S.sel ? ' is-sel' : '') + (x.hidden ? ' is-hidden' : '') + '" data-layer="' + x.id + '"><span class="ctor-tx__dot" style="background:' + esc(x.color) + '"></span><b style="font-family:\'' + esc(fontOf(x).family) + '\'">' + esc(first) + '</b>'
 						+ '<button type="button" class="pp-btn pp-btn--icon pp-btn--ghost pp-btn--s" data-tdel="' + x.id + '" aria-label="' + esc(t('text.remove', first)) + '">' + ic('trash') + '</button></li>';
 				}).join('') + '</ul></div>';
 			}
-			html += '<div class="pp-field ctor-field"><label class="pp-field__label" for="ctor-text">' + esc(t(editing ? 'text.field' : 'text.field_new')) + '</label><textarea class="pp-textarea" id="ctor-text" rows="3" maxlength="300" placeholder="' + esc(t('text.default')) + '">' + esc(editing ? o.text : '') + '</textarea></div>';
-			html += '<button type="button" class="pp-btn pp-btn--secondary" data-act="add-text">' + ic('plus') + esc(t(editing ? 'text.add_more' : 'text.add')) + '</button>';
-			if (!texts.length) html += '<p class="pp-small pp-muted">' + esc(t('text.hint')) + '</p>';
+			var fieldHtml = '<div class="pp-field ctor-field"><label class="pp-field__label" for="ctor-text">' + esc(t(editing ? 'text.field' : 'text.field_new')) + '</label><textarea class="pp-textarea" id="ctor-text" rows="' + (phone ? 2 : 3) + '" maxlength="300" placeholder="' + esc(t('text.default')) + '">' + esc(editing ? o.text : '') + '</textarea></div>';
+			var addHtml = '<button type="button" class="pp-btn pp-btn--secondary" data-act="add-text">' + ic('plus') + esc(t(editing ? 'text.add_more' : 'text.add')) + '</button>';
+			if (phone) {
+				// Телефон: в низкой шторке без прокрутки — поле, лента шрифтов, ряд цветов.
+				// Список надписей, выравнивание, обводка и интервал — ниже.
+				html += fieldHtml + fontRibbon(st, editing ? o : null) + quickColors(st.color) + listHtml + addHtml;
+			} else {
+				html += listHtml + fieldHtml + addHtml;
+				if (!texts.length) html += '<p class="pp-small pp-muted">' + esc(t('text.hint')) + '</p>';
+			}
 
 			// Выравнивание: к краю рамки; строки многострочной надписи — так же.
 			var al = [['left', 'align-left'], ['center', 'align-center'], ['right', 'align-right']];
@@ -1413,6 +1529,7 @@
 			// Шрифт — выпадающий список по группам; образец — сама надпись в этом шрифте.
 			var sample = (editing ? o.text.split('\n')[0] : '').trim().slice(0, 24) || t('text.default');
 			var cur = fontOf(st);
+			if (!phone) {
 			html += '<div class="ctor-field ctor-fsel"><span class="pp-field__label" id="ctor-font-l">' + esc(t('text.font')) + '</span>'
 				+ '<button type="button" class="ctor-fsel__btn" id="ctor-font-btn" aria-haspopup="listbox" aria-expanded="' + fontOpen + '" aria-controls="ctor-font-list" aria-labelledby="ctor-font-l ctor-font-btn">'
 				+ '<span class="ctor-fsel__name" style="font-family:\'' + esc(cur.family) + '\';font-weight:' + cur.weight + '">' + esc(cur.label) + '</span><span class="pp-small pp-muted">' + esc(t('text.cats.' + (cur.cat || 'sans'))) + '</span>' + ic('chevron-down') + '</button>'
@@ -1434,6 +1551,7 @@
 			html += '</div></div>';
 
 			html += palette('ctor-tcolor', t('text.color'), st.color, false);
+			}
 
 			// Обводка: включить и выбрать цвет (по умолчанию — контрастный к буквам).
 			html += '<div class="ctor-field"><label class="pp-switch"><input type="checkbox" role="switch" id="ctor-stroke"' + (st.stroke ? ' checked' : '') + '>' + esc(t('text.stroke')) + '</label>';
@@ -1442,8 +1560,16 @@
 
 			var ls = st.ls || 0;
 			html += '<div class="ctor-field"><div class="ctor-row"><label class="pp-field__label" for="ctor-ls">' + esc(t('text.spacing')) + '</label><output class="pp-small pp-muted" id="ctor-ls-v">' + lsLabel(ls) + '</output></div><input type="range" class="ctor-range" id="ctor-ls" min="-0.1" max="0.6" step="0.01" value="' + ls + '"></div>';
+			var rib = el.querySelector('.ctor-fribbon');
+			var ribX = rib ? rib.scrollLeft : null;
 			el.innerHTML = html;
 			if (fontOpen) restoreFontList();
+			rib = el.querySelector('.ctor-fribbon');
+			if (rib) {
+				var on = rib.querySelector('.is-on');
+				if (ribX !== null) rib.scrollLeft = ribX;
+				else if (on) rib.scrollLeft = Math.max(0, on.offsetLeft - 16);
+			}
 		},
 
 		/* Телефон: разводящая шторка «Дизайн» (ConstructorMobileStates, «Шторка „Дизайн“»). */
@@ -1585,6 +1711,7 @@
 
 	/* Полное обновление после изменения. panels=true — перерисовать и панель. */
 	var lastPanelSel = null;
+	var keepText = false;
 	function refresh(panels) {
 		renderZones();
 		renderStage();
@@ -1592,7 +1719,7 @@
 		if (panels || S.panel === 'layers' || S.panel === 'upload') {
 			if (S.panel === 'text') {
 				var active = document.activeElement;
-				if (!(active && active.id === 'ctor-text') || lastPanelSel !== S.sel) renderPanel('text');
+				if (!(active && active.id === 'ctor-text') || (lastPanelSel !== S.sel && !keepText)) renderPanel('text');
 			} else {
 				renderPanel();
 			}
@@ -2141,9 +2268,12 @@
 			fontScroll = fl ? fl.scrollTop : 0;
 			fontFocus = !!(fl && fl.contains(document.activeElement));
 			setStyle('font', b.dataset.font);
+			// Лента шрифтов на телефоне: панель не перерисовывается, пока в поле фокус.
+			root.querySelectorAll('.ctor-fchip').forEach(function (c) { var on = c.dataset.font === b.dataset.font; c.classList.toggle('is-on', on); c.setAttribute('aria-selected', String(on)); });
 			return;
 		}
 		if ((b = e.target.closest('[data-align]'))) { setStyle('align', b.dataset.align); return; }
+		if (e.target.closest('[data-palmore]')) { palMore = !palMore; renderPanel('text'); return; }
 		if ((b = e.target.closest('[data-qty]'))) {
 			var s = b.dataset.qty;
 			S.qty[s] = clamp((S.qty[s] || 0) + (+b.dataset.d), 0, 500);
@@ -2183,7 +2313,14 @@
 	root.addEventListener('input', function (e) {
 		if (e.target.id !== 'ctor-text') return;
 		var o = selObj();
-		if (!o || o.type !== 'text') return;
+		if (!o || o.type !== 'text') {
+			// Телефон: надпись появляется на футболке с первой буквы, без «Добавить надпись».
+			if (!isPhone() || !e.target.value.trim()) return;
+			keepText = true;
+			addText(e.target.value);
+			keepText = false;
+			return;
+		}
 		o.text = e.target.value || ' ';
 		reflow(o, zoneOf(o.id));
 		renderStage();

@@ -390,6 +390,8 @@ function podval_ctor_frontend_config( $product_id ) {
 		'uploadsDays' => $days,
 		'fonts'       => podval_ctor_fonts(),
 		'textColors'  => podval_ctor_text_colors(),
+		// Телефон: ряд частых цветов надписи, остальные — по «Ещё».
+		'textQuick'   => array( '#ffffff', '#121212', '#d7263d', '#ffd60a', '#ff7a00', '#1f4fbf', '#2f6b1c', '#e0218a' ),
 		'templates'   => $tpl_links,
 		'bulkFrom'    => 5,
 		'contact'     => array( 'telegram' => (string) podval_brand( 'telegram' ), 'phone' => (string) podval_brand( 'phone' ) ),
