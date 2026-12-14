@@ -913,6 +913,19 @@
 		return q;
 	}
 
+	/* Плашка изделия на телефоне: кружок цвета + «M · чёрная» или «Выберите размер». */
+	function renderProductPill(n) {
+		var txt = $('ctor-mprod');
+		if (!txt) return;
+		var pill = txt.parentNode;
+		var c = colorDef();
+		var sizes = C.sizes.filter(function (s) { return S.qty[s]; });
+		var label = !n ? t('m_size') : (sizes.length === 1 ? sizes[0] + (S.qty[sizes[0]] > 1 ? ' ×' + S.qty[sizes[0]] : '') : sizes.join(', ') + ' ×' + n);
+		txt.textContent = label + (S.color ? ' · ' + colorWord() : '');
+		pill.classList.toggle('is-need', !n);
+		pill.style.setProperty('--swatch', c.hex || '#fff');
+	}
+
 	function colorWord() {
 		var w = lower(S.color);
 		if (!w) return '';
@@ -964,8 +977,13 @@
 
 		var btn = $('ctor-cart');
 		var why = !print ? t('summary.need') : (loading ? t('summary.wait') : (!q.n ? t('summary.need_qty') : ''));
-		btn.disabled = busyCart || !!why || !q.ok;
+		// Телефон: без размера кнопка не серая — по нажатию откроется «Изделие».
+		var phoneSize = isPhone() && print && !loading && !q.n;
+		btn.disabled = busyCart || (!!why && !phoneSize) || (!q.ok && !phoneSize);
 		btn.title = why;
+		// Телефон: пока принта нет, главная кнопка — «Добавить», корзина спрятана.
+		root.classList.toggle('is-noprint', !print);
+		renderProductPill(q.n);
 		currencyRefresh();
 		renderZones();
 	}
@@ -1620,6 +1638,10 @@
 			if (from) {
 				var msg = n > 0 && n < from ? t('product.bulk_n', from - n) : t('product.bulk', from);
 				html += '<div class="ctor-pr__bulk"><span class="pp-badge pp-badge--new">' + from + '+</span><span class="pp-small">' + esc(msg) + '</span></div>';
+			}
+			// Телефон: пожелания живут здесь, а не в нижней строке.
+			if (isPhone()) {
+				html += '<div class="pp-field ctor-field"><label class="pp-field__label" for="ctor-note-m">' + ic('note') + ' ' + esc(t('note.title')) + '</label><textarea class="pp-textarea ctor-note-m" id="ctor-note-m" rows="2" maxlength="1000" placeholder="' + esc(t('note.placeholder')) + '">' + esc(S.note || '') + '</textarea><span class="pp-small pp-muted">' + esc(t('note.hint')) + '</span></div>';
 			}
 			// Телефон: шторка закрывается кнопкой с итогом по количеству.
 			html += '<button type="button" class="pp-btn pp-btn--primary pp-btn--block ctor-m ctor-done" data-sheet-close>' + esc(t('m_done', n)) + '</button>';
@@ -2307,7 +2329,11 @@
 		if ((b = e.target.closest('#ctor-more'))) { toggleBreakdown(); return; }
 		if ((b = e.target.closest('#ctor-note-btn'))) { toggleNote(); return; }
 		if ((b = e.target.closest('[data-note-done]'))) { toggleNote(false); $('ctor-note-btn').focus(); return; }
-		if ((b = e.target.closest('#ctor-cart'))) { toCart(); return; }
+		if ((b = e.target.closest('#ctor-cart'))) {
+			if (isPhone() && hasPrint() && !quote().n) { setPanel('product'); sheet(true); return; }
+			toCart();
+			return;
+		}
 	});
 
 	root.addEventListener('keydown', function (e) {
@@ -2399,7 +2425,7 @@
 		btn.title = has ? S.note.trim() : '';
 	}
 	root.addEventListener('input', function (e) {
-		if (e.target.id !== 'ctor-note-text') return;
+		if (e.target.id !== 'ctor-note-text' && e.target.id !== 'ctor-note-m') return;
 		S.note = e.target.value.slice(0, 1000);
 		save();
 		renderNote();

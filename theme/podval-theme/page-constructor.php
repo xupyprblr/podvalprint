@@ -183,8 +183,9 @@ $tools = array(
 			<div class="ctor-breakdown" id="ctor-breakdown" hidden></div>
 		</div>
 		<div class="ctor-summary__acts">
-		<button type="button" class="ctor-mnav ctor-m" data-panel="product" data-msheet><span class="ctor-mnav__ic"><?php echo podval_pp_icon( 'shirt', 's' ); // phpcs:ignore ?><i class="ctor-mnav__dot" hidden></i></span><?php echo esc_html( $rail['product'] ?? '' ); ?></button>
-		<button type="button" class="ctor-mnav ctor-m" data-panel="design" data-msheet><?php echo podval_pp_icon( 'layers', 's' ); // phpcs:ignore ?><?php echo esc_html( $c['m_design'] ?? '' ); ?></button>
+		<?php /* Телефон: плашка изделия (цвет, размер) — открывает «Изделие»; «Добавить» — разводящая «Дизайн». */ ?>
+		<button type="button" class="ctor-mnav ctor-mnav--product ctor-m" data-panel="product" data-msheet aria-label="<?php echo esc_attr( $rail['product'] ?? '' ); ?>"><i class="ctor-mnav__sw" aria-hidden="true"></i><span class="ctor-mnav__txt" id="ctor-mprod"><?php echo esc_html( $rail['product'] ?? '' ); ?></span></button>
+		<button type="button" class="ctor-mnav ctor-mnav--add ctor-m" data-panel="design" data-msheet><?php echo podval_pp_icon( 'plus', 's' ); // phpcs:ignore ?><?php echo esc_html( $c['m_add'] ?? '' ); ?></button>
 		<button type="button" class="pp-btn pp-btn--accent pp-btn--l" id="ctor-cart" disabled><?php echo podval_pp_icon( 'cart' ); // phpcs:ignore ?><span><?php echo esc_html( $c['summary']['cart'] ?? '' ); ?></span></button>
 		</div>
 	</div>

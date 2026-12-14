@@ -523,3 +523,24 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 	.ctor-pal__morebtn { height: 32px; padding: 0 10px; border: 1.5px solid var(--line-strong); border-radius: 16px; background: var(--bg); color: var(--ink); font: 600 13px/1 var(--font-text); cursor: pointer; }
 	.ctor-pal__more { justify-self: start; }
 }
+
+/* Телефон, этап 3: нижняя навигация. Блок последним — перебивает раскладку низа выше. */
+@media (max-width: 767px) {
+	/* Низ: плашка изделия, «Добавить», «В корзину» — главная. */
+	.ctor-summary .ctor-note { display: none; }
+	.ctor-summary .pp-summary__info .pp-small { display: block; -webkit-line-clamp: unset; white-space: nowrap; text-overflow: ellipsis; }
+	.ctor-summary__acts { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.25fr); }
+	.ctor-mnav--product { justify-content: flex-start; gap: 8px; padding: 0 10px; font-weight: 500; font-size: 13px; }
+	.ctor-mnav__sw { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--swatch, #fff); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+	.ctor-mnav__txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.ctor-mnav--product.is-need { border-color: var(--ink); font-weight: 700; }
+	.ctor-mnav--product.is-need .ctor-mnav__txt { text-decoration: underline; text-decoration-color: var(--accent, #ffd60a); text-decoration-thickness: 3px; text-underline-offset: 3px; }
+	.ctor-mnav--add { padding: 0 14px; }
+	.is-noprint .ctor-summary #ctor-cart { display: none; }
+	.is-noprint .ctor-summary__acts { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+	.is-noprint .ctor-mnav--add { background: var(--accent, #ffd60a); border-color: var(--accent, #ffd60a); color: var(--ink); }
+	.is-noprint .ctor-mnav--add[aria-expanded="true"] { border-color: var(--ink); }
+	.ctor-note-m { min-height: 0; resize: none; }
+	.ctor-field .pp-field__label .pp-icon { width: 16px; height: 16px; vertical-align: -3px; }
+	.ctor-start .pp-btn--primary { box-shadow: 0 0 0 1.5px var(--bg); }
+}
