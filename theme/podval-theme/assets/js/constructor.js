@@ -969,13 +969,17 @@
 		if (sum) root.style.setProperty('--ctor-sum', sum.offsetHeight + 'px');
 	}
 	function inGroup(name) { return name === S.panel || (name === 'design' && DESIGN.indexOf(S.panel) > -1); }
-	/* «Дизайн» возвращает туда, где шторку закрыли: свернул посмотреть превью —
-	   и снова в настройках шаблона, а не в разводящей шторке. К ней ведёт «‹ Дизайн»
-	   в шапке. Повторное нажатие сворачивает. */
+	/* «Дизайн» открывает разводящую шторку — в ней видно, что можно загрузить
+	   картинку, добавить текст или взять шаблон. Возвращает в раздел, только
+	   если там остались настройки того, что уже на изделии: шаблон или выбранные
+	   текст и картинка. Свернул посмотреть превью — и снова в настройках шаблона.
+	   Повторное нажатие сворачивает. */
 	var lastDesign = '';
 	function designResume() {
-		if (!lastDesign || (lastDesign === 'tpl' && !tplObj())) return 'design';
-		return lastDesign;
+		if (lastDesign === 'tpl' && tplObj()) return 'tpl';
+		var o = selObj();
+		if (o && o.type !== 'tpl' && lastDesign === (o.type === 'text' ? 'text' : 'upload')) return lastDesign;
+		return 'design';
 	}
 	function toggleSheet(name) {
 		if (sheetOpen() && inGroup(name)) { sheet(false); return; }
