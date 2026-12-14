@@ -517,10 +517,11 @@
 			var a0 = f0.rot * Math.PI / 180;
 			var bw = Math.abs(f0.w * Math.cos(a0)) + Math.abs(f0.h * Math.sin(a0));
 			var bh = Math.abs(f0.w * Math.sin(a0)) + Math.abs(f0.h * Math.cos(a0));
-			var pad = 14;
-			size = clamp(Math.min((W - pad * 2) / bw, (vis - pad * 2) / bh), base * 0.5, base * 4);
+			// Сверху место под подпись рамки, снизу — небольшой зазор до шторки.
+			var pad = 14, padTop = 34;
+			size = clamp(Math.min((W - pad * 2) / bw, (vis - padTop - pad) / bh), base * 0.5, base * 4);
 			left = W / 2 - f0.cx * size;
-			top = vis / 2 - f0.cy * size;
+			top = padTop + (vis - padTop - pad) / 2 - f0.cy * size;
 		}
 		G.size = size; G.left = left; G.top = top;
 		var f = frameGeo(S.zone);
