@@ -133,6 +133,18 @@ $tools = array(
 					</div>
 					<div class="ctor-zone-hint" id="ctor-zone-hint" role="note" hidden></div>
 				</div>
+				<?php
+				// Телефон: пустая сторона — три способа начать вместо «перетащите файл».
+				$start = (array) ( $c['start'] ?? array() );
+				?>
+				<div class="ctor-start ctor-m" id="ctor-start" hidden>
+					<button type="button" class="pp-btn pp-btn--primary" data-start="upload"><?php echo podval_pp_icon( 'upload', 's' ); // phpcs:ignore ?><?php echo esc_html( $start['upload'] ?? '' ); ?></button>
+					<button type="button" class="pp-btn pp-btn--secondary" data-start="text"><?php echo podval_pp_icon( 'text', 's' ); // phpcs:ignore ?><?php echo esc_html( $start['text'] ?? '' ); ?></button>
+					<?php if ( function_exists( 'podval_ctor_tpl_list' ) && podval_ctor_tpl_list() ) : ?>
+						<button type="button" class="pp-btn pp-btn--secondary" data-start="templates"><?php echo podval_pp_icon( 'template', 's' ); // phpcs:ignore ?><?php echo esc_html( $start['templates'] ?? '' ); ?></button>
+					<?php endif; ?>
+					<p class="ctor-start__trust"><?php echo esc_html( $start['trust'] ?? '' ); ?></p>
+				</div>
 				<div class="pp-objbar ctor-objbar" id="ctor-objbar" role="toolbar" aria-label="Действия с объектом" hidden>
 					<?php
 					$obj = (array) ( $c['obj'] ?? array() );
