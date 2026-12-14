@@ -489,4 +489,28 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 	.ctor-zone__short { display: inline; }
 	.ctor-zone__label.is-movable .ctor-zone__grip { padding: 0 6px; }
 	.ctor-zone-hint { width: min(240px, calc(100vw - 32px)); }
+
+	/* Шторка: низкая/высокая (высоту ставит JS), плавно; ручка — кнопка. */
+	.ctor-dock { max-height: none; transition: transform .25s ease, height .22s ease, visibility 0s linear .25s; }
+	.is-sheet .ctor-dock { transition: transform .25s ease, height .22s ease; }
+	.ctor-dock__grab { border: 0; background: none; cursor: grab; }
+	.is-sheet-hi .ctor-scrim { background: rgba(0, 0, 0, .18); }
+	/* Пока шторка открыта, внизу только три кнопки — сводка и пожелания не съедают высоту. */
+	.is-sheet .ctor-summary .pp-summary__info,
+	.is-sheet .ctor-summary .ctor-note,
+	.is-sheet .ctor-summary .ctor-summary__price { display: none; }
+	.is-sheet .ctor-summary { row-gap: 0; }
+	.is-sheet .ctor-panel__pane { gap: 12px; }
+	.is-sheet .ctor-panel .pp-h--3 { font-size: 17px; }
+
+	/* «Текст»: поле, лента шрифтов, ряд цветов. */
+	.ctor-fribbon { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 6px -16px 0; padding: 2px 16px; scroll-padding: 0 16px; }
+	.ctor-fribbon::-webkit-scrollbar { display: none; }
+	.ctor-fchip { flex: none; display: grid; justify-items: center; gap: 2px; min-width: 64px; max-width: 120px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; }
+	.ctor-fchip.is-on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+	.ctor-fchip__smp { font-size: 20px; line-height: 1.1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.ctor-fchip__name { font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+	.ctor-pal__row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)) auto; gap: 4px; align-items: center; margin-top: 6px; }
+	.ctor-pal__morebtn { height: 32px; padding: 0 10px; border: 1.5px solid var(--line-strong); border-radius: 16px; background: var(--bg); color: var(--ink); font: 600 13px/1 var(--font-text); cursor: pointer; }
+	.ctor-pal__more { justify-self: start; }
 }
