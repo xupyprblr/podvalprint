@@ -772,9 +772,11 @@
 		zoneEl.classList.toggle('is-out', is.out);
 		if (!list.length) { box.innerHTML = ''; return; }
 		// Предупреждение — кнопка: свёрнутое пояснение раскрывается по нажатию.
-		var warn = function (text) { return '<button type="button" class="pp-status pp-status--warning ctor-status__btn" data-issues aria-expanded="' + issueOpen + '" aria-controls="ctor-toasts" title="' + esc(t('status.more')) + '">' + ic('warning') + '<span>' + esc(text) + '</span></button>'; };
-		if (is.out) box.innerHTML = warn(t('status.out'));
-		else if (is.low) box.innerHTML = warn(t('status.low', objFormat(is.low)));
+		// Выход за рамку — не ошибка, а пометка для дизайнера: нейтральный значок.
+		// Жёлтый — только низкое разрешение (реальный риск качества). На телефоне — короткая подпись.
+		var warn = function (text, short, info) { return '<button type="button" class="pp-status ' + (info ? 'ctor-status--info' : 'pp-status--warning') + ' ctor-status__btn" data-issues aria-expanded="' + issueOpen + '" aria-controls="ctor-toasts" title="' + esc(t('status.more')) + '">' + ic(info ? 'info' : 'warning') + '<span class="ctor-st__full">' + esc(text) + '</span><span class="ctor-st__short" aria-hidden="true">' + esc(short) + '</span></button>'; };
+		if (is.out) box.innerHTML = warn(t('status.out'), t('status.out_s'), true);
+		else if (is.low) box.innerHTML = warn(t('status.low', objFormat(is.low)), t('status.low_s', objFormat(is.low)), false);
 		else box.innerHTML = '<span class="pp-status">' + ic('check') + esc(t('status.ok')) + '</span>';
 	}
 
@@ -788,7 +790,7 @@
 		renderToasts();
 	}
 	function toastHtml(kind, title, body, action, act, close) {
-		return '<div class="pp-toast pp-toast--' + kind + (close ? ' ctor-toast--x' : '') + '" role="' + (kind === 'danger' ? 'alert' : 'status') + '"><span class="pp-toast__icon">' + ic('warning') + '</span><div class="pp-toast__body"><b>' + esc(title) + '</b>' + esc(body) + (action ? ' <button type="button" class="pp-toast__action" data-toast="' + act + '">' + esc(action) + '</button>' : '') + '</div>'
+		return '<div class="pp-toast pp-toast--' + kind + (close ? ' ctor-toast--x' : '') + '" role="' + (kind === 'danger' ? 'alert' : 'status') + '"><span class="pp-toast__icon">' + ic(kind === 'info' ? 'info' : 'warning') + '</span><div class="pp-toast__body"><b>' + esc(title) + '</b>' + esc(body) + (action ? ' <button type="button" class="pp-toast__action" data-toast="' + act + '">' + esc(action) + '</button>' : '') + '</div>'
 			+ (close ? '<button type="button" class="ctor-toast__x" data-issues-x aria-label="' + esc(t('status.hide')) + '">' + ic('close') + '</button>' : '') + '</div>';
 	}
 	/* Проблемы объекта (за рамкой, мало пикселей) показываются один раз и через несколько секунд
@@ -818,8 +820,8 @@
 				var mf = maxFormat().key;
 				add('big', 'warning', t('toast.big_t', mf), t('toast.out'), t('toast.big_a', mf), 'fitfmt');
 			} else if (isOut(o)) {
-				if (S.frame || !movable(S.zone)) add('out', 'warning', t('toast.out_t', zoneFormat(ZMAP[S.zone])), t('toast.out'), t('toast.out_a'), 'fit');
-				else add('edge', 'warning', t('toast.edge_t'), t('toast.out'), '', '');
+				if (S.frame || !movable(S.zone)) add('out', 'info', t('toast.out_t', zoneFormat(ZMAP[S.zone])), t('toast.out'), t('toast.out_a'), 'fit');
+				else add('edge', 'info', t('toast.edge_t'), t('toast.out'), '', '');
 			}
 			if (BG_TOAST && o.type === 'image' && !o.nobg && !o.bgSet) {
 				var bi = bgInfo[o.up];
