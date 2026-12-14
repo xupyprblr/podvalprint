@@ -527,6 +527,15 @@
 			var a0 = f0.rot * Math.PI / 180;
 			var bw = Math.abs(f0.w * Math.cos(a0)) + Math.abs(f0.h * Math.sin(a0));
 			var bh = Math.abs(f0.w * Math.sin(a0)) + Math.abs(f0.h * Math.cos(a0));
+			// Настройки шаблона: в полосе над шторкой — сам шаблон, а не вся рамка.
+			var to = S.panel === 'tpl' ? tplObj() : null;
+			if (to && zoneOf(to.id) === S.zone && !to.hidden) {
+				var pv = corners(to).map(function (c) { return toView(S.zone, c.x, c.y); });
+				var xs0 = pv.map(function (q) { return q.x; }), ys0 = pv.map(function (q) { return q.y; });
+				var x0 = Math.min.apply(null, xs0), x1 = Math.max.apply(null, xs0), y0 = Math.min.apply(null, ys0), y1 = Math.max.apply(null, ys0);
+				bw = Math.max(x1 - x0, f0.w * 0.3); bh = Math.max(y1 - y0, f0.h * 0.15);
+				f0 = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+			}
 			// Сверху место под подпись рамки, снизу — небольшой зазор до шторки.
 			var pad = 14, padTop = 34;
 			size = clamp(Math.min((W - pad * 2) / bw, (vis - padTop - pad) / bh), base * 0.5, base * 4);
@@ -1063,6 +1072,7 @@
 	}
 	function sheet(open) {
 		var was = sheetOpen();
+		if (!open && root.classList.contains('is-ltfull')) ltFull(false);
 		root.classList.toggle('is-sheet', !!open);
 		if (!open || !was) { sheetHigh = false; root.classList.remove('is-sheet-hi'); }
 		syncSumHeight();
@@ -1182,6 +1192,9 @@
 		root.querySelectorAll('.ctor-panel__pane').forEach(function (p) { p.hidden = p.dataset.pane !== name; });
 		renderPanel(name);
 		syncMnav();
+		if (root.classList.contains('is-ltfull') && name !== 'tpl') ltFull(false);
+		// Телефон: шаблон приближается, пока открыты его настройки, и отдаляется после.
+		if (isPhone() && sheetOpen()) stageAnim();
 	}
 	function renderPanel(name) {
 		name = name || S.panel;
@@ -2266,6 +2279,39 @@
 		renderStage();
 	}
 
+	/* Телефон, «Слово из фото»: в шторке — слово и лента букв; тап по букве открывает
+	   кадр на весь экран, «Готово» возвращает в шторку и выбирает следующую пустую букву. */
+	var ltSkip = false;
+	function ltFull(on) {
+		var box = $('tplb-letters');
+		if (!box) return;
+		box.classList.toggle('is-ltfull', !!on);
+		root.classList.toggle('is-ltfull', !!on);
+		var done = $('ctor-ltdone');
+		if (done) done.hidden = !on;
+		if (!on) stageAnim();
+	}
+	root.addEventListener('click', function (e) {
+		if (!isPhone() || ltSkip) return;
+		if (e.target.closest('#tplb-letters [data-lt]') && !root.classList.contains('is-ltfull')) ltFull(true);
+	}, true);
+	function ltDone() {
+		ltFull(false);
+		var tabs = Array.prototype.slice.call(document.querySelectorAll('#tplb-letters [data-lt]'));
+		var cur = -1;
+		tabs.forEach(function (b, i) { if (b.getAttribute('aria-selected') === 'true') cur = i; });
+		for (var k = 1; k <= tabs.length; k++) {
+			var b = tabs[(cur + k) % tabs.length];
+			var st = b.querySelector('.tplb-lt__st');
+			if (st && !st.classList.contains('is-ok') && !st.classList.contains('is-now') && st.textContent.indexOf('%') < 0) {
+				ltSkip = true;
+				b.click();
+				ltSkip = false;
+				return;
+			}
+		}
+	}
+
 	/* ═══════════ события интерфейса ═══════════ */
 
 	root.addEventListener('click', function (e) {
@@ -2316,6 +2362,7 @@
 		if ((b = e.target.closest('[data-zoom]'))) { zoomBy(+b.dataset.zoom); return; }
 		if (e.target.closest('[data-zoom-fit]')) { S.zoom = 1; stageAnim(); return; }
 		if (e.target.closest('[data-zone-done]')) { setFrameEdit(false); return; }
+		if (e.target.closest('#ctor-ltdone')) { ltDone(); return; }
 		if (e.target.closest('[data-zone-reset]')) { delete S.zt[S.zone]; commit(); refresh(true); return; }
 		if (e.target.closest('[data-zone-land]')) { toggleLand(); return; }
 		if (e.target.closest('[data-hint-ok]')) { hintDone(); return; }
