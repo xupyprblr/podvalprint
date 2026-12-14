@@ -503,6 +503,14 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 	.is-sheet .ctor-panel__pane { gap: 12px; }
 	.is-sheet .ctor-panel .pp-h--3 { font-size: 17px; }
 
+	/* Пустая сторона: три способа начать и строка доверия. */
+	.ctor-zone__drop { display: none !important; }
+	.ctor-start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(300px, calc(100% - 32px)); display: grid; gap: 8px; z-index: 3; }
+	.ctor-start[hidden] { display: none; }
+	.ctor-start .pp-btn { height: 48px; justify-content: center; gap: 8px; font-size: 15px; }
+	.ctor-start .pp-btn--secondary { background: var(--bg); }
+	.ctor-start__trust { margin: 4px 0 0; padding: 8px 12px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--bg) 88%, transparent); color: var(--ink-2); font-size: 12px; line-height: 1.35; text-align: center; }
+
 	/* «Текст»: поле, лента шрифтов, ряд цветов. */
 	.ctor-panel #ctor-text { min-height: 0; height: auto; padding-top: 8px; padding-bottom: 8px; resize: none; }
 	.ctor-fribbon { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 6px -16px 0; padding: 2px 16px; scroll-padding: 0 16px; }

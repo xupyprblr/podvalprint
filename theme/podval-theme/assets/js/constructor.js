@@ -823,6 +823,8 @@
 		var up = S.uploads.filter(function (u) { return u.status === 'loading' && u.zone === S.zone; })[0];
 		var empty = !visible().length;
 		$('ctor-drop').hidden = !empty || !!up;
+		var start = $('ctor-start');
+		if (start) start.hidden = !empty || !!up || sheetOpen();
 		busy.hidden = !up || !empty;
 		if (up && empty) {
 			var p = Math.round((up.progress || 0) * 100);
@@ -1578,6 +1580,8 @@
 			// Шаблон уже на изделии — плитка ведёт сразу в его настройки и называет его.
 			var to = tplObj();
 			var tiles = [['upload', 'upload', t('m_hub.upload')], ['text', 'text', t('m_hub.text', FONTS.length)], ['templates', 'template', to ? objName(to) : t('m_hub.templates'), to ? 'tpl' : 'templates'], ['layers', 'layers', t('m_hub.layers')]];
+			// «Слои» нужны, когда есть что упорядочить.
+			if (zoneObjs().length < 2) tiles.pop();
 			var html = '<h2 class="pp-h pp-h--3">' + esc(t('m_design')) + '</h2><div class="ctor-hub">' + tiles.map(function (x) {
 				return '<button type="button" class="pp-option ctor-hub__tile" data-hub="' + (x[3] || x[0]) + '"><span class="pp-option__icon">' + ic(x[1]) + '</span><span class="pp-option__title">' + esc(t('rail.' + x[0])) + '</span><span class="pp-option__desc">' + esc(x[2]) + '</span></button>';
 			}).join('') + '</div>';
@@ -2151,10 +2155,14 @@
 	function renderHint() {
 		var el = $('ctor-zone-hint');
 		if (!el) return;
-		var show = S.frame && movable(S.zone) && !hintSeen() && !!G.size;
+		// Телефон: не на старте, а после первого объекта и одной строкой — без поворота и горизонтали.
+		var phone = isPhone();
+		var show = S.frame && movable(S.zone) && !hintSeen() && !!G.size && (!phone || (!sheetOpen() && visible().length > 0));
 		el.hidden = !show;
 		if (!show) return;
-		if (!el.firstChild) el.innerHTML = '<p>' + esc(t('zone_hint')) + '</p><button type="button" class="pp-btn pp-btn--secondary pp-btn--s" data-hint-ok>' + esc(t('hint_ok')) + '</button>';
+		var key = phone ? 'zone_hint_m' : 'zone_hint';
+		if (el.dataset.key !== key) { el.innerHTML = ''; el.dataset.key = key; }
+		if (!el.firstChild) el.innerHTML = '<p>' + esc(t(key)) + '</p><button type="button" class="pp-btn pp-btn--secondary pp-btn--s" data-hint-ok>' + esc(t('hint_ok')) + '</button>';
 		var f = frameGeo(S.zone);
 		var a = f.rot * Math.PI / 180;
 		var hw = (f.w * Math.abs(Math.cos(a)) + f.h * Math.abs(Math.sin(a))) / 2 * G.size;
@@ -2240,6 +2248,15 @@
 		if (e.target.closest('[data-hint-ok]')) { hintDone(); return; }
 		if (e.target.closest('#ctor-frame')) { S.frame = !S.frame; save(); refresh(true); return; }
 		if (e.target.closest('#ctor-drop')) { pickFiles(); return; }
+		if ((b = e.target.closest('[data-start]'))) {
+			var sa = b.dataset.start;
+			if (sa === 'upload') { setPanel('upload'); pickFiles(); return; }
+			setPanel(sa);
+			sheet(true);
+			// «Написать текст» — сразу клавиатура.
+			if (sa === 'text') { var tx = $('ctor-text'); if (tx) tx.focus(); }
+			return;
+		}
 		if ((b = e.target.closest('[data-del]'))) {
 			e.stopPropagation();
 			var id = b.dataset.del;
