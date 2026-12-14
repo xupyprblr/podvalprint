@@ -504,6 +504,7 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 	.is-sheet .ctor-panel .pp-h--3 { font-size: 17px; }
 
 	/* «Текст»: поле, лента шрифтов, ряд цветов. */
+	.ctor-panel #ctor-text { min-height: 0; height: auto; padding-top: 8px; padding-bottom: 8px; resize: none; }
 	.ctor-fribbon { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 6px -16px 0; padding: 2px 16px; scroll-padding: 0 16px; }
 	.ctor-fribbon::-webkit-scrollbar { display: none; }
 	.ctor-fchip { flex: none; display: grid; justify-items: center; gap: 2px; min-width: 64px; max-width: 120px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; }
