@@ -1041,7 +1041,8 @@
 	function dockHeight() {
 		var vh = cssPx('--ctor-vh') || window.innerHeight;
 		var high = vh - Math.max(cssPx('--ctor-sum') - cssPx('--ctor-kb'), 0) - 56;
-		return Math.max(160, Math.round(sheetHigh ? high : Math.min(high, vh * 0.42)));
+		// Настройкам шаблона чуть больше места: шаблон над шторкой всё равно приближен.
+		return Math.max(160, Math.round(sheetHigh ? high : Math.min(high, vh * (S.panel === 'tpl' ? 0.5 : 0.42))));
 	}
 	function sizeDock() {
 		if (!dockEl) return;
@@ -1194,7 +1195,7 @@
 		syncMnav();
 		if (root.classList.contains('is-ltfull') && name !== 'tpl') ltFull(false);
 		// Телефон: шаблон приближается, пока открыты его настройки, и отдаляется после.
-		if (isPhone() && sheetOpen()) stageAnim();
+		if (isPhone() && sheetOpen()) { sizeDock(); stageAnim(); }
 	}
 	function renderPanel(name) {
 		name = name || S.panel;

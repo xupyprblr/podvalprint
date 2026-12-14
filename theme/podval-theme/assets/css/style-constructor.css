@@ -606,12 +606,21 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 
 	/* Шапка шаблона в одну строку: «‹ Все шаблоны» и «Сбросить», ниже название.
 	   Заголовок шага повторяет название и строку прогресса — на телефоне не нужен. */
-	.ctor-tplpane__head { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; margin-bottom: 8px; }
+	/* «‹» (к списку шаблонов), название и «Сбросить» — одной строкой. */
+	.ctor-tplpane__head { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 6px; margin-bottom: 8px; }
 	.ctor-tplpane__head .ctor-row { display: contents; }
-	.ctor-tplpane__head .ctor-tplpane__back { grid-row: 1; grid-column: 1; }
-	.ctor-tplpane__head .ctor-tplpane__reset { grid-row: 1; grid-column: 2; }
-	.ctor-tplpane__head .pp-h { grid-column: 1 / -1; font-size: 17px; }
+	.ctor-tplpane__head .ctor-tplpane__back { grid-row: 1; grid-column: 1; width: 32px; height: 32px; padding: 0; justify-content: center; font-size: 0; text-decoration: none; }
+	.ctor-tplpane__head .ctor-tplpane__back .pp-icon { width: 20px; height: 20px; }
+	.ctor-tplpane__head .pp-h { grid-row: 1; grid-column: 2; font-size: 17px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.ctor-tplpane__head .ctor-tplpane__reset { grid-row: 1; grid-column: 3; }
 	.ctor-tplpane__head > :not(.ctor-tplpane__back):not(.ctor-row) { grid-column: 1 / -1; }
+	/* «Слово из фото»: слово → «сразу несколько» → лента букв → вид букв. */
+	.ctor-tplpane .tplb-step--media.is-letters .tplb-step__body { display: flex; flex-direction: column; }
+	.ctor-tplpane .tplb-step--media.is-letters #tplb-media-texts:not([hidden]) { display: contents; }
+	.ctor-tplpane .tplb-step--media.is-letters .tplb-step__body > * { order: 4; }
+	.ctor-tplpane .tplb-step--media.is-letters #tplb-media-texts > .tplb-field { order: 1; margin-bottom: 0; }
+	.ctor-tplpane .tplb-step--media.is-letters #tplb-letters { order: 2; }
+	.ctor-tplpane .tplb-step--media.is-letters #tplb-media-texts > .tplb-optrow { order: 3; border-top: 0; padding-top: 0; }
 	.ctor-tplpane.tplb-app .tplb-step__head { display: none; }
 	.ctor-tplpane.tplb-app .tplb-step__body { margin-top: 0; }
 
