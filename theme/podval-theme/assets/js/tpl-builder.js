@@ -2076,9 +2076,38 @@
 	   и пальца; у кадра touch-action: none, поэтому жест не крадёт прокрутку
 	   страницы только в пределах самого кадра. */
 	function bindLetterDrag(view, i) {
+		// Два пальца — масштаб фото в букве (телефон); один — сдвиг кадра.
+		var pts = {};
+		var pinch = null;
+		function dist() {
+			var k = Object.keys(pts);
+			return Math.hypot(pts[k[0]].x - pts[k[1]].x, pts[k[0]].y - pts[k[1]].y) || 1;
+		}
+		view.addEventListener('pointerdown', function (e) {
+			if (e.pointerType !== 'touch') return;
+			pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+			var p = photoFor(i);
+			if (Object.keys(pts).length === 2 && photoReady(p)) {
+				pinch = { d0: dist(), z0: p.fit ? +p.fit.zoom || 1 : 1 };
+				view.classList.add('is-pinch');
+			}
+		}, true);
+		view.addEventListener('pointermove', function (e) {
+			if (!pts[e.pointerId]) return;
+			pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+			if (pinch && Object.keys(pts).length === 2) setLetterZoom(i, pinch.z0 * dist() / pinch.d0);
+		});
+		function lift(e) {
+			delete pts[e.pointerId];
+			if (Object.keys(pts).length < 2 && pinch) { pinch = null; view.classList.remove('is-pinch'); }
+		}
+		view.addEventListener('pointerup', lift);
+		view.addEventListener('pointercancel', lift);
+
 		view.addEventListener('pointerdown', function (e) {
 			var p = photoFor(i);
 			if (!photoReady(p) || !p.w || !p.h) return;
+			if (pinch) return;
 			if (e.pointerType === 'mouse' && e.button !== 0) return;
 			var glyph = view.querySelector('[data-ltglyph]');
 			var W = glyph ? glyph.offsetWidth : 0;
@@ -2095,6 +2124,7 @@
 			try { view.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
 
 			function move(ev) {
+				if (pinch) return;
 				p.fit = normFit(p, {
 					zoom: r0.z,
 					cx: (c0x - (ev.clientX - x0) / r0.s) / p.w,

@@ -101,6 +101,8 @@ $tools = array(
 						<?php get_template_part( 'template-parts/tpl-builder/steps', null, array( 'templates' => array(), 'c' => (array) podval_copy( 'tpl_builder' ) ) ); ?>
 					</div>
 					<button type="button" class="pp-btn pp-btn--primary pp-btn--block tplb-next ctor-tplpane__next" id="tplb-next" hidden><span class="tplb-next__label"></span><?php echo podval_pp_icon( 'arrow-right', 's' ); // phpcs:ignore ?></button>
+					<?php /* Телефон: выход из полноэкранного кадра буквы. */ ?>
+					<button type="button" class="pp-btn pp-btn--primary ctor-m ctor-ltdone" id="ctor-ltdone" hidden><?php echo podval_pp_icon( 'check', 's' ); // phpcs:ignore ?><?php echo esc_html( $c['zone_done'] ?? '' ); ?></button>
 				</div>
 			<?php endif; ?>
 		</aside>
