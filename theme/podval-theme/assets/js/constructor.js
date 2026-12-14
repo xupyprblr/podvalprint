@@ -751,7 +751,9 @@
 			+ (close ? '<button type="button" class="ctor-toast__x" data-issues-x aria-label="' + esc(t('status.hide')) + '">' + ic('close') + '</button>' : '') + '</div>';
 	}
 	/* Проблемы объекта (за рамкой, мало пикселей) показываются один раз и через несколько секунд
-	   сворачиваются в значок статуса над холстом; нажатие на значок раскрывает их снова. */
+	   сворачиваются в значок статуса над холстом; нажатие на значок раскрывает их снова.
+	   На телефоне сами не всплывают: тост закрывал бы холст и панель действий —
+	   там только значок сверху, пояснение по нажатию. */
 	var issueSeen = {};
 	var issueOpen = false;
 	var issueTimer = null;
@@ -790,7 +792,7 @@
 				else if (fix) add('low', 'warning', t('toast.low_t', u.w, u.h), t('toast.low', objFormat(o), fix.fmt), t('toast.low_a', fix.fmt), 'shrink');
 			}
 		}
-		var shown = found.filter(function (f) { return issueOpen || !issueSeen[f.key]; });
+		var shown = found.filter(function (f) { return issueOpen || (!isPhone() && !issueSeen[f.key]); });
 		shown.forEach(function (f) { if (issueKeys.indexOf(f.key) < 0) issueKeys.push(f.key); });
 		if (!shown.length) { issueOpen = false; clearTimeout(issueTimer); issueTimer = null; }
 		else if (!issueTimer) issueTimer = setTimeout(issuesFold, 6000);
