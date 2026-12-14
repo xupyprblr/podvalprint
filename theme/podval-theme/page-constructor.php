@@ -148,16 +148,32 @@ $tools = array(
 				<div class="pp-objbar ctor-objbar" id="ctor-objbar" role="toolbar" aria-label="Действия с объектом" hidden>
 					<?php
 					$obj = (array) ( $c['obj'] ?? array() );
+					/* Телефон: «Изменить», «По центру», «Дублировать», «Удалить», «Ещё» — с подписями;
+					   поворот на 90°, вписать в рамку, выше/ниже и настройка рамки — в меню «Ещё».
+					   Десктоп: прежний ряд иконок. */
+					?>
+					<button type="button" class="pp-btn pp-btn--icon pp-btn--s ctor-m ctor-objbar__edit" data-act="edit" aria-label="<?php echo esc_attr( $obj['edit'] ?? '' ); ?>"><?php echo podval_pp_icon( 'edit' ); // phpcs:ignore ?><span class="ctor-objbar__l" aria-hidden="true"><?php echo esc_html( $obj['edit'] ?? '' ); ?></span></button>
+					<?php
+					$phone_menu = array( 'rotate', 'fit', 'up', 'down' );
 					foreach ( array( 'rotate' => 'rotate', 'fit' => 'scale', 'center' => 'center', 'duplicate' => 'duplicate', 'up' => 'forward', 'down' => 'backward', 'delete' => 'trash' ) as $act => $icon ) :
+						$cls = ( 'delete' === $act ? ' is-danger' : '' ) . ( in_array( $act, $phone_menu, true ) ? ' ctor-d' : '' );
 						?>
-						<button type="button" class="pp-btn pp-btn--icon pp-btn--s<?php echo 'delete' === $act ? ' is-danger' : ''; ?>" data-act="<?php echo esc_attr( $act ); ?>" aria-label="<?php echo esc_attr( $obj[ $act ] ?? $act ); ?>" title="<?php echo esc_attr( $obj[ $act ] ?? $act ); ?>"><?php echo podval_pp_icon( $icon ); // phpcs:ignore ?></button>
+						<button type="button" class="pp-btn pp-btn--icon pp-btn--s<?php echo esc_attr( $cls ); ?>" data-act="<?php echo esc_attr( $act ); ?>" aria-label="<?php echo esc_attr( $obj[ $act ] ?? $act ); ?>" title="<?php echo esc_attr( $obj[ $act ] ?? $act ); ?>"><?php echo podval_pp_icon( $icon ); // phpcs:ignore ?><span class="ctor-objbar__l" aria-hidden="true"><?php echo esc_html( $obj[ $act . '_s' ] ?? $obj[ $act ] ?? '' ); ?></span></button>
 					<?php endforeach; ?>
+					<button type="button" class="pp-btn pp-btn--icon pp-btn--s ctor-m ctor-objbar__more" data-act="more" aria-haspopup="menu" aria-expanded="false" aria-controls="ctor-objmore" aria-label="<?php echo esc_attr( $obj['more'] ?? '' ); ?>"><?php echo podval_pp_icon( 'more' ); // phpcs:ignore ?><span class="ctor-objbar__l" aria-hidden="true"><?php echo esc_html( $obj['more'] ?? '' ); ?></span></button>
+					<div class="ctor-objmore ctor-m" id="ctor-objmore" role="menu" hidden>
+						<?php foreach ( array( 'rotate' => 'rotate', 'fit' => 'scale', 'up' => 'forward', 'down' => 'backward', 'frame' => 'frame' ) as $act => $icon ) : ?>
+							<button type="button" role="menuitem" data-act="<?php echo esc_attr( $act ); ?>"><?php echo podval_pp_icon( $icon, 's' ); // phpcs:ignore ?><?php echo esc_html( $obj[ $act ] ?? '' ); ?></button>
+						<?php endforeach; ?>
+					</div>
 				</div>
 			</div>
 
 			<fieldset class="pp-swatches ctor-colors" id="ctor-colors"><legend class="pp-sr"><?php echo esc_html( $c['colors'] ?? '' ); ?></legend></fieldset>
 
 			<div class="ctor-zoomctl">
+				<?php /* Телефон: вместо «+/−» — «Показать всё», пока вид приближен щипком. */ ?>
+				<button type="button" class="pp-btn pp-btn--secondary pp-btn--s ctor-m ctor-zoomfit" data-zoom-fit hidden><?php echo podval_pp_icon( 'scale', 's' ); // phpcs:ignore ?><?php echo esc_html( $c['zoom_fit'] ?? '' ); ?></button>
 				<button type="button" class="pp-btn pp-btn--icon pp-btn--secondary pp-btn--s" data-zoom="1" aria-label="<?php echo esc_attr( $c['zoom_in'] ?? '' ); ?>"><?php echo podval_pp_icon( 'plus', 's' ); // phpcs:ignore ?></button>
 				<button type="button" class="pp-btn pp-btn--icon pp-btn--secondary pp-btn--s" data-zoom="-1" aria-label="<?php echo esc_attr( $c['zoom_out'] ?? '' ); ?>"><?php echo podval_pp_icon( 'minus', 's' ); // phpcs:ignore ?></button>
 				<button type="button" class="pp-btn pp-btn--icon pp-btn--secondary pp-btn--s" id="ctor-frame" aria-pressed="true" aria-label="<?php echo esc_attr( $c['frame_hide'] ?? '' ); ?>" title="<?php echo esc_attr( $c['frame_hide'] ?? '' ); ?>"><?php echo podval_pp_icon( 'frame', 's' ); // phpcs:ignore ?></button>
