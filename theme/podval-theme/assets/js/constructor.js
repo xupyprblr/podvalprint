@@ -1648,6 +1648,7 @@
 			var tiles = [['upload', 'upload', t('m_hub.upload')], ['text', 'text', t('m_hub.text', FONTS.length)], ['templates', 'template', to ? objName(to) : t('m_hub.templates'), to ? 'tpl' : 'templates'], ['layers', 'layers', t('m_hub.layers')]];
 			// «Слои» нужны, когда есть что упорядочить.
 			if (zoneObjs().length < 2) tiles.pop();
+			if (isSleeve(S.zone)) tiles.splice(2, 1);
 			var html = '<h2 class="pp-h pp-h--3">' + esc(t('m_design')) + '</h2><div class="ctor-hub">' + tiles.map(function (x) {
 				return '<button type="button" class="pp-option ctor-hub__tile" data-hub="' + (x[3] || x[0]) + '"><span class="pp-option__icon">' + ic(x[1]) + '</span><span class="pp-option__title">' + esc(t('rail.' + x[0])) + '</span><span class="pp-option__desc">' + esc(x[2]) + '</span></button>';
 			}).join('') + '</div>';
@@ -1790,6 +1791,9 @@
 	var lastPanelSel = null;
 	var keepText = false;
 	function refresh(panels) {
+		// Шаблонов для рукавов нет — на рукаве раздел «Шаблоны» в меню не показываем.
+		var railTpl = root.querySelector('.ctor-rail [data-panel="templates"]');
+		if (railTpl) railTpl.hidden = isSleeve(S.zone);
 		renderZones();
 		renderStage();
 		renderSummary();
@@ -2334,7 +2338,7 @@
 			if (rp === 'templates' && tplObj() && S.panel !== 'tpl') rp = 'tpl';
 			setPanel(rp); syncMnav(); return;
 		}
-		if ((b = e.target.closest('[data-zone]'))) { if (frameEdit) { frameEdit = false; root.classList.remove('is-frame-edit'); } S.zone = b.dataset.zone; S.zoom = 1; if (S.sel && zoneOf(S.sel) !== S.zone) S.sel = null; refresh(true); return; }
+		if ((b = e.target.closest('[data-zone]'))) { if (frameEdit) { frameEdit = false; root.classList.remove('is-frame-edit'); } S.zone = b.dataset.zone; S.zoom = 1; if (S.sel && zoneOf(S.sel) !== S.zone) S.sel = null; if (isSleeve(S.zone) && (S.panel === 'templates' || S.panel === 'tpl')) setPanel('design'); refresh(true); return; }
 		if ((b = e.target.closest('#ctor-objbar [data-act]'))) { act(b.dataset.act); return; }
 		if ((b = e.target.closest('[data-tpl-pick]'))) { tplPlace(b.dataset.tplPick); return; }
 		if ((b = e.target.closest('[data-tpl-group]'))) { tplGroup = b.dataset.tplGroup; renderPanel('templates'); return; }
