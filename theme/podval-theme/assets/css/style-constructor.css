@@ -649,3 +649,6 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 	.ctor-tplpane #tplb-letters.is-ltfull .tplb-lt__view { height: min(56vh, 460px); }
 	.ctor-ltdone { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 61; height: 52px; justify-content: center; gap: 8px; }
 }
+
+/* Рукав: раздел «Шаблоны» скрыт — шаблонов для рукавов нет. */
+.ctor-rail .pp-rail__item[hidden] { display: none; }
