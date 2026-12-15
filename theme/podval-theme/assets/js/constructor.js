@@ -859,7 +859,12 @@
 		var empty = !visible().length;
 		$('ctor-drop').hidden = !empty || !!up;
 		var start = $('ctor-start');
-		if (start) start.hidden = !empty || !!up || sheetOpen();
+		if (start) {
+			start.hidden = !empty || !!up || sheetOpen();
+			/* Шаблоны печатаются на груди или спине — на рукаве эту кнопку не предлагаем. */
+			var stpl = start.querySelector('[data-start="templates"]');
+			if (stpl) stpl.hidden = isSleeve(S.zone);
+		}
 		busy.hidden = !up || !empty;
 		if (up && empty) {
 			var p = Math.round((up.progress || 0) * 100);
@@ -903,6 +908,7 @@
 		var b = visible('back').length > 0;
 		return f && b ? 'both' : (b ? 'back' : 'front');
 	}
+	function isSleeve(z) { return z === 'left' || z === 'right'; }
 	function sleeveCount() { return (visible('left').length ? 1 : 0) + (visible('right').length ? 1 : 0); }
 	function variation(size, side, sleeveYes) {
 		var sv = C.side[side];
@@ -1268,6 +1274,8 @@
 			if (zoneOf(old.id) !== S.zone) S.zone = zoneOf(old.id);
 		} else {
 			if (old) { var z0 = zoneOf(old.id); S.objs[z0] = S.objs[z0].filter(function (x) { return x !== old; }); }
+			/* Шаблонов для рукавов нет: с рукава шаблон встаёт на перед. */
+			if (isSleeve(S.zone)) { S.zone = 'front'; S.zoom = 1; if (frameEdit) { frameEdit = false; root.classList.remove('is-frame-edit'); } }
 			var w = parseFloat(api.templates[id].printWidthCm) || 30;
 			var o = { id: uid('o'), type: 'tpl', tplId: id, x: 0, y: 0, w: w, h: w, rot: 0, fresh: true };
 			S.objs[S.zone].push(o);
