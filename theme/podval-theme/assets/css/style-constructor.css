@@ -625,9 +625,10 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 	.ctor-tplpane.tplb-app .tplb-step__body { margin-top: 0; }
 
 	/* Слово: пресеты — одной прокручиваемой строкой, подсказку заменяет лента букв ниже. */
-	.ctor-tplpane .tplb-field.is-word .tplb-presets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 0 16px 2px; }
-	.ctor-tplpane .tplb-field.is-word .tplb-presets::-webkit-scrollbar { display: none; }
-	.ctor-tplpane .tplb-field.is-word .tplb-preset { flex: none; }
+	/* Варианты надписей — одной прокручиваемой строкой во всех шаблонах. */
+	.ctor-tplpane .tplb-field .tplb-presets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 0 16px 2px; }
+	.ctor-tplpane .tplb-field .tplb-presets::-webkit-scrollbar { display: none; }
+	.ctor-tplpane .tplb-field .tplb-preset { flex: none; }
 	.ctor-tplpane .tplb-fields--media .tplb-field__hint { display: none; }
 	.ctor-tplpane .tplb-fields--media { margin-bottom: 8px; padding-bottom: 0; }
 
