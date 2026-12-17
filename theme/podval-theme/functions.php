@@ -1653,6 +1653,15 @@ function podval_handle_print_upload() {
         if ( $imgsize ) {
             $meta['width']  = $imgsize[0];
             $meta['height'] = $imgsize[1];
+            // Фото с телефона хранится «лёжа» с EXIF-меткой поворота: браузер его
+            // поворачивает, getimagesize() — нет. Для поворота на 90° меняем стороны.
+            if ( IMAGETYPE_JPEG === $imgsize[2] && function_exists( 'exif_read_data' ) ) {
+                $exif = @exif_read_data( $dest_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                if ( ! empty( $exif['Orientation'] ) && (int) $exif['Orientation'] >= 5 ) {
+                    $meta['width']  = $imgsize[1];
+                    $meta['height'] = $imgsize[0];
+                }
+            }
         }
     }
     $meta['filesize'] = filesize( $dest_path );

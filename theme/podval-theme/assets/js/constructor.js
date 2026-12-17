@@ -168,6 +168,33 @@
 				return o && (o.type === 'text' || ok[o.up]);
 			});
 		});
+		S.uploads.forEach(fixTurned);
+	}
+
+	/* Раньше размеры фото брались с сервера без учёта EXIF-поворота: фото с телефона
+	   получало перевёрнутые стороны и вставало на макет сплюснутым. Выправляем такие
+	   загрузки и их объекты, сохраняя ширину и центр. */
+	function fixTurned(u) {
+		if (!u.w || !u.h || u.w === u.h || u.ext === 'svg' || !u.src) return;
+		var im = new Image();
+		im.onload = function () {
+			var nw = im.naturalWidth, nh = im.naturalHeight;
+			if (!nw || !nh || (nw > nh) === (u.w > u.h)) return;
+			var ar0 = u.h / u.w;
+			u.w = nw; u.h = nh;
+			var ar = nh / nw;
+			Object.keys(S.objs).forEach(function (z) {
+				S.objs[z].forEach(function (o) {
+					if (o.type !== 'image' || o.up !== u.id || Math.abs(o.h / o.w - ar0) > 0.02) return;
+					var cy = o.y + o.h / 2;
+					o.h = o.w * ar;
+					o.y = cy - o.h / 2;
+				});
+			});
+			save();
+			refresh(true);
+		};
+		im.src = u.src;
 	}
 
 	/* Предвыбор с карточки товара: #model=…&size=…&color=… */
@@ -1832,13 +1859,21 @@
 		S.error = null;
 		var u = { id: uid('u'), name: file.name, ext: ext, size: file.size, status: 'loading', progress: 0, zone: zkey, w: 0, h: 0, src: '' };
 		S.uploads.push(u);
+		/* Размеры меряет браузер: он учитывает EXIF-поворот фото с телефона, сервер — нет.
+		   Пока картинка не измерена, ставить её на макет рано — пропорции будут неверными. */
+		var probing = false, afterProbe = null;
 		if (DRAWABLE.indexOf(ext) > -1) {
 			u.local = URL.createObjectURL(file);
 			u.src = u.local;
+			probing = true;
 			var probe = new Image();
-			probe.onload = function () {
-				if (ext !== 'svg') { u.w = probe.naturalWidth; u.h = probe.naturalHeight; }
-				u.ar = probe.naturalWidth ? probe.naturalHeight / probe.naturalWidth : 1;
+			probe.onload = probe.onerror = function () {
+				if (probe.naturalWidth) {
+					if (ext !== 'svg') { u.w = probe.naturalWidth; u.h = probe.naturalHeight; }
+					u.ar = probe.naturalHeight / probe.naturalWidth;
+				}
+				probing = false;
+				if (afterProbe) { var f = afterProbe; afterProbe = null; f(); }
 			};
 			probe.src = u.local;
 		}
@@ -1879,10 +1914,10 @@
 			u.url = data.url;
 			u.remote = data.can_preview ? data.url : (data.preview || '');
 			if (!u.src) u.src = u.remote;
-			if (data.width && data.height) { u.w = data.width; u.h = data.height; }
 			u.status = 'ready';
 			u.progress = 1;
 			var finish = function () {
+				if (!u.w && data.width && data.height) { u.w = data.width; u.h = data.height; }
 				if (!u.w && u.src) {
 					var im = new Image();
 					im.onload = function () { u.ar = im.naturalHeight / (im.naturalWidth || 1); place(); };
@@ -1897,7 +1932,7 @@
 				addImage(u, zkey);
 				save();
 			};
-			finish();
+			if (probing) afterProbe = finish; else finish();
 		}
 	}
 
