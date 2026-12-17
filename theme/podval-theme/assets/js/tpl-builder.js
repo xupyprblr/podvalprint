@@ -6825,6 +6825,20 @@
 	/* ───────────────────────── Инициализация ───────────────────────── */
 
 	function init() {
+		// Крупный кадр меряется по своей панели. Пока панель скрыта (другой
+		// раздел конструктора, свёрнутая шторка), мерить нечего — пересчитываем,
+		// когда она получает размер или меняет его (кадр на весь экран).
+		if (el.letters && window.ResizeObserver) {
+			var ltW = 0, ltH = 0;
+			new ResizeObserver(function () {
+				var w = el.letters.clientWidth, h = el.letters.clientHeight;
+				if (!w || (w === ltW && h === ltH)) return;
+				ltW = w; ltH = h;
+				if (!photoPanelOn()) return;
+				if (isLettersTpl()) syncLetterView(); else syncSlotView(letterIdx());
+			}).observe(el.letters);
+		}
+
 		// Дефолты изделия
 		Object.keys(CFG.garment).forEach(function (f) {
 			state.garment[f] = CFG.garment[f].default;
