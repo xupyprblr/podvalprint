@@ -672,3 +672,9 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 	.ctor-tplpane #tplb-layouts .tplb-laytile__mini { margin-bottom: 3px; }
 	.ctor-tplpane #tplb-layouts .tplb-laytile__label { font-size: 10px; line-height: 1.2; }
 }
+
+@media (max-width: 767px) {
+	/* У ячеек фото раскладка уже стоит над карточками — «Загрузить сразу несколько»
+	   уходит под них, чтобы карточки были видны в низкой шторке. */
+	.ctor-tplpane .is-photopanel #tplb-letters:not(.is-ltfull) .tplb-lt__more { order: 1; }
+}
