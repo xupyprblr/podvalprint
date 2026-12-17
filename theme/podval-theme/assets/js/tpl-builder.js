@@ -1761,7 +1761,12 @@
 		return !(lay && lay.free);
 	}
 	function slotBox(i) {
-		return el.art ? el.art.querySelector('[data-crop="' + i + '"]') : null;
+		if (!el.art) return null;
+		var box = el.art.querySelector('[data-crop="' + i + '"]');
+		if (box) return box;
+		// Фото ещё нет — рамка ячейки, в которой стоит заглушка.
+		var v = el.art.querySelector('[data-void="' + i + '"]');
+		return v ? v.parentElement : null;
 	}
 
 	function letterIdx() {
@@ -2201,9 +2206,11 @@
 	function cellCls(p) { return p ? (p.pending ? ' is-loading' : '') : ' is-empty'; }
 
 	function photoHtml(p, emptyHtml, i) {
-		if (!p) return emptyHtml;
+		// data-void — метка пустой ячейки: по ней панель фото находит рамку
+		// ячейки, пока фото нет (slotBox).
+		if (!p) return emptyHtml.replace(/^<span/, '<span data-void="' + (i || 0) + '"');
 		if (p.pending || !p.url) {
-			return '<span class="tplp-loading" role="status" aria-label="Фото загружается">' +
+			return '<span class="tplp-loading" data-void="' + (i || 0) + '" role="status" aria-label="Фото загружается">' +
 				'<span class="tplp-loading__spin" aria-hidden="true"></span>' +
 				'<span class="tplp-loading__txt">загрузка…</span></span>';
 		}
