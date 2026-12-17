@@ -661,3 +661,14 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 .ctor-tplpane .tplb-step--media.is-photopanel #tplb-media-texts { order: 3; }
 .ctor-tplpane .tplb-step--media.is-photopanel #tplb-tone { order: 4; }
 .ctor-tplpane .tplb-step--media.is-photopanel #tplb-later { order: 5; }
+
+@media (max-width: 767px) {
+	/* Телефон: раскладки — одной прокручиваемой строкой маленьких плиток, чтобы
+	   карточки фото были видны в низкой шторке (как пресеты слова у букв). */
+	.ctor-tplpane #tplb-layouts { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
+	.ctor-tplpane #tplb-layouts[hidden] { display: none; }
+	.ctor-tplpane #tplb-layouts::-webkit-scrollbar { display: none; }
+	.ctor-tplpane #tplb-layouts .tplb-laytile { flex: 0 0 72px; width: 72px; padding: 5px; }
+	.ctor-tplpane #tplb-layouts .tplb-laytile__mini { margin-bottom: 3px; }
+	.ctor-tplpane #tplb-layouts .tplb-laytile__label { font-size: 10px; line-height: 1.2; }
+}

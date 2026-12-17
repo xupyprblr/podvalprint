@@ -3154,7 +3154,7 @@ html.tplc-lock body { overflow: hidden; overscroll-behavior: none; }
 .tplb-app .tplb-lt__range:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 .tplb-app .tplb-lt__range:disabled { opacity: .4; cursor: default; }
 .tplb-app .tplb-lt__acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tplb-app .tplb-lt__acts .pp-switch { justify-content: center; }
+.tplb-app .tplb-lt__acts .pp-switch { justify-content: center; white-space: nowrap; }
 .tplb-app .tplb-lt__note { margin: 0; }
 .tplb-app .tplb-lt__more { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: -8px; }
 .tplb-app .tplb-lt__more .pp-btn--text { padding-left: 0; padding-right: 0; }
