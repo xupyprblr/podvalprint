@@ -2000,6 +2000,7 @@
 		}
 	}
 
+	var slotRetry = 0;
 	/** Крупный кадр ячейки: пропорции — как у ячейки в превью, без маски. */
 	function syncSlotView(cur) {
 		applyCrops();
@@ -2008,6 +2009,11 @@
 		if (!glyph) return;
 		var cell = slotBox(cur);
 		if (!cell || !cell.clientWidth || !cell.clientHeight) { glyph.hidden = true; return; }
+		// Панель ещё не разложена (только что показана) — мерим в следующем кадре.
+		if (view.clientWidth < 120) {
+			if (!slotRetry) slotRetry = window.requestAnimationFrame(function () { slotRetry = 0; if (view.isConnected && view.clientWidth >= 120) syncSlotView(letterIdx()); });
+			return;
+		}
 		glyph.hidden = false;
 		glyph.classList.add('is-rect');
 		var a = cell.clientWidth / cell.clientHeight;
@@ -6839,7 +6845,10 @@
 			var ltW = 0, ltH = 0;
 			new ResizeObserver(function () {
 				var w = el.letters.clientWidth, h = el.letters.clientHeight;
-				if (!w || (w === ltW && h === ltH)) return;
+				// Скрытая панель обнуляет память: после показа кадр мерится заново,
+				// даже если размер панели тот же.
+				if (!w) { ltW = ltH = 0; return; }
+				if (w === ltW && h === ltH) return;
 				ltW = w; ltH = h;
 				if (!photoPanelOn()) return;
 				if (isLettersTpl()) syncLetterView(); else syncSlotView(letterIdx());
