@@ -1017,7 +1017,7 @@
 
 		var hint = st.hint ? '<span class="tplb-optrow__hint">' + esc(st.hint) + '</span>' : '';
 
-		return '<div class="tplb-optrow' + (st.major ? ' is-major' : '') + '">' +
+		return '<div class="tplb-optrow' + (st.major ? ' is-major' : '') + '" data-row="' + esc(key) + '">' +
 			'<span class="tplb-optrow__label">' + esc(st.label) + '</span>' +
 			'<div class="tplb-optrow__opts">' + opts + '</div>' + hint + '</div>';
 	}
@@ -1750,6 +1750,20 @@
 
 	function isLettersTpl() { var t = tpl(); return !!t && 'letters' === t.engine; }
 
+	/* Панель «карточки фото + крупный кадр» — как у букв, но для ячеек коллажа
+	   и одиночного фото. Только во встроенном режиме конструктора: в отдельном
+	   редакторе остаются ячейки и окно кадрирования. Свободной сетке (число
+	   ячеек растёт с фото) панель не подходит. */
+	function photoPanelOn() {
+		if (isLettersTpl()) return true;
+		if (!EMBED || !cropSupported()) return false;
+		var lay = activeLayout();
+		return !(lay && lay.free);
+	}
+	function slotBox(i) {
+		return el.art ? el.art.querySelector('[data-crop="' + i + '"]') : null;
+	}
+
 	function letterIdx() {
 		var n = state.slots.length;
 		var i = state.letterIdx | 0;
@@ -1769,9 +1783,13 @@
 
 	function renderLetterPanel() {
 		var box = el.letters;
-		var on = isLettersTpl();
+		var isLt = isLettersTpl();
+		var on = photoPanelOn();
 		var media = stepNode('layout');
-		if (media) media.classList.toggle('is-letters', on);
+		if (media) {
+			media.classList.toggle('is-letters', isLt);
+			media.classList.toggle('is-photopanel', on && !isLt);
+		}
 		if (!box) return;
 		if (!on || !state.slots.length) {
 			box.hidden = true;
@@ -1804,7 +1822,7 @@
 			}
 			return '<button type="button" role="tab" class="pp-size tplb-lt__tab' + (i === cur ? ' is-filled' : '') + '"' +
 				' aria-selected="' + (i === cur ? 'true' : 'false') + '" tabindex="' + (i === cur ? '0' : '-1') + '" data-lt="' + i + '">' +
-				'<span class="pp-size__name">' + esc(d.char) + '</span>' + st + '</button>';
+				'<span class="pp-size__name">' + esc(isLt ? d.char : (defs.length < 2 ? lc('photo_one') : String(i + 1))) + '</span>' + st + '</button>';
 		}).join('');
 
 		var state_cls = ready ? ' is-ready' : (p ? ' is-loading' : ' is-empty');
@@ -1812,9 +1830,9 @@
 		var dis = ready ? '' : ' disabled';
 
 		box.innerHTML =
-			'<div class="tplb-lt__tabs" role="tablist" aria-label="' + esc(lc('tabs')) + '" style="--n:' + defs.length + '">' + tabs + '</div>' +
+			'<div class="tplb-lt__tabs' + (!isLt && defs.length < 2 ? ' is-one' : '') + '" role="tablist" aria-label="' + esc(lc(isLt ? 'tabs' : 'tabs_photo')) + '" style="--n:' + (isLt ? defs.length : Math.min(defs.length, 5)) + '">' + tabs + '</div>' +
 			'<div class="tplb-lt__head">' +
-				'<b class="tplb-lt__name">' + esc(lcf('letter', [defs[cur].char])) + '</b>' +
+				'<b class="tplb-lt__name">' + esc(isLt ? lcf('letter', [defs[cur].char]) : (defs.length < 2 ? lc('photo_one') : lcf('photo', [cur + 1]))) + '</b>' +
 				'<span class="pp-label pp-muted">' + esc(lcf('count', [readyCount(), defs.length])) + '</span>' +
 			'</div>' +
 			'<div class="tplb-lt__view pp-corners' + state_cls + (mono ? ' is-mono' : '') + '" data-ltview' +
@@ -1838,11 +1856,11 @@
 					(p ? LT_ICO.swap + esc(lc('replace')) : LT_ICO.upload + esc(lc('upload'))) + '</button>' +
 				(hasTone ? '<label class="pp-switch tplb-lt__mono"><input type="checkbox" role="switch" data-ltmono' + (mono ? ' checked' : '') + '>' + esc(lc('mono')) + '</label>' : '') +
 			'</div>' +
-			'<p class="pp-small tplb-lt__note">' + esc(lc('note')) + '</p>' +
+			'<p class="pp-small tplb-lt__note">' + esc(lc(isLt ? 'note' : 'note_photo')) + '</p>' +
 			'<div class="tplb-lt__more">' +
-				'<button type="button" class="pp-btn pp-btn--text pp-btn--s" data-ltmany>' + esc(lc('many')) + '</button>' +
+				(defs.length > 1 ? '<button type="button" class="pp-btn pp-btn--text pp-btn--s" data-ltmany>' + esc(lc('many')) + '</button>' : '') +
 				(ready ? '<button type="button" class="pp-btn pp-btn--text pp-btn--s" data-ltdel>' + esc(lc('remove')) + '</button>' : '') +
-				(stepNode('texts') && !stepNode('texts').hidden
+				(isLt && stepNode('texts') && !stepNode('texts').hidden
 					? '<button type="button" class="pp-btn pp-btn--text pp-btn--s" data-ltword>' + esc(lc('word')) + '</button>'
 					: '') +
 			'</div>';
@@ -1875,7 +1893,7 @@
 	}
 
 	function letterFrame(i) {
-		var s = letterSpan(i);
+		var s = isLettersTpl() ? letterSpan(i) : slotBox(i);
 		return s && s.offsetWidth && s.offsetHeight ? { w: s.offsetWidth, h: s.offsetHeight } : { w: 1, h: 1 };
 	}
 
@@ -1925,11 +1943,12 @@
 	 * известны только после applySolidLetters.
 	 */
 	function syncLetterView() {
-		if (!isLettersTpl()) return;
+		if (!photoPanelOn()) return;
 		// Во встроенном режиме на холсте конструктора не это превью, а растр
 		// слоя: сдвиг и масштаб кадра должны его перерисовать.
 		if (EMBED) embedChanged();
 		var cur = letterIdx();
+		if (!isLettersTpl()) { syncSlotView(cur); return; }
 		var wrap = el.art && el.art.querySelector('.tplp-letters');
 		if (wrap) {
 			Array.prototype.forEach.call(wrap.querySelectorAll('.tplp-letter'), function (span, i) {
@@ -1974,6 +1993,28 @@
 		} else {
 			glyph.style.backgroundImage = '';
 		}
+	}
+
+	/** Крупный кадр ячейки: пропорции — как у ячейки в превью, без маски. */
+	function syncSlotView(cur) {
+		applyCrops();
+		var view = el.letters && el.letters.querySelector('[data-ltview]');
+		var glyph = view && view.querySelector('[data-ltglyph]');
+		if (!glyph) return;
+		var cell = slotBox(cur);
+		if (!cell || !cell.clientWidth || !cell.clientHeight) { glyph.hidden = true; return; }
+		glyph.hidden = false;
+		glyph.classList.add('is-rect');
+		var a = cell.clientWidth / cell.clientHeight;
+		var maxW = Math.max(40, view.clientWidth - 72);
+		var maxH = Math.max(40, view.clientHeight - 64);
+		var h = Math.min(maxH, maxW / a);
+		var w = h * a;
+		glyph.style.width = w.toFixed(1) + 'px';
+		glyph.style.height = h.toFixed(1) + 'px';
+		var p = photoFor(cur);
+		if (photoReady(p)) paintLetterBg(glyph, p, w, h);
+		else glyph.style.backgroundImage = '';
 	}
 
 	function bindLetterPanel(box, cur) {
@@ -3867,10 +3908,11 @@
 
 		// Подсказка справа от заголовка шага (data-hint из copy-data;
 		// у шага фото в шаблоне из букв — своя).
-		var lettersPick = !!cur && 'layout' === cur.dataset.step && isLettersTpl();
+		var panelPick = !!cur && 'layout' === cur.dataset.step && photoPanelOn();
+		var lettersPick = panelPick && isLettersTpl();
 		// Со словом в том же шаге подсказку несёт само поле слова.
 		var lettersMerged = lettersPick && !!(tpl() && tpl().mergeTexts);
-		var hintText = cur ? (lettersMerged ? '' : lettersPick ? lc('hint') : (cur.dataset.hint || '')) : '';
+		var hintText = cur ? (lettersMerged ? '' : lettersPick ? lc('hint') : panelPick ? lc('hint_photo') : (cur.dataset.hint || '')) : '';
 		var head = cur && cur.querySelector('.tplb-step__head');
 		if (head) {
 			var hint = head.querySelector('.tplb-step__hint');
@@ -5000,6 +5042,8 @@
 		capPreviewAspect();
 		syncPeekHeight();
 		applyCrops();
+		// Кадр ячейки в панели: её пропорции известны только после подгона.
+		if (t.engine !== 'letters' && photoPanelOn()) syncSlotView(letterIdx());
 	}
 
 

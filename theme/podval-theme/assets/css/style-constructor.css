@@ -652,3 +652,12 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 
 /* Рукав: раздел «Шаблоны» скрыт — шаблонов для рукавов нет. */
 .ctor-rail .pp-rail__item[hidden] { display: none; }
+
+/* Шаблон с ячейками фото (коллаж, одно фото, «PAPA и фото»): сначала раскладка,
+   потом карточки фото с кадром, потом надписи шага и опции фото. */
+.ctor-tplpane .tplb-step--media.is-photopanel .tplb-step__body > * { order: 6; }
+.ctor-tplpane .tplb-step--media.is-photopanel #tplb-layouts { order: 1; }
+.ctor-tplpane .tplb-step--media.is-photopanel #tplb-letters { order: 2; }
+.ctor-tplpane .tplb-step--media.is-photopanel #tplb-media-texts { order: 3; }
+.ctor-tplpane .tplb-step--media.is-photopanel #tplb-tone { order: 4; }
+.ctor-tplpane .tplb-step--media.is-photopanel #tplb-later { order: 5; }

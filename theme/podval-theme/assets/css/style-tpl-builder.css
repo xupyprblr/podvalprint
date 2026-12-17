@@ -3185,3 +3185,14 @@ html.tplc-lock body { overflow: hidden; overscroll-behavior: none; }
 /* Прогресс загрузки фото: в ячейке и в кадре буквы. */
 .tplb-slot__prog { position: absolute; left: 8px; right: 8px; bottom: 8px; width: auto; height: 4px; }
 .tplb-lt__prog { position: absolute; left: 14px; right: 14px; bottom: 34px; width: auto; height: 4px; }
+
+/* ── Та же панель для ячеек коллажа и одиночного фото (встроенный конструктор) ──
+   Ячейки, общая загрузка и оговорка про окно кадра не нужны; строку «Тон фото»
+   заменяет переключатель «Ч/б фото» в панели, остальные опции фото остаются. */
+.tplb-app .tplb-step.is-photopanel .tplb-drop,
+.tplb-app .tplb-step.is-photopanel .tplb-slots,
+.tplb-app .tplb-step.is-photopanel .tplb-crop-note,
+.tplb-app .tplb-step.is-photopanel .tplb-step__counter,
+.tplb-app .tplb-step.is-photopanel .tplb-styles--tone [data-row="photo_tone"] { display: none; }
+.tplb-app .tplb-lt__tabs.is-one { display: none; }
+.tplb-app .tplb-lt__glyph.is-rect { border-radius: 2px; }
