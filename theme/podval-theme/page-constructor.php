@@ -100,7 +100,11 @@ $tools = array(
 					<div class="tplb-steps ctor-tplsteps" id="tplb-steps" hidden>
 						<?php get_template_part( 'template-parts/tpl-builder/steps', null, array( 'templates' => array(), 'c' => (array) podval_copy( 'tpl_builder' ) ) ); ?>
 					</div>
-					<button type="button" class="pp-btn pp-btn--primary pp-btn--block tplb-next ctor-tplpane__next" id="tplb-next" hidden><span class="tplb-next__label"></span><?php echo podval_pp_icon( 'arrow-right', 's' ); // phpcs:ignore ?></button>
+					<?php /* Телефон: полосы шагов нет — назад ведёт кнопка рядом с «Дальше». */ ?>
+					<div class="ctor-tplpane__nav" id="tplb-nav">
+						<button type="button" class="pp-btn pp-btn--secondary ctor-m ctor-tplpane__prev" id="tplb-prev" hidden><?php echo podval_pp_icon( 'chevron-left', 's' ); // phpcs:ignore ?><span class="tplb-prev__label"></span></button>
+						<button type="button" class="pp-btn pp-btn--primary pp-btn--block tplb-next ctor-tplpane__next" id="tplb-next" hidden><span class="tplb-next__label"></span><?php echo podval_pp_icon( 'arrow-right', 's' ); // phpcs:ignore ?></button>
+					</div>
 					<?php /* Телефон: выход из полноэкранного кадра буквы. */ ?>
 					<button type="button" class="pp-btn pp-btn--primary ctor-m ctor-ltdone" id="ctor-ltdone" hidden><?php echo podval_pp_icon( 'check', 's' ); // phpcs:ignore ?><?php echo esc_html( $c['zone_done'] ?? '' ); ?></button>
 				</div>
