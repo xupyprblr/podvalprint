@@ -3951,6 +3951,20 @@
 				lbl.textContent = 'Дальше: ' + stepLabel(next).toLowerCase();
 			}
 		}
+		// Кнопка «назад» есть только в конструкторе (там на телефоне нет полосы шагов).
+		var prevNode = idx > 0 ? list[idx - 1] : null;
+		var back = $('tplb-prev');
+		if (back) {
+			back.hidden = !prevNode;
+			if (prevNode) {
+				back.dataset.prev = prevNode.dataset.step;
+				back.setAttribute('aria-label', 'Назад: ' + stepLabel(prevNode).toLowerCase());
+				var bl = back.querySelector('.tplb-prev__label') || back;
+				bl.textContent = stepLabel(prevNode);
+			}
+		}
+		var nav = $('tplb-nav');
+		if (nav) nav.classList.toggle('has-next', !!next);
 		if (el.submit) el.submit.hidden = !!next;
 		var foot = document.querySelector('.tplb-panel__foot');
 		if (foot) foot.classList.toggle('is-last', !next);
@@ -3988,6 +4002,10 @@
 		var btn = $('tplb-next');
 		if (btn) {
 			btn.addEventListener('click', function () { goToStep(btn.dataset.next); });
+		}
+		var back = $('tplb-prev');
+		if (back) {
+			back.addEventListener('click', function () { goToStep(back.dataset.prev); });
 		}
 
 		// Клик по букве на превью выбирает её в шаге «Фото».

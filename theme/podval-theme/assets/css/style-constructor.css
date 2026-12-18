@@ -223,8 +223,10 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 .ctor-tplpane.tplb-app .tplb-drop__hint { display: none; }
 .ctor-tplpane.tplb-app .tplb-drop__btn { height: 36px; padding: 0 14px; font-size: 13px; }
 .ctor-tplpane.tplb-app .tplb-slots__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ctor-tplpane__next { margin-top: 16px; }
-.ctor-tplpane__next[hidden] { display: none; }
+.ctor-tplpane__nav { margin-top: 16px; display: flex; gap: 8px; }
+.ctor-tplpane__nav:not(.has-next) { display: none; }
+.ctor-tplpane__next[hidden], .ctor-tplpane__prev[hidden] { display: none; }
+.ctor-tplpane__next { flex: 1; min-width: 0; }
 .ctor-tplhost { position: fixed; left: -10000px; top: 0; width: 520px; pointer-events: none; visibility: hidden; }
 
 /* Панель «Помощь» */
@@ -602,7 +604,13 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 	.ctor-tplpane.tplb-app .tplb-progress .pp-steps__bar { margin-top: 6px; }
 	.ctor-tplpane.tplb-app .tplb-progress .pp-steps__bar button { font-size: 12px; padding-top: 4px; }
 	.ctor-tplpane.tplb-app .tplb-step__title { font-size: 16px; }
-	.ctor-tplpane__next { position: sticky; bottom: 0; z-index: 2; margin-top: 12px; box-shadow: 0 -12px 12px var(--bg); }
+	/* Полоса шагов съедала высоту шторки — на телефоне её нет, шаги листают
+	   «‹ назад» и «Дальше» внизу. */
+	.ctor-tplpane.tplb-app .tplb-progress { display: none; }
+	.ctor-tplpane__nav { position: sticky; bottom: 0; z-index: 2; margin-top: 12px; box-shadow: 0 -12px 12px var(--bg); background: var(--bg); }
+	.ctor-tplpane__nav:has(> :not([hidden])) { display: flex; }
+	.ctor-tplpane__nav:not(:has(> :not([hidden]))) { display: none; }
+	.ctor-tplpane__prev { flex: none; padding-left: 12px; padding-right: 14px; gap: 4px; }
 
 	/* Шапка шаблона в одну строку: «‹ Все шаблоны» и «Сбросить», ниже название.
 	   Заголовок шага повторяет название и строку прогресса — на телефоне не нужен. */
