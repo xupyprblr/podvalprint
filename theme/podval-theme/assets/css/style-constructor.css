@@ -559,7 +559,9 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 	.ctor-objbar > .pp-btn { flex: 1 1 0; width: auto; height: 52px; min-width: 0; flex-direction: column; gap: 3px; padding: 4px 2px; }
 	.ctor-objbar > .pp-btn .pp-icon { width: 20px; height: 20px; }
 	.ctor-objbar__l { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 11px/1.1 var(--font-text); }
-	.ctor-objbar__edit { order: -1; }
+	/* «Изменить» — главное действие: по центру панели и с акцентом. */
+	.ctor-objbar__edit { order: 5; background: var(--accent, #ffd60a); color: var(--ink); border-radius: var(--radius-sm); }
+	.ctor-objbar__edit:hover, .ctor-objbar__edit:active { background: var(--accent-hover, var(--accent, #ffd60a)); }
 	.ctor-objbar > [data-act="delete"] { order: 8; }
 	.ctor-objbar__more { order: 9; }
 	.ctor-objmore { position: absolute; right: 4px; bottom: calc(100% + 6px); min-width: 220px; display: grid; padding: 4px; background: var(--bg); border: 1.5px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow-2); }
