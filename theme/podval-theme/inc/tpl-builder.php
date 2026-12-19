@@ -265,6 +265,13 @@ function podval_tpl_builder_requested() {
  * @return string
  */
 function podval_tpl_builder_url( $product_id, $garment = array() ) {
+	// Шаблон на одну футболку открывается в конструкторе своего дизайна.
+	if ( function_exists( 'podval_ctor_tpl_entry_url' ) ) {
+		$ctor = podval_ctor_tpl_entry_url( $product_id, $garment );
+		if ( $ctor ) {
+			return $ctor;
+		}
+	}
 	$url = add_query_arg( array( 'builder' => 1 ), get_permalink( $product_id ) );
 
 	// Предвыбор изделия уезжает во ФРАГМЕНТ, а не в query-строку.

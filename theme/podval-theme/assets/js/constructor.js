@@ -198,6 +198,9 @@
 	}
 
 	/* Предвыбор с карточки товара: #model=…&size=…&color=… */
+	/* Вход с карточки шаблона: #tpl=…&st=ключ:значение,…&g_color=…&g_type=…&g_size=…&g_side=…
+	   (podval_ctor_tpl_entry_url). Шаблон ставится, когда поднимется его движок (tplBoot). */
+	var startTpl = null;
 	function prefill() {
 		var h = location.hash.replace(/^#/, '');
 		if (!h) return;
@@ -211,10 +214,29 @@
 		};
 		var m = pick(p.get('model'), C.models.map(function (x) { return x.value; }));
 		var c = pick(p.get('color'), C.colors.map(function (x) { return x.value; }));
-		var s = pick(p.get('size'), C.sizes);
+		var s = pick(p.get('size') || p.get('g_size'), C.sizes);
+		// Ключи изделия с карточки шаблона: крой — classic / oversize, цвет — white / black.
+		var gt = p.get('g_type');
+		if (!m && gt) C.models.some(function (x) { if (x.cut === gt) { m = x.value; return true; } return false; });
+		var gc = p.get('g_color');
+		if (!c && gc) {
+			var want = gc === 'black' ? 'чер' : (gc === 'white' ? 'бел' : '');
+			C.colors.some(function (x) { if (want && key(x.value).indexOf(want) === 0) { c = x.value; return true; } return false; });
+		}
 		if (m) S.model = m;
 		if (c) S.color = c;
 		if (s) { S.qty = {}; S.qty[s] = 1; }
+		var side = p.get('g_side');
+		if (side && S.objs[side]) S.zone = side;
+		var tid = p.get('tpl');
+		if (tid) {
+			var st = {};
+			(p.get('st') || '').split(',').forEach(function (pair) {
+				var kv = pair.split(':');
+				if (kv[0] && kv[1]) st[kv[0]] = kv[1];
+			});
+			startTpl = { id: tid, styles: st };
+		}
 		try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
 	}
 
@@ -1349,10 +1371,19 @@
 		if (!api) return;
 		api.on(function (kind) { if (kind === 'progress') tplBusy_(); else { tplBusy_(); tplRender(); } });
 		var o = tplObj();
-		if (!o) return;
-		api.select(o.tplId, o.snap);
-		api.color(tplColor());
-		tplRender();
+		if (o) {
+			api.select(o.tplId, o.snap);
+			api.color(tplColor());
+			tplRender();
+		}
+		// Пришли с карточки шаблона — он сразу на футболке, настройки открыты.
+		var go = startTpl;
+		startTpl = null;
+		if (!go || !api.templates[go.id]) return;
+		var fresh = !(o && o.tplId === go.id);
+		tplPlace(go.id);
+		if (fresh && api.styles) api.styles(go.styles);
+		if (isPhone()) sheet(true);
 	}
 
 	/* ═══════════ фон картинки ═══════════
