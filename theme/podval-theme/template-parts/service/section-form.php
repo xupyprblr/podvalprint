@@ -83,6 +83,7 @@ $tg = podval_sl_tg_url();
 				</div>
 			</div>
 
+			<?php if ( podval_lead_delivery_on() ) : ?>
 			<div class="podval-svc-form__field">
 				<span class="podval-svc-form__label">Получение</span>
 				<?php podval_delivery_render( 'svc_delivery', true ); ?>
@@ -90,6 +91,7 @@ $tg = podval_sl_tg_url();
 					<input type="text" name="svc_delivery_address" placeholder="<?php echo esc_attr( podval_delivery_address_hint() ); ?>" aria-label="<?php echo esc_attr( podval_delivery_address_hint() ); ?>">
 				</div>
 			</div>
+			<?php endif; ?>
 
 			<div class="sl-form__error" role="alert" hidden></div>
 
