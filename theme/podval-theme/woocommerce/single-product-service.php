@@ -121,7 +121,8 @@ $cats = wc_get_product_cat_ids( $product_id );
           </div>
         </div>
 
-        <!-- Доставка (опционально) -->
+        <!-- Доставка: пока скрыта, см. podval_lead_delivery_on() -->
+        <?php if ( podval_lead_delivery_on() ) : ?>
         <div class="podval-svc-form__field">
           <span class="podval-svc-form__label">Получение</span>
           <?php podval_delivery_render( 'svc_delivery', true ); ?>
@@ -129,6 +130,7 @@ $cats = wc_get_product_cat_ids( $product_id );
             <input type="text" name="svc_delivery_address" placeholder="<?php echo esc_attr( podval_delivery_address_hint() ); ?>" aria-label="<?php echo esc_attr( podval_delivery_address_hint() ); ?>">
           </div>
         </div>
+        <?php endif; ?>
 
         <button type="submit" class="podval-svc__btn-primary" style="width:100%;justify-content:center;padding:18px 24px;margin-top:8px;">
           Оставить заявку
