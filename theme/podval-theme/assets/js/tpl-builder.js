@@ -846,6 +846,172 @@
 			: (f.hint || '');
 	}
 
+	/**
+	 * Подпись поля по варианту: одно поле может стоять в разных местах
+	 * принта («Дата» под коллажем и она же под штрихкодом). `labels` —
+	 * подписи по номеру ветки `when`, без своей — общая `label`.
+	 * Зеркало серверной podval_tpl_text_label().
+	 */
+	function fieldLabel(f) {
+		var m = matchedBranch(f && f.when);
+		if (m && f.labels && f.labels[m.i] != null && f.labels[m.i] !== '') return String(f.labels[m.i]);
+		return f ? f.label : '';
+	}
+
+	/** Ветка условия, по которой элемент сейчас виден: { i, w } или null. */
+	function matchedBranch(when) {
+		if (!when) return null;
+		if (Array.isArray(when)) {
+			for (var i = 0; i < when.length; i++) {
+				if (whenMatches(when[i])) return { i: i, w: when[i] };
+			}
+			return null;
+		}
+		return whenMatches(when) ? { i: 0, w: when } : null;
+	}
+
+	/**
+	 * Порядок блоков шага «Текст». Поле или строка, которые включает
+	 * переключатель X (X есть в их `when`), идут сразу после блока с X
+	 * и после уже стоящих там зависимых, а не там, где их объявили.
+	 * Иначе «Подпись под штрихкодом» стояла выше «Блока слева», от
+	 * которого зависит, и пропадала у человека над головой.
+	 * Переключатели `major` якорем не считаются: они меняют весь вид,
+	 * и от них зависит почти всё — порядок объявления там и есть порядок.
+	 */
+	function orderUnits(t, units) {
+		var owner = {};
+		units.forEach(function (u) { u.keys.forEach(function (k) { owner[k] = u; }); });
+
+		units.forEach(function (u) {
+			u.host = null;
+			var m = matchedBranch(u.when);
+			if (!m) return;
+			var keys = Object.keys(m.w).filter(function (k) {
+				var s = t.styles && t.styles[k];
+				return s && !s.major && owner[k] && owner[k] !== u;
+			});
+			if (keys.length) u.host = owner[keys[keys.length - 1]];
+		});
+
+		function dependsOn(u, h) {
+			for (var p = u.host, n = 0; p && n < 20; p = p.host, n++) {
+				if (p === h) return true;
+			}
+			return false;
+		}
+
+		var out = units.filter(function (u) { return !u.host; });
+		var pending = units.filter(function (u) { return !!u.host; });
+		var moved = true;
+		while (pending.length && moved) {
+			moved = false;
+			pending = pending.filter(function (u) {
+				var at = out.indexOf(u.host);
+				if (at < 0) return true;
+				var i = at + 1;
+				while (i < out.length && dependsOn(out[i], u.host)) i++;
+				out.splice(i, 0, u);
+				moved = true;
+				return false;
+			});
+		}
+		// Цикл в условиях (X зависит от Y, Y от X) — ставим как объявлены.
+		return out.concat(pending);
+	}
+
+	/** Образец, который человек ещё не трогал: на принте — пример, не его текст. */
+	function isSampleUntouched(key, f) {
+		var val = state.texts[key] || '';
+		return !!f.sample && !state.textsTouched[key] && val !== '' && val === (f.default || '');
+	}
+
+	/** Можно ли убрать строку с принта крестиком. */
+	function isClearable(f) {
+		return f.clearable != null ? !!f.clearable : !f.required;
+	}
+
+	/** Классы поля после ввода: образец, пустое — без перерисовки шага. */
+	function markField(key) {
+		var t = tpl();
+		var f = t && t.texts[key];
+		var box = el.texts && el.texts.querySelector('.tplb-field[data-fkey="' + key + '"]');
+		if (!f || !box) return;
+		var empty = !(state.texts[key] || '');
+		box.classList.toggle('is-sample', isSampleUntouched(key, f));
+		box.classList.toggle('is-empty', empty);
+	}
+
+	function textFieldHtml(key, f) {
+		var val = state.texts[key] || '';
+		var locked = !!f.locked && (f.presets || []).length;
+		var label = fieldLabel(f);
+		// «обязательно» — только пока поле пустое: у заполненного это шум,
+		// а у поля из списка (locked) пустым оно не бывает вовсе.
+		var req = f.required ? ' <em class="tplb-req">обязательно</em>' : '';
+		var cls = (val ? '' : ' is-empty') + (isSampleUntouched(key, f) ? ' is-sample' : '');
+
+		// Подсветка выбранного — у locked-поля и у слова: для слова
+		// пресеты — основное управление, ввод вторичен.
+		var markActive = locked || f.type === 'word';
+		var presets = (f.presets || []).map(function (p) {
+			return '<button type="button" class="tplb-preset' + (markActive && p === val ? ' is-active' : '') +
+				'" data-field="' + esc(key) + '" data-val="' + esc(p) + '">' + esc(p) + '</button>';
+		}).join('');
+
+		// Заблокированное поле: только выбор из списка, свободного ввода нет.
+		// Значение едет в скрытом input, чтобы разметка и обработчики совпадали.
+		if (locked) {
+			return '<div class="tplb-field is-locked" data-fkey="' + esc(key) + '">' +
+				'<label>' + esc(label) + '</label>' +
+				(f.hint ? '<div class="tplb-field__meta"><span class="tplb-field__hint">' + esc(f.hint) + '</span></div>' : '') +
+				'<div class="tplb-presets">' + presets + '</div>' +
+				'<input type="hidden" data-field="' + esc(key) + '" value="' + esc(val) + '">' +
+				'</div>';
+		}
+
+		// Слово из фото: крупные пресеты + своё слово. Ввод показывает
+		// текущее слово целиком, правка в нём и есть «своё».
+		if (f.type === 'word') {
+			return '<div class="tplb-field is-word' + cls + '" data-fkey="' + esc(key) + '">' +
+				'<label for="tplf-' + esc(key) + '">' + esc(label) + req + '</label>' +
+				(presets ? '<div class="tplb-presets">' + presets + '</div>' : '') +
+				'<div class="tplb-word-own">' +
+				'<span class="tplb-word-own__label">или своё</span>' +
+				'<input type="text" id="tplf-' + esc(key) + '" data-field="' + esc(key) + '" ' +
+				'maxlength="' + f.max + '" value="' + esc(val) + '" autocomplete="off" spellcheck="false" ' +
+				'placeholder="' + esc(f.default || '') + '">' +
+				'<span class="tplb-field__count" data-count="' + esc(key) + '">' + val.length + '/' + f.max + '</span>' +
+				'</div>' +
+				(f.hint ? '<div class="tplb-field__meta"><span class="tplb-field__hint" data-hint="' + esc(key) + '">' +
+					esc(f.hint) + '</span></div>' : '') +
+				'</div>';
+		}
+
+		// Образец помечается в самом поле: серым курсивом и меткой «пример»,
+		// иначе «ВАШЕ ИМЯ» выглядит как уже введённый текст. Крестик убирает
+		// необязательную строку с принта — это тоже ответ, не ошибка.
+		var clear = isClearable(f);
+		return '<div class="tplb-field' + cls + (clear ? ' is-clearable' : '') + '" data-fkey="' + esc(key) + '">' +
+			'<label for="tplf-' + esc(key) + '">' + esc(label) + req + '</label>' +
+			'<div class="tplb-input">' +
+			'<input type="text" id="tplf-' + esc(key) + '" data-field="' + esc(key) + '" ' +
+			'maxlength="' + f.max + '" value="' + esc(val) + '" ' +
+			'placeholder="' + esc(f.default || '') + '">' +
+			(f.sample ? '<span class="tplb-input__tag" aria-hidden="true">' + esc(lc('text_sample')) + '</span>' : '') +
+			(clear ? '<button type="button" class="tplb-input__clear" data-clear="' + esc(key) + '" ' +
+				'aria-label="' + esc(lc('text_clear')) + ': ' + esc(label) + '" title="' + esc(lc('text_clear')) + '">' +
+				'<span aria-hidden="true">×</span></button>' : '') +
+			'</div>' +
+			'<div class="tplb-field__meta">' +
+			'<span class="tplb-field__hint">' + esc(f.hint || '') + '</span>' +
+			'<span class="tplb-field__count" data-count="' + esc(key) + '">' + val.length + '/' + f.max + '</span>' +
+			'</div>' +
+			(clear ? '<div class="tplb-field__gone">' + esc(lc('text_gone')) + '</div>' : '') +
+			(presets ? '<div class="tplb-presets">' + presets + '</div>' : '') +
+			'</div>';
+	}
+
 	function renderTexts() {
 		var t = tpl();
 		if (!t) return;
@@ -863,86 +1029,41 @@
 		// Строки опций, привязанные к полю через `after`, выводятся прямо
 		// под ним. Раньше все настройки лежали общим списком в конце шага,
 		// и связь «эта кнопка меняет вон то поле» приходилось угадывать.
-		function attachedStyles(field) {
+		function attachedKeys(field) {
 			return Object.keys(t.styles || {}).filter(function (k) {
 				return t.styles[k].after === field &&
 					!isPhotoStyle(k) &&
 					whenMatches(t.styles[k].when);
-			}).map(function (k) {
-				return styleRowHtml(t, k);
-			}).join('');
+			});
 		}
 
-		// Встроенный конструктор: отдельного шага «Стиль» нет — его строки
-		// в шаге «Текст». Переключатели вида макета (major) — первыми, они
-		// меняют набор полей ниже; остальные — в конце.
-		function looseStyles(major) {
-			if (!EMBED) return '';
-			return Object.keys(t.styles || {}).filter(function (k) {
+		// Блоки шага: поле вместе с прижатыми к нему опциями или отдельная
+		// строка опций. Встроенный конструктор: отдельного шага «Стиль» нет,
+		// его строки тоже здесь. Переключатели вида макета (major) — первыми,
+		// они меняют набор полей ниже; остальные — в конце.
+		var units = [];
+		function looseUnits(major) {
+			if (!EMBED) return;
+			Object.keys(t.styles || {}).forEach(function (k) {
 				var s = t.styles[k];
-				return !s.after && !isPhotoStyle(k) && !!s.major === major && whenMatches(s.when);
-			}).map(function (k) { return styleRowHtml(t, k); }).join('');
+				if (s.after || isPhotoStyle(k) || !!s.major !== major || !whenMatches(s.when)) return;
+				units.push({ keys: [k], when: s.when, html: styleRowHtml(t, k) });
+			});
 		}
-
-		el.texts.innerHTML = looseStyles(true) + Object.keys(t.texts).filter(function (key) {
-			return textVisible(t.texts[key]);
-		}).map(function (key) {
+		looseUnits(true);
+		Object.keys(t.texts).forEach(function (key) {
 			var f = t.texts[key];
-			var val = state.texts[key] || '';
-			var locked = !!f.locked && (f.presets || []).length;
+			if (!textVisible(f)) return;
+			var att = attachedKeys(key);
+			units.push({
+				keys: [key].concat(att),
+				when: f.when,
+				html: textFieldHtml(key, f) + att.map(function (k) { return styleRowHtml(t, k); }).join('')
+			});
+		});
+		looseUnits(false);
 
-			// Подсветка выбранного — у locked-поля и у слова: для слова
-			// пресеты — основное управление, ввод вторичен.
-			var markActive = locked || f.type === 'word';
-			var presets = (f.presets || []).map(function (p) {
-				return '<button type="button" class="tplb-preset' + (markActive && p === val ? ' is-active' : '') +
-					'" data-field="' + esc(key) + '" data-val="' + esc(p) + '">' + esc(p) + '</button>';
-			}).join('');
-
-			// Заблокированное поле: только выбор из списка, свободного ввода нет.
-			// Значение едет в скрытом input, чтобы разметка и обработчики совпадали.
-			if (locked) {
-				return '<div class="tplb-field is-locked">' +
-					'<label>' + esc(f.label) +
-					(f.required ? ' <em class="tplb-req">обязательно</em>' : '') + '</label>' +
-					(f.hint ? '<div class="tplb-field__meta"><span class="tplb-field__hint">' + esc(f.hint) + '</span></div>' : '') +
-					'<div class="tplb-presets">' + presets + '</div>' +
-					'<input type="hidden" data-field="' + esc(key) + '" value="' + esc(val) + '">' +
-					'</div>' + attachedStyles(key);
-			}
-
-			// Слово из фото: крупные пресеты + своё слово. Ввод показывает
-			// текущее слово целиком, правка в нём и есть «своё».
-			if (f.type === 'word') {
-				return '<div class="tplb-field is-word">' +
-					'<label for="tplf-' + esc(key) + '">' + esc(f.label) +
-					(f.required ? ' <em class="tplb-req">обязательно</em>' : '') + '</label>' +
-					(presets ? '<div class="tplb-presets">' + presets + '</div>' : '') +
-					'<div class="tplb-word-own">' +
-					'<span class="tplb-word-own__label">или своё</span>' +
-					'<input type="text" id="tplf-' + esc(key) + '" data-field="' + esc(key) + '" ' +
-					'maxlength="' + f.max + '" value="' + esc(val) + '" autocomplete="off" spellcheck="false" ' +
-					'placeholder="' + esc(f.default || '') + '">' +
-					'<span class="tplb-field__count" data-count="' + esc(key) + '">' + val.length + '/' + f.max + '</span>' +
-					'</div>' +
-					(f.hint ? '<div class="tplb-field__meta"><span class="tplb-field__hint" data-hint="' + esc(key) + '">' +
-						esc(f.hint) + '</span></div>' : '') +
-					'</div>' + attachedStyles(key);
-			}
-
-			return '<div class="tplb-field">' +
-				'<label for="tplf-' + esc(key) + '">' + esc(f.label) +
-				(f.required ? ' <em class="tplb-req">обязательно</em>' : '') + '</label>' +
-				'<input type="text" id="tplf-' + esc(key) + '" data-field="' + esc(key) + '" ' +
-				'maxlength="' + f.max + '" value="' + esc(val) + '" ' +
-				'placeholder="' + esc(f.default || '') + '">' +
-				'<div class="tplb-field__meta">' +
-				'<span class="tplb-field__hint">' + esc(f.hint || '') + '</span>' +
-				'<span class="tplb-field__count" data-count="' + esc(key) + '">' + val.length + '/' + f.max + '</span>' +
-				'</div>' +
-				(presets ? '<div class="tplb-presets">' + presets + '</div>' : '') +
-				'</div>' + attachedStyles(key);
-		}).join('') + looseStyles(false);
+		el.texts.innerHTML = orderUnits(t, units).map(function (u) { return u.html; }).join('');
 
 		bindStyleButtons(el.texts);
 
@@ -959,6 +1080,7 @@
 
 				state.texts[key] = v;
 				state.textsTouched[key] = true;
+				markField(key);
 				var counter = el.texts.querySelector('[data-count="' + key + '"]');
 				if (counter) counter.textContent = v.length + '/' + f.max;
 
@@ -980,6 +1102,7 @@
 				var f = t.texts[key];
 				state.texts[key] = btn.dataset.val;
 				state.textsTouched[key] = true;
+				markField(key);
 
 				var inp = el.texts.querySelector('[data-field="' + key + '"]');
 				if (inp) inp.value = btn.dataset.val;
@@ -995,6 +1118,47 @@
 				if (f.type === 'word') syncSlots();
 				renderAll();
 			});
+		});
+
+		// Крестик: строка уходит с принта. Поле пустеет и считается
+		// тронутым — вопрос «заменить пример» по нему закрыт.
+		Array.prototype.forEach.call(el.texts.querySelectorAll('[data-clear]'), function (btn) {
+			btn.addEventListener('click', function () {
+				var key = btn.dataset.clear;
+				var f = t.texts[key];
+				state.texts[key] = '';
+				state.textsTouched[key] = true;
+				markField(key);
+				var inp = el.texts.querySelector('input[data-field="' + key + '"]');
+				if (inp) inp.value = '';
+				var counter = el.texts.querySelector('[data-count="' + key + '"]');
+				if (counter) counter.textContent = '0/' + f.max;
+				Array.prototype.forEach.call(
+					el.texts.querySelectorAll('.tplb-preset[data-field="' + key + '"]'),
+					function (b) { b.classList.remove('is-active'); }
+				);
+				renderAll();
+				if (inp) inp.focus();
+			});
+		});
+
+		// Фокус в нетронутом образце выделяет его целиком: первый же символ
+		// заменяет пример, а не дописывается к «ВАШЕ ИМЯ». mouseup гасим
+		// один раз — иначе щелчок сразу снимает выделение.
+		Array.prototype.forEach.call(el.texts.querySelectorAll('.tplb-input input'), function (inp) {
+			var keep = false;
+			inp.addEventListener('focus', function () {
+				var box = inp.closest('.tplb-field');
+				if (!box || !box.classList.contains('is-sample')) return;
+				keep = true;
+				setTimeout(function () {
+					try { inp.setSelectionRange(0, inp.value.length); } catch (e) { inp.select(); }
+				}, 0);
+			});
+			inp.addEventListener('mouseup', function (e) {
+				if (keep) { e.preventDefault(); keep = false; }
+			});
+			inp.addEventListener('blur', function () { keep = false; });
 		});
 	}
 
@@ -1045,7 +1209,7 @@
 					function (b) { b.classList.toggle('is-active', b.dataset.val === btn.dataset.val); }
 				);
 				// Набор видимых полей и стилей мог измениться вместе со стилем:
-				// «Низ макета» прячет одни строки опций и показывает другие.
+				// «Вид низа» прячет одни строки опций и показывает другие.
 				// renderStyles() перерисовывает и сам этот переключатель,
 				// поэтому обработчики навешиваются заново — обращаться к btn
 				// после этой строки уже нельзя.
@@ -3767,9 +3931,9 @@
 			var f = t.texts[key];
 			if (!textVisible(f)) continue;
 			var v = (state.texts[key] || '').trim();
-			if (f.required && !v) return 'Заполните поле «' + f.label + '».';
+			if (f.required && !v) return 'Заполните поле «' + fieldLabel(f) + '».';
 			if (f.locked && (f.presets || []).length && v && f.presets.indexOf(v) === -1) {
-				return 'Для поля «' + f.label + '» выберите вариант из списка.';
+				return 'Для поля «' + fieldLabel(f) + '» выберите вариант из списка.';
 			}
 			if (f.type === 'word' && v) {
 				var n = Array.from(v).length;
