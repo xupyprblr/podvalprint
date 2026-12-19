@@ -635,6 +635,36 @@
 
 .tplb-field__count { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
 
+/* Ввод с меткой нетронутого образца и крестиком «Убрать». Образец — серым
+   курсивом и меткой «пример»: иначе «ВАШЕ ИМЯ» выглядит введённым текстом. */
+.tplb-input { position: relative; }
+.tplb-input input { width: 100%; }
+.tplb-field.is-clearable .tplb-input input { padding-right: 46px; }
+.tplb-field.is-sample .tplb-input input { padding-right: 82px; font-style: italic; color: var(--ink-2, var(--tplb-dim)); }
+.tplb-field.is-sample.is-clearable .tplb-input input { padding-right: 116px; }
+.tplb-input__tag {
+	display: none; position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+	padding: 3px 8px; border-radius: 999px; pointer-events: none;
+	background: var(--surface, rgba(0, 0, 0, .06)); color: var(--ink-2, var(--tplb-dim));
+	font-size: 11px; font-weight: 600; font-style: normal; line-height: 1.2;
+}
+.tplb-field.is-sample .tplb-input__tag { display: block; }
+.tplb-field.is-clearable .tplb-input__tag { right: 46px; }
+.tplb-input__clear {
+	position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
+	width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px;
+	display: flex; align-items: center; justify-content: center;
+	background: none; color: var(--ink-2, var(--tplb-dim)); font-size: 22px; line-height: 1; cursor: pointer;
+}
+.tplb-input__clear:hover { color: var(--ink, var(--tplb-text)); }
+.tplb-input__clear:focus-visible { outline: 2px solid var(--focus, var(--tplb-accent)); outline-offset: -4px; }
+.tplb-field.is-empty .tplb-input__clear { display: none; }
+/* Пустая необязательная строка — нормальный выбор, а не ошибка. */
+.tplb-field__gone { display: none; margin-top: 4px; font-size: 12px; color: var(--ink-2, var(--tplb-dim)); }
+.tplb-field.is-empty .tplb-field__gone { display: block; }
+/* «обязательно» — только пока поле пустое. */
+.tplb-field:not(.is-empty) .tplb-req { display: none; }
+
 .tplb-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
 /* Поле только из списка — пресеты становятся основным управлением. */

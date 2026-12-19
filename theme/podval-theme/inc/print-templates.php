@@ -115,7 +115,6 @@ function podval_tpl_registry_defaults() {
 					'default'  => 'BEST DAD',
 					'presets'  => array( 'BEST DAD', 'FAMILY', 'ЛУЧШИЙ ПАПА', 'MY DAD', 'ПАПА' ),
 					'locked'   => true, // только выбор из списка, без свободного ввода
-					'hint'     => 'Повторяется 2–3 строками, как на референсе.',
 				),
 				// имя только в блочном низе. В «Подписях по центру»
 				// под коллажем дата и подпись — имя там лишнее.
@@ -138,8 +137,11 @@ function podval_tpl_registry_defaults() {
 					'when'     => array( 'footer_kind' => array( 'simple' ) ),
 				),
 				// Дата подписывает коллаж в простом низе и штрихкод в блочном.
+				// `labels` — подпись по номеру ветки `when`: покупатель видит,
+				// где эта строка на принте, а не одно слово «дата» на два места.
 				'date'     => array(
 					'label'    => 'Дата',
+					'labels'   => array( 1 => 'Подпись под штрихкодом' ),
 					'type'     => 'text',
 					'max'      => 20,
 					'required' => false,
@@ -226,8 +228,8 @@ function podval_tpl_registry_defaults() {
 					// Настройка, стоящая вплотную к тому, что она меняет,
 					// не требует объяснений; в общей куче внизу — требует.
 					'after'   => 'headline',
-					'label'   => 'Повтор заголовка',
-					'options' => array( '2' => '2 строки', '3' => '3 строки' ),
+					'label'   => 'Строк',
+					'options' => array( '2' => '2', '3' => '3' ),
 					'default' => '3',
 				),
 				// переключатель «Подписи снизу: по краям / по центру»
@@ -263,7 +265,7 @@ function podval_tpl_registry_defaults() {
 			'foot_name_key' => 'foot_name',
 			'texts'    => array(
 				'name'      => array(
-					'label'    => 'Имя / отчество',
+					'label'    => 'Имя или отчество',
 					'type'     => 'text',
 					'max'      => 16,
 					'required' => true,
@@ -271,10 +273,9 @@ function podval_tpl_registry_defaults() {
 					// Поле помечается «примером» в UI, пока пользователь его не тронул.
 					'default'  => 'ALEXANDROVICH',
 					'sample'   => true,
-					'hint'     => 'Это пример — впишите своё имя или отчество',
 				),
 				'bottom'    => array(
-					'label'    => 'Нижняя надпись',
+					'label'    => 'Подпись от руки',
 					'type'     => 'script',
 					'max'      => 20,
 					'required' => false,
@@ -325,12 +326,11 @@ function podval_tpl_registry_defaults() {
 					),
 					'default' => 'script',
 					'major'   => true,
-					'hint'    => 'Меняет надписи вокруг фото и набор полей ниже.',
 				),
 				'title_repeat' => array(
 					'after'   => 'name',
-					'label'   => 'Повтор имени',
-					'options' => array( '2' => '2 строки', '3' => '3 строки' ),
+					'label'   => 'Строк',
+					'options' => array( '2' => '2', '3' => '3' ),
 					'default' => '3',
 					'when'    => array( 'footer_kind' => array( 'block' ) ),
 				),
@@ -357,7 +357,7 @@ function podval_tpl_registry_defaults() {
 				),
 				'bottom_tilt' => array(
 					'after'   => 'bottom',
-					'label'   => 'Нижняя надпись',
+					'label'   => 'Наклон',
 					'options' => array( 'straight' => 'Ровно', 'tilt' => 'С наклоном' ),
 					'default' => 'straight',
 					'when'    => array( 'footer_kind' => array( 'script' ) ),
@@ -913,7 +913,7 @@ function podval_tpl_footer_block_texts( $with_player = true, $with_qr = true, $a
 
 	$texts = array(
 		'phrase' => array(
-			'label'    => 'Фраза или дата',
+			'label'    => 'Справа: фраза',
 			'type'     => 'text',
 			'max'      => 44,
 			'required' => false,
@@ -1035,7 +1035,7 @@ function podval_tpl_footer_block_styles( $with_player = true, $with_qr = true, $
 		// а поле «Текст в блоке» (при варианте «Текст») идёт сразу следом.
 		'footer_left' => array(
 			'after'   => 'phrase',
-			'label'   => 'Блок слева',
+			'label'   => 'Слева',
 			'options' => $left,
 			'default' => $with_player ? 'player' : 'barcode',
 			'when'    => $kind,
@@ -1101,18 +1101,17 @@ function podval_tpl_single_block_styles() {
  */
 function podval_tpl_footer_kind_style() {
 	return array(
-		// сразу под «Повтор заголовка» (тот же `after`), а не в
+		// сразу под «Строк» (повтор заголовка) (тот же `after`), а не в
 		// конце шага: выбор низа определяет, какие поля идут ниже, и
 		// стоять он должен до них.
 		'after'   => 'headline',
-		'label'   => 'Низ макета',
+		'label'   => 'Вид низа',
 		'options' => array(
 			'simple' => 'Подписи по центру',
 			'block'  => 'Имя и блок слева',
 		),
 		'default' => 'simple',
 		'major'   => true,
-		'hint'    => 'Меняет весь низ макета и набор полей ниже.',
 	);
 }
 
@@ -1776,6 +1775,30 @@ function podval_tpl_when_matches( $when, $styles, $layout_id = '' ) {
 }
 
 /**
+ * Подпись поля по варианту макета. Одно поле может стоять в разных местах
+ * принта: «Дата» под коллажем и она же под штрихкодом. `labels` — подписи
+ * по номеру ветки `when`; без своей — общая `label`. Зеркало fieldLabel()
+ * в tpl-builder.js: в заказе та же подпись, что видел покупатель.
+ *
+ * @param array  $def       Определение поля.
+ * @param array  $styles    Текущие значения стилей.
+ * @param string $layout_id Раскладка.
+ * @return string
+ */
+function podval_tpl_text_label( $def, $styles, $layout_id = '' ) {
+	$label = (string) ( $def['label'] ?? '' );
+	if ( empty( $def['labels'] ) || empty( $def['when'] ) || ! isset( $def['when'][0] ) || ! is_array( $def['when'][0] ) ) {
+		return $label;
+	}
+	foreach ( $def['when'] as $i => $variant ) {
+		if ( podval_tpl_when_matches( $variant, $styles, $layout_id ) ) {
+			return isset( $def['labels'][ $i ] ) && '' !== $def['labels'][ $i ] ? (string) $def['labels'][ $i ] : $label;
+		}
+	}
+	return $label;
+}
+
+/**
  * Человекочитаемая сводка по данным конструктора.
  * Используется в корзине, админке и Telegram-плагине.
  *
@@ -1813,7 +1836,7 @@ function podval_tpl_summary( $data ) {
 
 		$rows[] = array(
 			'key'   => 'text:' . $key,
-			'label' => $def['label'],
+			'label' => podval_tpl_text_label( $def, (array) ( $data['styles'] ?? array() ), (string) ( $data['layout_id'] ?? '' ) ),
 			'value' => '«' . $val . '»' . ( $untouched ? ' — не изменено, уточнить' : '' ),
 		);
 	}
