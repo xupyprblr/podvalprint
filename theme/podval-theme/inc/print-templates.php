@@ -504,7 +504,6 @@ function podval_tpl_registry_defaults() {
 					'required' => true,
 					'default'  => 'ONLY YOU',
 					'presets'  => array( 'ONLY YOU', 'ONLY US', 'MY LOVE', 'ТОЛЬКО ТЫ', 'LOVE YOU' ),
-					'hint'     => 'Повторяется 2–3 строками. Можно вписать своё.',
 				),
 				'name'     => array(
 					'label'    => 'Имя',
@@ -518,7 +517,7 @@ function podval_tpl_registry_defaults() {
 				// Правая колонка низа — постоянная. Текст или дата, без привязки
 				// к тому, что выбрано в левом блоке.
 				'phrase'   => array(
-					'label'    => 'Фраза или дата',
+					'label'    => 'Справа: фраза',
 					'type'     => 'text',
 					'max'      => 44,
 					'required' => false,
@@ -550,7 +549,7 @@ function podval_tpl_registry_defaults() {
 					'when'     => array( 'footer_left' => array( 'barcode' ) ),
 				),
 				'note'     => array(
-					'label'    => 'Текст в блоке слева',
+					'label'    => 'Текст в блоке',
 					'type'     => 'text',
 					'max'      => 40,
 					'required' => false,
@@ -605,9 +604,9 @@ function podval_tpl_registry_defaults() {
 					'default' => 'mono',
 				),
 				'title_repeat' => array(
-										'after'   => 'headline',
-					'label'   => 'Повтор заголовка',
-					'options' => array( '2' => '2 строки', '3' => '3 строки' ),
+					'after'   => 'headline',
+					'label'   => 'Строк',
+					'options' => array( '2' => '2', '3' => '3' ),
 					'default' => '3',
 				),
 				'name_decor'   => array(
@@ -620,8 +619,11 @@ function podval_tpl_registry_defaults() {
 					),
 					'default' => 'arrows',
 				),
+				// Рядом с фразой: две колонки одного низа; поле варианта
+				// (трек, подпись, текст, ссылка) встаёт сразу под ним.
 				'footer_left'  => array(
-					'label'   => 'Блок слева',
+					'after'   => 'phrase',
+					'label'   => 'Слева',
 					'options' => array(
 						'player'  => 'Плеер',
 						'barcode' => 'Штрихкод',
@@ -1137,8 +1139,6 @@ function podval_tpl_grid_poster( $headline, $presets, $preview ) {
 				'required' => true,
 				'default'  => $headline,
 				'presets'  => $presets,
-				// locked НЕ ставим: свободный ввод — ключевое отличие от BEST DAD.
-				'hint'     => 'Повторяется 2–3 строками. Можно вписать своё.',
 			),
 			'name'     => array(
 				'label'    => 'Имя',
@@ -1169,9 +1169,9 @@ function podval_tpl_grid_poster( $headline, $presets, $preview ) {
 				'default' => 'mono',
 			),
 			'title_repeat' => array(
-								'after'   => 'headline',
-				'label'   => 'Повтор заголовка',
-				'options' => array( '2' => '2 строки', '3' => '3 строки' ),
+				'after'   => 'headline',
+				'label'   => 'Строк',
+				'options' => array( '2' => '2', '3' => '3' ),
 				'default' => '3',
 			),
 			// Переключателя «Низ макета» здесь нет: у GIRLFRIEND и BOYFRIEND

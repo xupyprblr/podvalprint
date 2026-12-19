@@ -546,8 +546,8 @@ add_action( 'wp_enqueue_scripts', function() {
 }, 20 );
 
 /**
- * Шаблоны на одну футболку для конструктора: все группы, кроме парных
- * (пара — две футболки, пока живёт в отдельном редакторе шаблона).
+ * Шаблоны для конструктора: все группы, парные тоже (с 20.12.2026 — у каждой
+ * футболки пары свой принт, отдельный редактор им больше не нужен).
  *
  * @return array id => шаблон из реестра + 'group'.
  */
@@ -557,7 +557,7 @@ function podval_ctor_tpl_list() {
 	}
 	$out = array();
 	foreach ( array_keys( podval_tpl_groups() ) as $group ) {
-		if ( '' === $group || 'couple' === $group ) {
+		if ( '' === $group ) {
 			continue;
 		}
 		foreach ( podval_tpl_by_group( $group ) as $id => $tpl ) {
