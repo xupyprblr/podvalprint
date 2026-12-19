@@ -639,9 +639,11 @@
    курсивом и меткой «пример»: иначе «ВАШЕ ИМЯ» выглядит введённым текстом. */
 .tplb-input { position: relative; }
 .tplb-input input { width: 100%; }
-.tplb-field.is-clearable .tplb-input input { padding-right: 46px; }
-.tplb-field.is-sample .tplb-input input { padding-right: 82px; font-style: italic; color: var(--ink-2, var(--tplb-dim)); }
-.tplb-field.is-sample.is-clearable .tplb-input input { padding-right: 116px; }
+/* [type] и .tplb-step — чтобы перебить общие правила полей .tplb-app
+   (там font и padding заданы сокращённо и сбрасывают курсив). */
+.tplb-step .tplb-field.is-clearable .tplb-input input[type="text"] { padding-right: 46px; }
+.tplb-step .tplb-field.is-sample .tplb-input input[type="text"] { padding-right: 82px; font-style: italic; color: var(--ink-2, var(--tplb-dim)); }
+.tplb-step .tplb-field.is-sample.is-clearable .tplb-input input[type="text"] { padding-right: 116px; }
 .tplb-input__tag {
 	display: none; position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
 	padding: 3px 8px; border-radius: 999px; pointer-events: none;
