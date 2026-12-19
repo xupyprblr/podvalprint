@@ -933,3 +933,33 @@
     }
   });
 })();
+
+/* ═══════════════════════════════════════════
+   ВКЛАДКИ .pp-tabs[data-pp-tabs]
+   Кнопка role="tab" показывает панель из aria-controls, остальные прячет.
+   Стрелки влево/вправо переключают вкладки (WAI-ARIA tabs).
+   ═══════════════════════════════════════════ */
+(function() {
+  document.querySelectorAll('[data-pp-tabs]').forEach(function(list) {
+    var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
+    function pick(tab, focus) {
+      tabs.forEach(function(t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        if (on) t.removeAttribute('tabindex'); else t.setAttribute('tabindex', '-1');
+        var panel = document.getElementById(t.getAttribute('aria-controls'));
+        if (panel) panel.hidden = !on;
+      });
+      if (focus) tab.focus();
+    }
+    tabs.forEach(function(tab, i) {
+      tab.addEventListener('click', function() { pick(tab, false); });
+      tab.addEventListener('keydown', function(e) {
+        var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        pick(tabs[(i + d + tabs.length) % tabs.length], true);
+      });
+    });
+  });
+})();
