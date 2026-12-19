@@ -723,14 +723,26 @@
 			return a > m ? a : m;
 		}, 0) || 1;
 
+		var MINI_GAP = 1.5;
 		el.layouts.innerHTML = keys.map(function (k) {
 			var lay = t.layouts[k];
 			var cells = geo[k].slots || [];
 			var f = Math.min(1, (parseFloat(geo[k].aspect) || maxAspect) / maxAspect);
 			var off = (1 - f) / 2;
+			// Зазор в раскладке — 2 % стороны, в плитке шириной ~60 px это
+			// около пикселя: при округлении он то был, то пропадал, и ячейки
+			// сливались в одно пятно. Внутренние края ячейки отступают на
+			// MINI_GAP px, внешние стоят вровень с краем области.
 			var mini = cells.map(function (s) {
-				return '<i style="left:' + (s.x * 100) + '%;top:' + ((off + s.y * f) * 100) + '%;width:' +
-					(s.w * 100) + '%;height:' + (s.h * f * 100) + '%"></i>';
+				var g = MINI_GAP;
+				var l = s.x > 0.001 ? g : 0;
+				var r = s.x + s.w < 0.999 ? g : 0;
+				var tp = s.y > 0.001 ? g : 0;
+				var b = s.y + s.h < 0.999 ? g : 0;
+				return '<i style="left:calc(' + (s.x * 100) + '% + ' + l + 'px);' +
+					'top:calc(' + ((off + s.y * f) * 100) + '% + ' + tp + 'px);' +
+					'width:calc(' + (s.w * 100) + '% - ' + (l + r) + 'px);' +
+					'height:calc(' + (s.h * f * 100) + '% - ' + (tp + b) + 'px)"></i>';
 			}).join('');
 			return '<button type="button" class="tplb-laytile' + (k === state.layoutId ? ' is-active' : '') +
 				(lay.free ? ' is-free' : '') + '" data-layout="' + esc(k) + '">' +
