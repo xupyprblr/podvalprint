@@ -110,11 +110,12 @@ function podval_tpl_registry_defaults() {
 				'headline' => array(
 					'label'    => 'Заголовок',
 					'type'     => 'text',
-					'max'      => 12,
+					'max'      => 14,
 					'required' => true,
 					'default'  => 'BEST DAD',
+					// Пресеты — подсказка, не ограничение: заголовок вписывается
+					// по ширине (titleLineSvg), как у GIRLFRIEND / BOYFRIEND.
 					'presets'  => array( 'BEST DAD', 'FAMILY', 'ЛУЧШИЙ ПАПА', 'MY DAD', 'ПАПА' ),
-					'locked'   => true, // только выбор из списка, без свободного ввода
 				),
 				// имя только в блочном низе. В «Подписях по центру»
 				// под коллажем дата и подпись — имя там лишнее.
