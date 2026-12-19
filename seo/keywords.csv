@@ -21,9 +21,6 @@ cluster,query,google_volume,yandex_volume,target_url,priority
 фото на футболке,футболка с фото на заказ,,,/pechat-foto-na-futbolke/,1
 фото на футболке,футболка с фотографией минск,,,/pechat-foto-na-futbolke/,1
 фото на футболке,футболка с фото в подарок,,,/pechat-foto-na-futbolke/,2
-фото на футболке,футболка с фото для папы,,,/pechat-foto-na-futbolke/,2
-фото на футболке,футболка с фото для мамы,,,/pechat-foto-na-futbolke/,2
-фото на футболке,парные футболки с фото,,,/pechat-foto-na-futbolke/,2
 фото на футболке,футболка с фото и надписью,,,/pechat-foto-na-futbolke/,3
 dtf,dtf печать минск,,,/dtf-pechat/,1
 dtf,dtf печать на одежде,,,/dtf-pechat/,1
@@ -35,10 +32,20 @@ dtf,dtf трансферы минск,,,/dtf-pechat/,2
 dtf,dtf печать на пленке минск,,,/dtf-pechat/,2
 dtf,dtf или шелкография,,,/dtf-pechat/,3
 dtf,сколько стирок выдерживает dtf,,,/dtf-pechat/,3
-шаблоны,футболка папа из фото,,,/product-category/custom-design/,2
-шаблоны,футболка best dad с фото,,,/product-category/custom-design/,3
-шаблоны,футболка для мамы с фото,,,/product-category/custom-design/,3
-шаблоны,футболки для пары с фото,,,/product-category/custom-design/,3
+папе,футболка папе с фото,,,/futbolka-pape-s-foto/,2
+папе,футболка с фото для папы,,,/futbolka-pape-s-foto/,2
+папе,подарок папе футболка с фото,,,/futbolka-pape-s-foto/,2
+папе,футболка папа из фото,,,/futbolka-pape-s-foto/,2
+папе,футболка best dad с фото,,,/product/futbolka-best-dad/,3
+маме,футболка маме с фото,,,/futbolka-mame-s-foto/,2
+маме,футболка с фото для мамы,,,/futbolka-mame-s-foto/,2
+маме,подарок маме футболка с фото,,,/futbolka-mame-s-foto/,2
+маме,футболка мама из фото,,,/futbolka-mame-s-foto/,3
+паре,парные футболки с фото,,,/parnye-futbolki-s-foto/,2
+паре,футболки для пары с фото,,,/parnye-futbolki-s-foto/,2
+паре,парные футболки минск,,,/parnye-futbolki-s-foto/,2
+паре,футболка girlfriend с фото,,,/product/futbolka-girlfriend/,3
+паре,футболка boyfriend с фото,,,/product/futbolka-boyfriend/,3
 deadlock,футболка deadlock,,,/product-category/deadlock/,2
 deadlock,мерч deadlock,,,/product-category/deadlock/,2
 deadlock,подвальный акробат мерч,,,/product-category/deadlock/,3

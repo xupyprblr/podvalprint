@@ -721,6 +721,14 @@ return array(
 			'category' => 'custom-design', // слаг категории товаров-шаблонов; пустая категория — секции нет
 			'all'      => 'Все шаблоны',
 			'button'   => 'Создать',
+			// Вкладки тем: товары по мете _podval_tpl_group, по 4 в ряд.
+			// link — тематический лендинг; пока он не опубликован, ссылки нет.
+			'tabs_label' => 'Шаблоны по темам',
+			'groups'   => array(
+				'dad'    => array( 'tab' => 'Папе', 'more' => 'Все футболки для папы', 'link' => 'page:futbolka-pape-s-foto' ),
+				'mom'    => array( 'tab' => 'Маме', 'more' => 'Все футболки для мамы', 'link' => 'page:futbolka-mame-s-foto' ),
+				'couple' => array( 'tab' => 'Паре', 'more' => 'Все парные футболки', 'link' => 'page:parnye-futbolki-s-foto' ),
+			),
 		),
 		'dark'      => array(
 			'label'       => 'Раздел · Deadlock',

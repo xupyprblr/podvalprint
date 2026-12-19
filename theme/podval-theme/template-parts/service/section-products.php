@@ -33,6 +33,11 @@ $qargs = array(
 	'order'                  => 'ASC',
 	'tax_query'              => array( array( 'taxonomy' => 'product_cat', 'field' => 'term_id', 'terms' => $term->term_id, 'include_children' => true ) ),
 );
+// Тематический лендинг (папе, маме, паре): только шаблоны своей группы.
+$tpl_group = sanitize_key( (string) ( $pr['tpl_group'] ?? '' ) );
+if ( $tpl_group !== '' ) {
+	$qargs['meta_query'] = array( array( 'key' => '_podval_tpl_group', 'value' => $tpl_group ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+}
 $key = 'podval_q_sl_' . md5( wp_json_encode( $qargs ) );
 $ids = get_transient( $key );
 if ( ! is_array( $ids ) ) {

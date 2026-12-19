@@ -141,6 +141,7 @@ function podval_sl_schema(): array {
 		) ),
 		array( 'key' => 'products', 'type' => 'group', 'label' => '08 · Готовые принты', 'fields' => array(
 			array( 'key' => 'category', 'type' => 'text', 'label' => 'Слаг категории' ),
+			array( 'key' => 'tpl_group', 'type' => 'text', 'label' => 'Группа шаблонов (dad, mom, couple) — только эти товары' ),
 			array( 'key' => 'limit', 'type' => 'int', 'label' => 'Сколько карточек', 'default' => 8 ),
 			array( 'key' => 'title', 'type' => 'text', 'label' => 'Заголовок', 'default' => 'Не хотите рисовать? Готовые принты' ),
 		) ),

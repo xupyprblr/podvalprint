@@ -199,21 +199,50 @@ $podval_head = function ( array $sec, string $tag = 'h2' ) {
 	</section>
 <?php endif; ?>
 
-<?php /* ---------- Шаблоны: товары категории ---------- */ ?>
+<?php /* ---------- Шаблоны: товары категории, вкладками по темам ---------- */ ?>
 <?php
 $sec      = (array) ( $home['templates'] ?? array() );
-$products = ! empty( $sec['title'] ) ? podval_pp_products( (string) ( $sec['category'] ?? '' ), 4 ) : array();
+$products = ! empty( $sec['title'] ) ? podval_pp_products( (string) ( $sec['category'] ?? '' ), 48 ) : array();
+// Тема шаблона — мета _podval_tpl_group (папе, маме, паре). Вкладка
+// показывает одну строку карточек: страница не растёт с числом шаблонов.
+$by_group = array();
+foreach ( $products as $product ) {
+	$g = (string) get_post_meta( $product->get_id(), '_podval_tpl_group', true );
+	if ( isset( $sec['groups'][ $g ] ) ) {
+		$by_group[ $g ][] = $product;
+	}
+}
+$by_group = array_intersect_key( array_replace( (array) ( $sec['groups'] ?? array() ), $by_group ), $by_group );
 if ( $products ) :
 	$all = podval_pp_link( 'cat:' . $sec['category'] );
 	?>
-	<section class="pp-wrap pp-stack pp-gap-32" style="padding-bottom:96px">
+	<section class="pp-wrap pp-stack pp-gap-32 pp-tplsec" style="padding-bottom:96px">
 		<div class="pp-sec__head">
 			<?php echo $podval_head( $sec ); // phpcs:ignore ?>
 			<?php if ( $all && ! empty( $sec['all'] ) ) : ?><a class="pp-btn pp-btn--text" href="<?php echo esc_url( $all ); ?>"><?php echo esc_html( $sec['all'] ); ?><?php echo podval_pp_icon( 'arrow-right' ); // phpcs:ignore ?></a><?php endif; ?>
 		</div>
-		<div class="pp-cards pp-cards--4">
-			<?php foreach ( $products as $product ) { echo podval_pp_product_card( $product, (string) ( $sec['button'] ?? '' ) ); } // phpcs:ignore ?>
+		<?php if ( count( $by_group ) > 1 ) : ?>
+		<div class="pp-tabs" role="tablist" aria-label="<?php echo esc_attr( (string) ( $sec['tabs_label'] ?? '' ) ); ?>" data-pp-tabs>
+			<?php $i = 0; foreach ( $by_group as $g => $list ) : ?>
+			<button type="button" class="pp-tab" role="tab" id="pp-tpl-tab-<?php echo esc_attr( $g ); ?>" aria-controls="pp-tpl-panel-<?php echo esc_attr( $g ); ?>" aria-selected="<?php echo 0 === $i ? 'true' : 'false'; ?>"<?php echo 0 === $i ? '' : ' tabindex="-1"'; ?>><?php echo esc_html( (string) $sec['groups'][ $g ]['tab'] ); ?></button>
+			<?php $i++; endforeach; ?>
 		</div>
+			<?php $i = 0; foreach ( $by_group as $g => $list ) :
+				$more = podval_pp_link( (string) ( $sec['groups'][ $g ]['link'] ?? '' ) ); ?>
+		<div class="pp-tplsec__panel" role="tabpanel" id="pp-tpl-panel-<?php echo esc_attr( $g ); ?>" aria-labelledby="pp-tpl-tab-<?php echo esc_attr( $g ); ?>"<?php echo 0 === $i ? '' : ' hidden'; ?>>
+			<div class="pp-cards pp-cards--4 pp-cards--row">
+				<?php foreach ( array_slice( $list, 0, 4 ) as $product ) { echo podval_pp_product_card( $product, (string) ( $sec['button'] ?? '' ) ); } // phpcs:ignore ?>
+			</div>
+			<?php if ( $more && ! empty( $sec['groups'][ $g ]['more'] ) ) : ?>
+			<a class="pp-btn pp-btn--text pp-tplsec__more" href="<?php echo esc_url( $more ); ?>"><?php echo esc_html( (string) $sec['groups'][ $g ]['more'] ); ?><?php echo podval_pp_icon( 'arrow-right' ); // phpcs:ignore ?></a>
+			<?php endif; ?>
+		</div>
+			<?php $i++; endforeach; ?>
+		<?php else : ?>
+		<div class="pp-cards pp-cards--4 pp-cards--row">
+			<?php foreach ( array_slice( $products, 0, 4 ) as $product ) { echo podval_pp_product_card( $product, (string) ( $sec['button'] ?? '' ) ); } // phpcs:ignore ?>
+		</div>
+		<?php endif; ?>
 	</section>
 <?php endif; ?>
 
