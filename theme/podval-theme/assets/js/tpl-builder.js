@@ -951,11 +951,9 @@
 		var req = f.required ? ' <em class="tplb-req">обязательно</em>' : '';
 		var cls = (val ? '' : ' is-empty') + (isSampleUntouched(key, f) ? ' is-sample' : '');
 
-		// Подсветка выбранного — у locked-поля и у слова: для слова
-		// пресеты — основное управление, ввод вторичен.
-		var markActive = locked || f.type === 'word';
+		// Пресет, совпавший с текстом поля, подсвечен — как и при наборе.
 		var presets = (f.presets || []).map(function (p) {
-			return '<button type="button" class="tplb-preset' + (markActive && p === val ? ' is-active' : '') +
+			return '<button type="button" class="tplb-preset' + (p === val ? ' is-active' : '') +
 				'" data-field="' + esc(key) + '" data-val="' + esc(p) + '">' + esc(p) + '</button>';
 		}).join('');
 
@@ -1994,13 +1992,13 @@
 			var q = photoFor(i);
 			var st;
 			if (i === cur) {
-				st = '<span class="pp-small tplb-lt__st is-now">' + esc(lc('now')) + '</span>';
+				st = '<span class="pp-small tplb-lt__st is-now"><span class="tplb-lt__stt">' + esc(lc('now')) + '</span></span>';
 			} else if (q && q.pending) {
 				st = '<span class="pp-small tplb-lt__st">' + pendingPct(q) + '%</span>';
 			} else if (q) {
-				st = '<span class="pp-small tplb-lt__st is-ok">' + LT_ICO.check + esc(lc('has')) + '</span>';
+				st = '<span class="pp-small tplb-lt__st is-ok">' + LT_ICO.check + '<span class="tplb-lt__stt">' + esc(lc('has')) + '</span></span>';
 			} else {
-				st = '<span class="pp-small tplb-lt__st">' + esc(lc('none')) + '</span>';
+				st = '<span class="pp-small tplb-lt__st is-none"><span class="tplb-lt__stt">' + esc(lc('none')) + '</span></span>';
 			}
 			return '<button type="button" role="tab" class="pp-size tplb-lt__tab' + (i === cur ? ' is-filled' : '') + '"' +
 				' aria-selected="' + (i === cur ? 'true' : 'false') + '" tabindex="' + (i === cur ? '0' : '-1') + '" data-lt="' + i + '">' +
@@ -2012,7 +2010,7 @@
 		var dis = ready ? '' : ' disabled';
 
 		box.innerHTML =
-			'<div class="tplb-lt__tabs' + (!isLt && defs.length < 2 ? ' is-one' : '') + '" role="tablist" aria-label="' + esc(lc(isLt ? 'tabs' : 'tabs_photo')) + '" style="--n:' + (isLt ? defs.length : Math.min(defs.length, 5)) + '">' + tabs + '</div>' +
+			'<div class="tplb-lt__tabs' + (!isLt && defs.length < 2 ? ' is-one' : '') + (defs.length > 4 ? ' is-dense' : '') + '" role="tablist" aria-label="' + esc(lc(isLt ? 'tabs' : 'tabs_photo')) + '" style="--n:' + (isLt ? defs.length : Math.min(defs.length, 5)) + '">' + tabs + '</div>' +
 			'<div class="tplb-lt__head">' +
 				'<b class="tplb-lt__name">' + esc(isLt ? lcf('letter', [defs[cur].char]) : (defs.length < 2 ? lc('photo_one') : lcf('photo', [cur + 1]))) + '</b>' +
 				'<span class="pp-label pp-muted">' + esc(lcf('count', [readyCount(), defs.length])) + '</span>' +

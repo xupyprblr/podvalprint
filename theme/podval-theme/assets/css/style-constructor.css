@@ -246,10 +246,26 @@ button.ctor-tp__card { font: inherit; text-align: left; cursor: pointer; padding
 .ctor-tplpane.tplb-app #tplb-texts > .tplb-optrow:not(.is-major) .tplb-chip:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
 .ctor-tplpane.tplb-app #tplb-texts > .tplb-optrow:not(.is-major) .tplb-chip.is-active { position: relative; z-index: 1; }
 .ctor-tplpane.tplb-app #tplb-texts > .tplb-optrow:not(.is-major) .tplb-optrow__hint { flex-basis: 100%; }
-/* Варианты надписей — одной лентой с прокруткой, а не тремя строками кнопок. */
-.ctor-tplpane .tplb-field .tplb-presets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; margin-left: -20px; margin-right: -20px; padding: 0 20px 4px; }
-.ctor-tplpane .tplb-field .tplb-preset { flex: none; }
-.ctor-tplpane.tplb-app .tplb-field.is-locked .tplb-preset { height: 36px; padding: 0 12px; font-size: 13px; }
+/* Варианты надписей — компактными чипами с переносом (на телефоне — лентой). */
+.ctor-tplpane .tplb-field .tplb-presets { gap: 6px; margin-top: 8px; }
+.ctor-tplpane.tplb-app .tplb-field .tplb-preset { height: 34px; padding: 0 12px; font-size: 13px; }
+/* «Вид низа» и другие major-переключатели: плашка, варианты — равными колонками. */
+.ctor-tplpane.tplb-app #tplb-texts > .tplb-optrow.is-major { display: grid; gap: 10px; padding: 12px; border: 0; border-radius: var(--radius-sm); background: var(--surface); }
+.ctor-tplpane.tplb-app #tplb-texts > .tplb-optrow.is-major .tplb-optrow__opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.ctor-tplpane.tplb-app #tplb-texts > .tplb-optrow.is-major .tplb-chip { width: 100%; height: auto; min-height: 40px; padding: 8px 10px; white-space: normal; line-height: 1.2; text-align: center; }
+/* Выбранное — мягким акцентом, а не сплошным чёрным: в панели шаблона
+   выборов много, и чёрные плашки подряд читались тяжело. */
+.ctor-tplpane.tplb-app :is(.tplb-chip, .tplb-preset).is-active,
+.ctor-tplpane.tplb-app .tplb-field.is-locked .tplb-preset.is-active,
+.ctor-tplpane.tplb-app .tplb-field.is-word .tplb-preset.is-active { background: color-mix(in srgb, var(--accent) 42%, var(--bg)); border-color: var(--ink); color: var(--ink); }
+.ctor-tplpane.tplb-app :is(.tplb-laytile, .tplb-base).is-active { background: color-mix(in srgb, var(--accent) 42%, var(--bg)); }
+.ctor-tplpane.tplb-app .tplb-lt__tab.is-filled { background: color-mix(in srgb, var(--accent) 42%, var(--bg)); }
+/* Вкладки фото при 5+ фото: номер и значок, подпись «нет фото» не влезала. */
+.ctor-tplpane.tplb-app .tplb-lt__tabs.is-dense .tplb-lt__tab { padding-left: 2px; padding-right: 2px; }
+.ctor-tplpane.tplb-app .tplb-lt__tabs.is-dense .tplb-lt__stt { display: none; }
+.ctor-tplpane.tplb-app .tplb-lt__tabs.is-dense .tplb-lt__st.is-now,
+.ctor-tplpane.tplb-app .tplb-lt__tabs.is-dense .tplb-lt__st.is-none { display: none; }
+.ctor-tplpane.tplb-app .tplb-lt__tabs.is-dense .tplb-lt__tab:not(.is-filled):has(.tplb-lt__st.is-none) .pp-size__name { color: var(--ink-2); }
 
 /* Панель «Помощь» */
 .ctor-help { margin: 0; padding-left: 18px; display: grid; gap: 10px; font-size: 14px; line-height: 1.45; }
