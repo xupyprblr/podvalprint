@@ -172,7 +172,7 @@ body.podval-pp { margin: 0; background: var(--bg); color: var(--ink); font-famil
 .pp-tplsec__more { justify-self: start; }
 @media (max-width: 767px) {
 	/* Телефон: ряд карточек листается вбок, а не растёт вниз. */
-	.pp-cards--row { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(240px, 72%); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * clamp(16px, 5.5vw, 80px)); padding: 0 clamp(16px, 5.5vw, 80px) 4px; gap: 14px; }
+	.pp-cards--row { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(240px, 72%); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: clamp(16px, 5.5vw, 80px); scrollbar-width: none; margin: 0 calc(-1 * clamp(16px, 5.5vw, 80px)); padding: 0 clamp(16px, 5.5vw, 80px) 4px; gap: 14px; }
 	.pp-cards--row::-webkit-scrollbar { display: none; }
 	.pp-cards--row > * { scroll-snap-align: start; }
 }
