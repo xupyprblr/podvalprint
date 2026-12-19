@@ -158,14 +158,16 @@ function podval_tpl_registry_defaults() {
 					'slots' => array(
 						array( 'key' => 's1', 'x' => 0.00, 'y' => 0.00, 'w' => 0.56, 'h' => 0.52 ),
 						array( 'key' => 's2', 'x' => 0.58, 'y' => 0.00, 'w' => 0.42, 'h' => 0.52 ),
-						array( 'key' => 's3', 'x' => 0.18, 'y' => 0.54, 'w' => 0.82, 'h' => 0.46 ),
+						// Нижний кадр — на всю ширину, вровень с двумя верхними.
+						array( 'key' => 's3', 'x' => 0.00, 'y' => 0.54, 'w' => 1.00, 'h' => 0.46 ),
 					),
 				),
 				'p4' => array(
 					'title' => '4 фото',
 					'slots' => array(
 						array( 'key' => 's1', 'x' => 0.00, 'y' => 0.00, 'w' => 0.52, 'h' => 0.48 ),
-						array( 'key' => 's2', 'x' => 0.54, 'y' => 0.06, 'w' => 0.46, 'h' => 0.48 ),
+						// Верх правого кадра — вровень с левым; низ ступенькой, как был.
+						array( 'key' => 's2', 'x' => 0.54, 'y' => 0.00, 'w' => 0.46, 'h' => 0.54 ),
 						array( 'key' => 's3', 'x' => 0.00, 'y' => 0.50, 'w' => 0.52, 'h' => 0.50 ),
 						array( 'key' => 's4', 'x' => 0.54, 'y' => 0.56, 'w' => 0.46, 'h' => 0.44 ),
 					),
@@ -354,6 +356,7 @@ function podval_tpl_registry_defaults() {
 					'default' => 'mono',
 				),
 				'bottom_tilt' => array(
+					'after'   => 'bottom',
 					'label'   => 'Нижняя надпись',
 					'options' => array( 'straight' => 'Ровно', 'tilt' => 'С наклоном' ),
 					'default' => 'straight',
@@ -1028,7 +1031,10 @@ function podval_tpl_footer_block_styles( $with_player = true, $with_qr = true, $
 			'default' => 'full',
 			'when'    => $kind + array( 'name_decor' => array( 'arrows', 'slashes' ) ),
 		),
+		// Рядом с фразой: блок слева и фраза — две колонки одного низа,
+		// а поле «Текст в блоке» (при варианте «Текст») идёт сразу следом.
 		'footer_left' => array(
+			'after'   => 'phrase',
 			'label'   => 'Блок слева',
 			'options' => $left,
 			'default' => $with_player ? 'player' : 'barcode',
