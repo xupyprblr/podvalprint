@@ -1304,6 +1304,8 @@
 					o.x = (d.w - o.w) / 2;
 					o.y = Math.max(0, Math.min(3, d.h - h));
 					delete o.fresh;
+				} else if (!o.rot) {
+					h = tplKeepIn(o, zk, layer.h / layer.w);
 				}
 				o.h = h;
 				o.snap = api.snapshot();
@@ -1313,6 +1315,24 @@
 			}
 			if (tplAgain) { tplAgain = false; tplRender(); }
 		});
+	}
+	/* Смена раскладки или вида низа меняет пропорцию слоя: ширина та же,
+	   а высота растёт, и высокий вариант уходил за рамку. Слой ужимается и
+	   сдвигается внутрь рамки; ширина, выбранная человеком (wantW), помнится,
+	   и при более низком варианте слой к ней возвращается. Ручное изменение
+	   размера (o.w не равна выставленной здесь autoW) сбрасывает память. */
+	function tplKeepIn(o, zk, ratio) {
+		var d = dims(zk);
+		var want = (o.wantW && Math.abs(o.w - o.autoW) < 0.01) ? o.wantW : o.w;
+		var k = Math.min(1, d.w / want, d.h / (want * ratio));
+		var cx = o.x + o.w / 2;
+		var w = want * k;
+		if (k < 1) { o.wantW = want; o.autoW = w; } else { delete o.wantW; delete o.autoW; }
+		var h = w * ratio;
+		o.w = w;
+		o.x = Math.max(0, Math.min(d.w - w, cx - w / 2));
+		o.y = Math.max(0, Math.min(o.y, d.h - h));
+		return h;
 	}
 	function tplPlace(id) {
 		var api = tplApi();
