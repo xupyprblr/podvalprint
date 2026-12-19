@@ -873,7 +873,18 @@
 			}).join('');
 		}
 
-		el.texts.innerHTML = Object.keys(t.texts).filter(function (key) {
+		// Встроенный конструктор: отдельного шага «Стиль» нет — его строки
+		// в шаге «Текст». Переключатели вида макета (major) — первыми, они
+		// меняют набор полей ниже; остальные — в конце.
+		function looseStyles(major) {
+			if (!EMBED) return '';
+			return Object.keys(t.styles || {}).filter(function (k) {
+				var s = t.styles[k];
+				return !s.after && !isPhotoStyle(k) && !!s.major === major && whenMatches(s.when);
+			}).map(function (k) { return styleRowHtml(t, k); }).join('');
+		}
+
+		el.texts.innerHTML = looseStyles(true) + Object.keys(t.texts).filter(function (key) {
 			return textVisible(t.texts[key]);
 		}).map(function (key) {
 			var f = t.texts[key];
@@ -931,7 +942,7 @@
 				'</div>' +
 				(presets ? '<div class="tplb-presets">' + presets + '</div>' : '') +
 				'</div>' + attachedStyles(key);
-		}).join('');
+		}).join('') + looseStyles(false);
 
 		bindStyleButtons(el.texts);
 
@@ -1038,7 +1049,9 @@
 				// renderStyles() перерисовывает и сам этот переключатель,
 				// поэтому обработчики навешиваются заново — обращаться к btn
 				// после этой строки уже нельзя.
-				if (hasConditionalTexts()) {
+				// В конструкторе строки стилей живут в шаге «Текст», и их
+				// условия (when) могут зависеть от только что выбранного.
+				if (EMBED || hasConditionalTexts()) {
 					renderTexts();
 					renderStyles();
 				}
@@ -1078,7 +1091,7 @@
 		// Одна разметка на оба места вывода: раньше здесь была своя копия,
 		// и любой новый атрибут строки (hint, major) приходилось добавлять
 		// дважды. Теперь строку строит только styleRowHtml().
-		el.stylesBox.innerHTML = Object.keys(t.styles).filter(function (key) {
+		el.stylesBox.innerHTML = EMBED ? '' : Object.keys(t.styles).filter(function (key) {
 			return !isPhotoStyle(key) && !t.styles[key].after && whenMatches(t.styles[key].when);
 		}).map(function (key) {
 			return styleRowHtml(t, key);
