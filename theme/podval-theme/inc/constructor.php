@@ -90,6 +90,117 @@ function podval_ctor_url( $product_id ) {
 	return add_query_arg( array( 'builder' => 1 ), get_permalink( $product_id ) );
 }
 
+/**
+ * Товар, в котором живёт конструктор своего дизайна (раздел «Свой дизайн»):
+ * туда же ведут карточки шаблонов на одну футболку.
+ *
+ * @return int 0, если такого товара нет.
+ */
+function podval_ctor_main_product() {
+	static $id = null;
+	if ( null !== $id ) {
+		return $id;
+	}
+	$id  = 0;
+	$cat = (string) ( podval_copy( 'home' )['templates']['category'] ?? 'custom-design' );
+	$ids = get_posts( array(
+		'post_type'      => 'product',
+		'post_status'    => 'publish',
+		'posts_per_page' => 20,
+		'fields'         => 'ids',
+		'orderby'        => array( 'menu_order' => 'ASC', 'date' => 'ASC' ),
+		'tax_query'      => array( array( 'taxonomy' => 'product_cat', 'field' => 'slug', 'terms' => $cat ? $cat : 'custom-design' ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+	) );
+	foreach ( $ids as $pid ) {
+		if ( podval_ctor_enabled( $pid ) ) {
+			$id = (int) $pid;
+			break;
+		}
+	}
+	return $id;
+}
+
+/**
+ * Вход в конструктор с карточки шаблона: какой шаблон поставить и с какими
+ * стилями (пресет товара). Пустой массив — шаблон в конструктор не встроен
+ * (парные) или конструктора нет: тогда остаётся отдельный редактор.
+ *
+ * @param int $product_id Товар-шаблон.
+ * @return array
+ */
+function podval_ctor_tpl_entry( $product_id ) {
+	if ( ! function_exists( 'podval_tpl_product_group' ) || ! podval_ctor_main_product() ) {
+		return array();
+	}
+	$group = podval_tpl_product_group( $product_id );
+	$list  = podval_ctor_tpl_list();
+	if ( ! $group || ! $list ) {
+		return array();
+	}
+	$preset = function_exists( 'podval_tpl_product_preset' ) ? podval_tpl_product_preset( $product_id, $group ) : array();
+	$tpl    = (string) ( $preset['tplId'] ?? '' );
+	if ( ! $tpl || ! isset( $list[ $tpl ] ) ) {
+		$tpl = '';
+		foreach ( array_keys( podval_tpl_by_group( $group ) ) as $id ) {
+			if ( isset( $list[ $id ] ) ) {
+				$tpl = $id;
+				break;
+			}
+		}
+	}
+	if ( ! $tpl ) {
+		return array();
+	}
+	return array(
+		'tpl'    => $tpl,
+		'styles' => is_array( $preset['styles'] ?? null ) ? $preset['styles'] : array(),
+	);
+}
+
+/**
+ * Ссылка «Создать принт» карточки шаблона: конструктор с этим шаблоном.
+ * Шаблон и стили — во фрагменте (как предвыбор изделия): страница
+ * конструктора остаётся одной для всех и кешируется целиком.
+ *
+ * @param int   $product_id Товар-шаблон.
+ * @param array $garment    Ключи изделия (color / type / size / side).
+ * @return string Пусто, если шаблон в конструктор не встроен.
+ */
+function podval_ctor_tpl_entry_url( $product_id, $garment = array() ) {
+	$entry = podval_ctor_tpl_entry( $product_id );
+	if ( ! $entry ) {
+		return '';
+	}
+	$frag = array( 'tpl=' . rawurlencode( $entry['tpl'] ) );
+	if ( $entry['styles'] ) {
+		$pairs = array();
+		foreach ( $entry['styles'] as $k => $v ) {
+			$pairs[] = sanitize_key( $k ) . ':' . sanitize_key( $v );
+		}
+		$frag[] = 'st=' . rawurlencode( implode( ',', $pairs ) );
+	}
+	foreach ( array( 'color', 'type', 'size', 'side' ) as $key ) {
+		if ( ! empty( $garment[ $key ] ) ) {
+			$frag[] = 'g_' . $key . '=' . rawurlencode( sanitize_key( $garment[ $key ] ) );
+		}
+	}
+	return podval_ctor_url( podval_ctor_main_product() ) . '#' . implode( '&', $frag );
+}
+
+/* Старые ссылки на отдельный редактор шаблона (?builder=1 на товаре-шаблоне)
+   ведут в конструктор, если шаблон в нём есть. Предвыбор изделия из
+   фрагмента сервер не видит — он теряется, шаблон остаётся. */
+add_action( 'template_redirect', function () {
+	if ( ! function_exists( 'is_product' ) || ! is_product() || ! function_exists( 'podval_tpl_builder_requested' ) || ! podval_tpl_builder_requested() ) {
+		return;
+	}
+	$url = podval_ctor_tpl_entry_url( get_queried_object_id() );
+	if ( $url ) {
+		wp_safe_redirect( $url, 302 );
+		exit;
+	}
+} );
+
 /* Маршрут: тот же ?builder=1, что у конструктора шаблонов (noindex, кеш
    WP-Optimize и белый список параметра настроены в inc/tpl-builder.php). */
 add_filter( 'template_include', function( $template ) {

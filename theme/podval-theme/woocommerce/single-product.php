@@ -801,7 +801,11 @@ if ( $raw_tags && ! is_wp_error( $raw_tags ) ) {
           .filter(Boolean);
         if (!links.length) return;
 
-        var base = links[0].getAttribute('href').split('?')[0];
+        // Ссылка уже может нести фрагмент (шаблон для конструктора: #tpl=…) —
+        // его сохраняем, выбор изделия дописываем следом.
+        var href0 = links[0].getAttribute('href');
+        var base = href0.split('#')[0];
+        var keep = (href0.split('#')[1] || '').split('&').filter(function (p) { return p && p.indexOf('g_') !== 0; });
         var state = {};
 
         pick.querySelectorAll('.sp-size-btn.is-active').forEach(function (b) {
@@ -835,7 +839,8 @@ if ( $raw_tags && ! is_wp_error( $raw_tags ) ) {
           Object.keys(state).forEach(function (k) {
             frag.push('g_' + encodeURIComponent(k) + '=' + encodeURIComponent(state[k]));
           });
-          var href = base + '?builder=1' + (frag.length ? '#' + frag.join('&') : '');
+          var all = keep.concat(frag);
+          var href = base + (all.length ? '#' + all.join('&') : '');
           links.forEach(function (a) { a.setAttribute('href', href); });
           syncPrice();
         }

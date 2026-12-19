@@ -7170,6 +7170,21 @@
 				if (state.tplId) { renderStyles(); renderAll(); }
 			},
 			on: function (fn) { embedFns.push(fn); },
+			// Стили пресета товара (вход с карточки шаблона): только допустимые значения.
+			styles: function (map) {
+				var t = tpl();
+				if (!t || !map) return;
+				var ok = false;
+				Object.keys(map).forEach(function (k) {
+					var d = (t.styles || {})[k];
+					if (d && d.options && d.options[map[k]]) { state.styles[k] = map[k]; ok = true; }
+				});
+				if (!ok) return;
+				renderStyles();
+				renderTone();
+				renderAll();
+				embedChanged();
+			},
 			// Фото в загрузке: { n, p } — сколько и средний прогресс 0..1.
 			pending: function () {
 				var list = state.pool.filter(function (p) { return p && p.pending; });
