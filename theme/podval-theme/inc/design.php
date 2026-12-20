@@ -114,6 +114,59 @@ function podval_pp_svg( string $name ): string {
 }
 
 /**
+ * Картинка темы: assets/img/<путь>, путь без расширения — ищется .webp, затем .jpg.
+ * Готовый <img> с размерами, lazy по умолчанию. Файла нет — пусто.
+ *
+ * @param string $path  Например 'pp/pages/delivery' или 'tpl/dad-papa'.
+ * @param string $alt   Подпись.
+ * @param array  $attrs Доп. атрибуты (class, loading, fetchpriority, sizes).
+ */
+function podval_pp_theme_img( string $path, string $alt = '', array $attrs = array() ): string {
+	$path = trim( str_replace( '..', '', $path ), '/' );
+	foreach ( array( 'webp', 'jpg' ) as $ext ) {
+		$file = get_template_directory() . '/assets/img/' . $path . '.' . $ext;
+		if ( '' === $path || ! is_readable( $file ) ) {
+			continue;
+		}
+		$size  = @getimagesize( $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		$attrs = array_merge(
+			array( 'loading' => 'lazy', 'decoding' => 'async' ),
+			$size ? array( 'width' => $size[0], 'height' => $size[1] ) : array(),
+			$attrs
+		);
+		$out = '<img src="' . esc_url( get_template_directory_uri() . '/assets/img/' . $path . '.' . $ext ) . '" alt="' . esc_attr( $alt ) . '"';
+		foreach ( $attrs as $k => $v ) {
+			$out .= ' ' . esc_attr( $k ) . '="' . esc_attr( (string) $v ) . '"';
+		}
+		return $out . '>';
+	}
+	return '';
+}
+
+/**
+ * Текст страницы из редактора, разбитый по подзаголовкам h2: для раскрывающихся
+ * блоков. Текст до первого h2 — вводный, с пустым заголовком.
+ *
+ * @param string $html Готовый HTML (после the_content).
+ * @return array<int, array{title: string, html: string}>
+ */
+function podval_pp_content_sections( string $html ): array {
+	$parts = preg_split( '#<h2\b[^>]*>(.*?)</h2>#is', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+	$out   = array();
+	$intro = trim( (string) array_shift( $parts ) );
+	if ( '' !== wp_strip_all_tags( $intro ) ) {
+		$out[] = array( 'title' => '', 'html' => $intro );
+	}
+	for ( $i = 0; $i + 1 < count( $parts ); $i += 2 ) {
+		$out[] = array(
+			'title' => trim( wp_strip_all_tags( $parts[ $i ] ) ),
+			'html'  => trim( $parts[ $i + 1 ] ),
+		);
+	}
+	return $out;
+}
+
+/**
  * Фото изделия из темы: assets/img/pp/garments/<имя>.webp (720 или 400 px, квадрат).
  */
 function podval_pp_garment_img( string $name ): string {
