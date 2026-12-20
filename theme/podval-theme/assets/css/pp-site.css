@@ -525,7 +525,9 @@ body.podval-pp { margin: 0; background: var(--bg); color: var(--ink); font-famil
 .pp-socials__a:hover { border-color: var(--ink); background: var(--ink); color: var(--on-ink); }
 .pp-socials__a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .pp-socials--labels .pp-socials__a { display: inline-flex; align-items: center; gap: 8px; width: auto; height: auto; padding: 8px 14px 8px 10px; border-radius: 999px; font-weight: 600; font-size: 15px; }
-.pp-footer__brand .pp-socials { margin-top: 16px; }
+.pp-footer .pp-socials { display: flex; gap: 8px; margin-top: 16px; }
+.pp-footer .pp-socials__a { display: inline-grid; padding: 0; }
+.pp-footer .pp-socials__a:hover { text-decoration: none; }
 .pp-mnav .pp-mnav__socials { margin-top: 20px; justify-content: center; }
 .pp-mnav .pp-socials__a { display: inline-grid; justify-content: center; width: 44px; height: 44px; min-height: 0; border: 1.5px solid var(--line); }
 .pp-contact .pp-socials { margin-top: 6px; }
