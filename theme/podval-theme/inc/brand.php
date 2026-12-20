@@ -37,7 +37,9 @@ function podval_brand_defaults(): array {
 		'email'          => '',
 		'telegram'       => '',
 		'instagram'      => '',
-		'youtube'        => '', // канал «Подвальный Акробат» (раздел Deadlock, подвал)
+		'tiktok'         => '',
+		'youtube'        => '', // он же канал в разделе Deadlock
+		// Соцсети — список podval_social_networks(), выводятся через podval_socials().
 		'city'           => 'Минск',
 		'country'        => 'BY',
 		'street_address' => '',
@@ -82,6 +84,40 @@ function podval_brand( string $key, $default = '' ) {
 		return $default;
 	}
 	return $brand[ $key ];
+}
+
+/**
+ * Соцсети бренда в порядке вывода: ключ podval_brand() => название.
+ * Новая сеть: ключ в podval_brand_defaults(), поле в Кастомайзере
+ * (inc/brand-customizer.php) и иконка assets/icons/<ключ>.svg.
+ */
+function podval_social_networks(): array {
+	return array(
+		'telegram'  => 'Telegram',
+		'instagram' => 'Instagram',
+		'tiktok'    => 'TikTok',
+		'youtube'   => 'YouTube',
+	);
+}
+
+/**
+ * Заполненные соцсети: ключ => [ 'label' => название, 'url' => ссылка ].
+ * Пустая ссылка в Кастомайзере — сети нет нигде на сайте.
+ *
+ * @param string[] $only Только эти ключи (пусто — все).
+ */
+function podval_socials( array $only = array() ): array {
+	$out = array();
+	foreach ( podval_social_networks() as $key => $label ) {
+		if ( $only && ! in_array( $key, $only, true ) ) {
+			continue;
+		}
+		$url = (string) podval_brand( $key );
+		if ( '' !== $url ) {
+			$out[ $key ] = array( 'label' => $label, 'url' => $url );
+		}
+	}
+	return $out;
 }
 
 /** Телефон в формате для tel: — только цифры и плюс. */

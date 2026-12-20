@@ -77,12 +77,7 @@ function podval_seo_local_business_schema() {
     }
 
     // Соцсети
-    $socials = [];
-    $tg_url = podval_brand( 'telegram' );
-    $ig_url = podval_brand( 'instagram' );
-    foreach ( [ $tg_url, $ig_url ] as $s ) {
-        if ( $s ) $socials[] = $s;
-    }
+    $socials = array_values( wp_list_pluck( podval_socials(), 'url' ) );
     if ( $socials ) {
         $schema['sameAs'] = $socials;
     }

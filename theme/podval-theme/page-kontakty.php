@@ -26,12 +26,7 @@ if ( ! $c ) {
 
 $phone  = (string) podval_brand( 'phone' );
 $email  = (string) podval_brand( 'email' );
-$social = array_filter(
-	array(
-		'Telegram'  => (string) podval_brand( 'telegram' ),
-		'Instagram' => (string) podval_brand( 'instagram' ),
-	)
-);
+$social = podval_pp_socials( array( 'labels' => true, 'place' => 'contacts' ) );
 $labels = (array) ( $c['cards'] ?? array() );
 
 /* Карточки связи: { key, icon, label, title, url, hint, external, links } */
@@ -96,11 +91,7 @@ while ( have_posts() ) :
 						<span class="pp-way__icon"><?php echo podval_pp_icon( $card['icon'], 'l' ); // phpcs:ignore ?></span>
 						<?php if ( ! empty( $l['label'] ) ) : ?><span class="pp-label pp-muted"><?php echo esc_html( $l['label'] ); ?></span><?php endif; ?>
 						<?php if ( ! empty( $card['links'] ) ) : ?>
-							<p class="pp-contact__links">
-								<?php foreach ( $card['links'] as $name => $url ) : ?>
-									<a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $name ); ?></a>
-								<?php endforeach; ?>
-							</p>
+							<?php echo $card['links']; // phpcs:ignore -- podval_pp_socials() ?>
 						<?php else : ?>
 							<h2 class="pp-h pp-h--3 pp-contact__value"><a href="<?php echo esc_url( $card['url'], array( 'tel', 'mailto', 'http', 'https' ) ); ?>"><?php echo esc_html( $card['title'] ); ?></a></h2>
 						<?php endif; ?>

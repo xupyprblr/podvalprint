@@ -18,6 +18,7 @@
  *  - purchase            — завершённая покупка
  *  - podval_form_submit   — заявка «Мерч под ключ»
  *  - telegram_click      — клик по кнопке Telegram (header / footer / product / mobile_menu)
+ *  - social_click        — клик по другой соцсети бренда (network: instagram / tiktok / youtube)
  *  - print_upload        — успешная загрузка файла принта на page-artwork-upload.php
  *
  * Дедупликация purchase:
@@ -780,10 +781,10 @@ function podval_analytics_telegram_clicks() {
 (function(){
     function resolveSource(el) {
         // Явный data-атрибут имеет приоритет
-        var explicit = el.getAttribute('data-tg-source');
+        var explicit = el.getAttribute('data-tg-source') || el.getAttribute('data-social-source');
         if (explicit) return explicit;
 
-        if (el.closest('.mnav, .mobile-nav, #mobile-menu, .mobile-menu')) return 'mobile_menu';
+        if (el.closest('.pp-mnav, .mnav, .mobile-nav, #mobile-menu, .mobile-menu')) return 'mobile_menu';
         if (el.closest('header, .site-header, #masthead, .header')) return 'header';
         if (el.closest('.sp-howto, .sp-howto__tg-btn')) return 'product_howto';
         if (el.closest('footer, .site-footer, #colophon, .footer')) return 'footer';
@@ -793,7 +794,21 @@ function podval_analytics_telegram_clicks() {
 
     document.addEventListener('click', function(e) {
         var link = e.target.closest('a[href*="t.me/"], a[href*="telegram.me/"]');
-        if (!link) return;
+        if (!link) {
+            /* Остальные соцсети бренда: ссылки с data-social (podval_pp_socials()) */
+            var social = e.target.closest('a[data-social]');
+            if (!social) return;
+            var params = { network: social.getAttribute('data-social'), source: resolveSource(social), link_url: social.href };
+            if (typeof gtag === 'function') {
+                gtag('event', 'social_click', params);
+            }
+<?php if ( $ym_id ) : ?>
+            if (typeof ym === 'function') {
+                ym(<?php echo esc_js( $ym_id ); ?>, 'reachGoal', 'social_click', params);
+            }
+<?php endif; ?>
+            return;
+        }
 
         var source   = resolveSource(link);
         var linkUrl  = link.href;
