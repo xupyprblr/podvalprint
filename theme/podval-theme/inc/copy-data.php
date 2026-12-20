@@ -854,7 +854,7 @@ return array(
 		'facts'  => array(
 			array( 'value' => 'от 1 шт.', 'label' => 'тираж' ),
 			array( 'value' => '1–2 дня', 'label' => 'печать' ),
-			array( 'value' => '50+', 'label' => 'стирок держит принт' ),
+			array( 'value' => '50+ стирок', 'label' => 'держит принт' ),
 		),
 		'gallery' => array(
 			array( 'file' => 'tpl/dad-papa', 'alt' => 'Белая футболка с детскими фото и буквами PAPA' ),

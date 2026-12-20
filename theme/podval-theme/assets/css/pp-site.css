@@ -369,6 +369,7 @@ body.podval-pp { margin: 0; background: var(--bg); color: var(--ink); font-famil
 .pp-info__hero-text { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .pp-info__title { font-size: clamp(40px, 5vw, 64px); margin: 0; }
 .pp-info__hero-text .pp-answer { margin-top: 14px; }
+.pp-info .pp-answer dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pp-info__hero-text .pp-facts { margin-top: 4px; }
 .pp-info figure { margin: 0; }
 .pp-info figure.pp-corners { border-radius: var(--radius-md); overflow: hidden; background: var(--surface); }
@@ -455,8 +456,22 @@ body.podval-pp { margin: 0; background: var(--bg); color: var(--ink); font-famil
 	.pp-about__gallery { gap: 8px; }
 	.pp-about__gallery figure:nth-child(2) { margin-top: 24px; }
 	.pp-steps--4 { grid-template-columns: minmax(0, 1fr); }
-	.pp-ways { grid-template-columns: minmax(0, 1fr); }
-	.pp-way { padding: 20px; }
+	.pp-ways { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+	.pp-pay { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+	/* Карточка на телефоне: иконка слева, текст справа — вдвое ниже */
+	.pp-way, .pp-pay .pp-way { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; row-gap: 4px; padding: 16px; }
+	.pp-way > * { grid-column: 2; }
+	.pp-way__top { display: contents; }
+	.pp-way__icon { grid-column: 1; grid-row: 1 / span 2; width: 40px; height: 40px; }
+	.pp-way__icon .pp-icon--l { width: 20px; height: 20px; }
+	.pp-way__top .pp-badge { justify-self: start; }
+	.pp-way .pp-h--3 { margin: 0; font-size: 18px; }
+	.pp-way .pp-text { font-size: 14px; }
+	.pp-way__points { margin-top: 4px; gap: 4px; font-size: 13px; }
+	.pp-way__price { margin-top: 6px; padding-top: 10px; font-size: 18px; }
+	.pp-way__more { display: none; }
+	.pp-about .pp-steps { gap: 20px; }
+	.pp-about .pp-steps__n span { font-size: 36px; }
 	.pp-cta { padding: 28px 20px; }
 	.pp-cta .pp-actions, .pp-cta .pp-btn { width: 100%; }
 	.pp-cta .pp-btn { justify-content: center; }
