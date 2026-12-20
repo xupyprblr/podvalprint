@@ -206,7 +206,7 @@ function podval_pp_logo(): string {
  * Форматы: 'catalog', 'cart', 'home', 'route:<ключ>' (маршрут из brand.php),
  * 'cat:<слаг категории>', 'product:<слаг товара>', 'page:<слаг страницы>',
  * 'template:<файл шаблона страницы>', '#якорь', '/путь/' (от корня сайта),
- * 'tel' (телефон бренда), 'telegram' и 'instagram' (из бренда), https://… — как есть.
+ * 'tel' (телефон бренда), 'telegram', 'instagram', 'tiktok', 'youtube' (из бренда), https://… — как есть.
  * Страницы учитываются только опубликованные.
  * Пустая строка — ссылка не найдена: кнопку не выводить.
  *
@@ -250,6 +250,7 @@ function podval_pp_link( string $spec ): string {
 			return '' !== $tel ? 'tel:' . $tel : '';
 		case 'telegram':
 		case 'instagram':
+		case 'tiktok':
 		case 'youtube':
 			return (string) podval_brand( $type );
 		case 'route':
@@ -432,6 +433,36 @@ function podval_pp_primary_nav(): array {
  * Колонки подвала: [ [ 'title', 'items' => [ [ 'label', 'url' ], … ] ], … ].
  * Области «Футер — магазин» и «Футер — информация» заменяют первые две колонки.
  */
+/**
+ * Ссылки на соцсети бренда иконками: <ul class="pp-socials">. Нет ни одной — пусто.
+ *
+ * @param array $args {
+ *     @type bool     $labels Подписи рядом с иконками (кнопки-«пилюли»). По умолчанию — только иконки.
+ *     @type string   $class  Доп. класс списка: pp-socials--ink (на тёмном фоне).
+ *     @type string   $place  Где стоит блок — для аналитики (footer, mobile_menu, contacts…).
+ *     @type string[] $only   Только эти сети.
+ * }
+ */
+function podval_pp_socials( array $args = array() ): string {
+	$socials = podval_socials( (array) ( $args['only'] ?? array() ) );
+	if ( ! $socials ) {
+		return '';
+	}
+	$labels = ! empty( $args['labels'] );
+	$class  = 'pp-socials' . ( $labels ? ' pp-socials--labels' : '' ) . ( ! empty( $args['class'] ) ? ' ' . $args['class'] : '' );
+	$place  = (string) ( $args['place'] ?? '' );
+	$out    = '<ul class="' . esc_attr( $class ) . '">';
+	foreach ( $socials as $key => $s ) {
+		$out .= '<li><a class="pp-socials__a" href="' . esc_url( $s['url'] ) . '" target="_blank" rel="noopener me"'
+			. ' data-social="' . esc_attr( $key ) . '"' . ( $place ? ' data-social-source="' . esc_attr( $place ) . '"' : '' )
+			. ( $labels ? '' : ' aria-label="' . esc_attr( $s['label'] ) . '" title="' . esc_attr( $s['label'] ) . '"' ) . '>'
+			. podval_pp_icon( $key )
+			. ( $labels ? '<span>' . esc_html( $s['label'] ) . '</span>' : '' )
+			. '</a></li>';
+	}
+	return $out . '</ul>';
+}
+
 function podval_pp_footer_columns(): array {
 	$cols = array();
 
@@ -480,12 +511,6 @@ function podval_pp_footer_columns(): array {
 	$email = (string) podval_brand( 'email' );
 	if ( '' !== $email ) {
 		$contact[] = array( 'label' => $email, 'url' => 'mailto:' . $email );
-	}
-	foreach ( array( 'telegram' => 'Telegram', 'instagram' => 'Instagram', 'youtube' => 'YouTube' ) as $key => $label ) {
-		$url = (string) podval_brand( $key );
-		if ( '' !== $url ) {
-			$contact[] = array( 'label' => $label, 'url' => $url );
-		}
 	}
 	$url = podval_pp_link( 'route:contacts' );
 	if ( '' !== $url ) {

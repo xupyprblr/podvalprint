@@ -6,7 +6,9 @@
 (`inc/brand-customizer.php`): значения из Кастомайзера перекрывают `brand.php`. На dev там заглушки.
 
 - [ ] `legal_name`, `unp`, `legal_address`, `postal_address`, `trade_register`, `bank_details`
-- [ ] `phone`, `email`, `telegram`, `instagram`
+- [ ] `phone`, `email`
+- [ ] Соцсети: `telegram`, `instagram`, `tiktok`, `youtube` — сеть со ссылкой сама появляется в подвале,
+      мобильном меню, на главной, «О нас», «Контактах», в письме о заказе и в разметке `sameAs`
 - [ ] `street_address`, `address`, `hours`, `map_embed_url`, `geo_lat`, `geo_lng`
 - [ ] `tagline`, `description`
 - [ ] `dev_hosts` — домен стейджинга

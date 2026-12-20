@@ -18,8 +18,6 @@ $currency       = $order->get_currency();
 $total          = $order->get_total();
 $items          = $order->get_items();
 $site_url       = home_url( '/' );
-$telegram_url   = podval_brand( 'telegram' );
-$instagram_url  = podval_brand( 'instagram' );
 ?>
 <!DOCTYPE html>
 <html lang="ru">
@@ -213,14 +211,10 @@ $instagram_url  = podval_brand( 'instagram' );
   </p>
 
   <p style="margin: 0 0 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px;">
-    <?php if ( $telegram_url ) : ?>
-    <a href="<?php echo esc_url( $telegram_url ); ?>" style="color: #ff6a00; text-decoration: none;">Telegram</a>
+    <?php foreach ( podval_socials() as $podval_social ) : ?>
+    <a href="<?php echo esc_url( $podval_social['url'] ); ?>" style="color: #ff6a00; text-decoration: none;"><?php echo esc_html( $podval_social['label'] ); ?></a>
     <span style="color: #444444; padding: 0 8px;">&middot;</span>
-    <?php endif; ?>
-    <?php if ( $instagram_url ) : ?>
-    <a href="<?php echo esc_url( $instagram_url ); ?>" style="color: #ff6a00; text-decoration: none;">Instagram</a>
-    <span style="color: #444444; padding: 0 8px;">&middot;</span>
-    <?php endif; ?>
+    <?php endforeach; ?>
     <a href="<?php echo esc_url( $site_url ); ?>" style="color: #999999; text-decoration: none;"><?php echo esc_html( wp_parse_url( home_url( '/' ), PHP_URL_HOST ) ); ?></a>
   </p>
 

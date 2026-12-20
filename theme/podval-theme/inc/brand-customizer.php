@@ -26,7 +26,8 @@ function podval_brand_customizer_fields(): array {
 		'email'          => array( 'E-mail', 'email', '' ),
 		'telegram'       => array( 'Telegram', 'url', 'Ссылка вида https://t.me/имя.' ),
 		'instagram'      => array( 'Instagram', 'url', 'Ссылка на профиль.' ),
-		'youtube'        => array( 'YouTube-канал', 'url', 'Канал «Подвальный Акробат»: раздел Deadlock и подвал сайта.' ),
+		'tiktok'         => array( 'TikTok', 'url', 'Ссылка вида https://www.tiktok.com/@имя.' ),
+		'youtube'        => array( 'YouTube', 'url', 'Ссылка на канал. Он же выводится в разделе Deadlock.' ),
 		'street_address' => array( 'Улица и дом', 'text', 'Для разметки: «ул. Примерная, 1».' ),
 		'address'        => array( 'Адрес для посетителей', 'text', 'Как показывать на сайте: «Минск, ул. Примерная, 1, вход со двора».' ),
 		'hours'          => array( 'Часы работы', 'lines', 'Каждая строка — отдельная строка на сайте: «Пн–Пт 10:00–19:00».' ),
@@ -84,7 +85,7 @@ add_shortcode(
 	'podval_brand',
 	function ( $atts ) {
 		$atts    = shortcode_atts( array( 'key' => '', 'link' => '' ), (array) $atts, 'podval_brand' );
-		$allowed = array( 'name', 'name_latin', 'city', 'phone', 'email', 'telegram', 'instagram', 'address', 'hours', 'legal_name', 'unp', 'legal_address', 'postal_address', 'trade_register' );
+		$allowed = array( 'name', 'name_latin', 'city', 'phone', 'email', 'telegram', 'instagram', 'tiktok', 'youtube', 'address', 'hours', 'legal_name', 'unp', 'legal_address', 'postal_address', 'trade_register' );
 		$key     = sanitize_key( $atts['key'] );
 		if ( ! in_array( $key, $allowed, true ) ) {
 			return '';
@@ -104,8 +105,9 @@ add_shortcode(
 			if ( 'email' === $key ) {
 				return '<a href="mailto:' . esc_attr( $value ) . '">' . esc_html( $value ) . '</a>';
 			}
-			if ( in_array( $key, array( 'telegram', 'instagram' ), true ) ) {
-				return '<a href="' . esc_url( $value ) . '" target="_blank" rel="noopener">' . esc_html( 'telegram' === $key ? 'Telegram' : 'Instagram' ) . '</a>';
+			$networks = podval_social_networks();
+			if ( isset( $networks[ $key ] ) ) {
+				return '<a href="' . esc_url( $value ) . '" target="_blank" rel="noopener">' . esc_html( $networks[ $key ] ) . '</a>';
 			}
 		}
 		return esc_html( $value );
@@ -121,7 +123,7 @@ add_action(
 				'title'       => 'Контакты и реквизиты',
 				'panel'       => 'podval_panel',
 				'priority'    => 5,
-				'description' => 'Выводятся в шапке, подвале, на главной, в оферте и в разметке для поисковиков. Пустое поле — блок не показывается.',
+				'description' => 'Выводятся в шапке, подвале, на главной, в оферте и в разметке для поисковиков. Пустое поле — блок не показывается. Соцсети с заполненной ссылкой сами появляются в подвале, мобильном меню, на страницах «Контакты» и «О нас», в письмах и в разметке.',
 			)
 		);
 

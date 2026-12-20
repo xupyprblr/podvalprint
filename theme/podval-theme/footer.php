@@ -40,6 +40,7 @@ $podval_legal  = array_filter( array(
 						<?php endforeach; ?>
 					</p>
 				<?php endif; ?>
+				<?php echo podval_pp_socials( array( 'place' => 'footer' ) ); // phpcs:ignore -- готовый HTML ?>
 			</div>
 			<?php foreach ( podval_pp_footer_columns() as $podval_col ) : ?>
 				<div>

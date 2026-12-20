@@ -92,6 +92,7 @@ $podval_cart_url   = podval_pp_link( 'cart' );
 			<?php if ( '' !== $podval_phone ) : ?>
 				<a class="pp-btn pp-btn--secondary pp-btn--block" style="margin-top:16px;font:600 15px var(--font-text);min-height:44px;border-bottom:1.5px solid;justify-content:center" href="tel:<?php echo esc_attr( podval_brand_tel( $podval_phone ) ); ?>"><?php echo podval_pp_icon( 'phone' ); // phpcs:ignore ?><?php esc_html_e( 'Позвонить', 'podval-print' ); ?></a>
 			<?php endif; ?>
+			<?php echo podval_pp_socials( array( 'place' => 'mobile_menu', 'class' => 'pp-mnav__socials' ) ); // phpcs:ignore -- готовый HTML ?>
 		</nav>
 	</div>
 </div>

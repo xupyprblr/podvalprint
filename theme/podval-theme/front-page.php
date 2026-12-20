@@ -351,6 +351,9 @@ if ( ! empty( $sec['title'] ) && $rows ) :
 	?>
 <?php endif; ?>
 
+<?php /* ---------- Соцсети: только заполненные в Кастомайзере ---------- */ ?>
+<?php get_template_part( 'template-parts/pp-socials-block', null, array( 'place' => 'home' ) ); ?>
+
 <?php /* ---------- Где мы ---------- */ ?>
 <?php get_template_part( 'template-parts/pp-where', null, array( 'sec' => (array) ( $home['where'] ?? array() ) ) ); ?>
 
