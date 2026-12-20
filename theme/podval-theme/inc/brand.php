@@ -73,11 +73,17 @@ function podval_brand_defaults(): array {
  * @return mixed
  */
 function podval_brand( string $key, $default = '' ) {
-	static $brand = null;
+	static $cached = null;
+	$brand = $cached;
 	if ( null === $brand ) {
 		$brand = podval_brand_defaults();
 		if ( function_exists( 'apply_filters' ) ) {
 			$brand = (array) apply_filters( 'podval_brand', $brand );
+		}
+		// Запоминаем только после wp_loaded: там Кастомайзер подменяет theme_mod
+		// значениями предпросмотра. Раньше — считаем заново при каждом вызове.
+		if ( ! function_exists( 'did_action' ) || ( did_action( 'wp_loaded' ) && ! doing_action( 'wp_loaded' ) ) ) {
+			$cached = $brand;
 		}
 	}
 	if ( ! isset( $brand[ $key ] ) || '' === $brand[ $key ] || array() === $brand[ $key ] ) {
