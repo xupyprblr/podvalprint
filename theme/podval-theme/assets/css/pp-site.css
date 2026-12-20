@@ -476,3 +476,48 @@ body.podval-pp { margin: 0; background: var(--bg); color: var(--ink); font-famil
 	.pp-cta .pp-actions, .pp-cta .pp-btn { width: 100%; }
 	.pp-cta .pp-btn { justify-content: center; }
 }
+
+/* ---------- Страница «Контакты» ---------- */
+.pp-contacts__cards { margin-top: 40px; }
+.pp-contact { gap: 8px; }
+.pp-contact .pp-way__icon { margin-bottom: 8px; }
+.pp-contact__value { font-size: 22px; overflow-wrap: anywhere; }
+.pp-contact__value a { color: inherit; text-decoration: none; }
+.pp-contact.is-link .pp-contact__value a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.pp-contact.is-link .pp-contact__value a:focus-visible { outline: none; }
+.pp-contact__links { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font: 800 22px/1.2 var(--font-display); }
+.pp-contact__links a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.pp-contact__links a:hover { text-decoration-color: var(--accent); }
+.pp-contact.is-accent .pp-way__icon { background: var(--accent); color: var(--on-accent); }
+
+.pp-contacts__answers { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 32px; border-top: 1.5px dashed var(--line); }
+.pp-contacts__answers .pp-label { margin-right: 6px; }
+.pp-contacts__answer { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font-weight: 600; font-size: 15px; text-decoration: none; transition: border-color var(--pp-dur-2, .2s); }
+.pp-contacts__answer:hover { border-color: var(--ink); }
+
+.pp-contacts__b2b { align-items: flex-end; }
+.pp-contacts__b2b-icon { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); margin-bottom: 8px; }
+.pp-contacts__chips { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.pp-contacts__chips li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid rgba(255, 255, 255, .28); border-radius: 999px; font-size: 14px; }
+
+.pp-req { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 32px 48px; padding: 40px; border-radius: var(--radius-md); background: var(--surface); }
+.pp-req .pp-h--3 { margin: 0; }
+.pp-req__list { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; }
+.pp-req__list div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pp-req__list dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+
+@media (max-width: 1023px) {
+	.pp-req { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+	.pp-contacts__cards { margin-top: 24px; }
+	.pp-contact { row-gap: 2px; }
+	.pp-contact .pp-way__icon { margin-bottom: 0; }
+	.pp-contact .pp-label { font-size: 11px; }
+	.pp-contact__value, .pp-contact__links { font-size: 18px; }
+	.pp-contacts__answers { padding-top: 24px; }
+	.pp-contacts__answers .pp-label { flex-basis: 100%; }
+	.pp-contacts__b2b { align-items: stretch; }
+	.pp-req { padding: 24px 20px; gap: 20px; }
+	.pp-req__list { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}

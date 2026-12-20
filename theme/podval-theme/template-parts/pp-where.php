@@ -1,9 +1,10 @@
 <?php
 /**
  * Блок «Где мы»: адрес, часы, самовывоз, телефон и карта по кнопке.
- * Главная и «О нас». Реквизиты — из бренда, подписи — copy home.where.
+ * Главная, «О нас» и «Контакты». Реквизиты — из бренда, подписи — из copy.
  *
- * Аргументы: sec — подписи блока (home.where).
+ * Аргументы: sec — подписи блока (home.where); phone — false, чтобы не повторять
+ * телефон, когда он уже есть на странице.
  *
  * @package Podval Print
  */
@@ -13,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 $sec     = (array) ( $args['sec'] ?? array() );
 $address = (string) podval_brand( 'address' );
 $hours   = (array) podval_brand( 'hours', array() );
-$phone   = (string) podval_brand( 'phone' );
+$phone   = false === ( $args['phone'] ?? true ) ? '' : (string) podval_brand( 'phone' );
 $map     = (string) podval_brand( 'map_embed_url' );
 if ( ! empty( $sec['title'] ) && ( $address || $phone || $hours ) ) :
 	$labels = (array) ( $sec['labels'] ?? array() );
