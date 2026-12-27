@@ -138,6 +138,7 @@ body.podval-pp { margin: 0; background: var(--bg); color: var(--ink); font-famil
 /* Баннер cookie в стиле системы */
 .podval-pp .podval-cookie { background: var(--ink); color: var(--on-ink); font-family: var(--font-text); }
 .podval-pp .podval-cookie a { color: var(--on-ink); }
+.podval-pp .podval-cookie__text, .podval-pp .podval-cookie__decline { color: var(--on-ink); }
 
 /* ---------- Главная ---------- */
 .pp-home section { box-sizing: border-box; }
