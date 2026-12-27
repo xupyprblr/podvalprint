@@ -64,11 +64,11 @@ $podval_legal  = array_filter( array(
 <div class="podval-cookie" id="podval-cookie">
   <div class="podval-cookie__inner">
     <div class="podval-cookie__text">
-      Мы используем файлы cookie для улучшения работы сайта и анализа трафика. Продолжая использовать сайт, вы соглашаетесь с <a href="<?php echo esc_url( podval_url( 'privacy' ) ); ?>">политикой конфиденциальности</a>.
+      <?php $podval_cookie = (array) podval_copy( 'cookie' ); printf( esc_html( $podval_cookie['text'] ?? '' ), '<a href="' . esc_url( podval_url( 'privacy' ) ) . '">' . esc_html( $podval_cookie['privacy'] ?? '' ) . '</a>' ); ?>
     </div>
     <div class="podval-cookie__btns">
-      <button class="podval-cookie__accept" id="podval-cookie-accept">Принять</button>
-      <button class="podval-cookie__decline" id="podval-cookie-decline">Отклонить</button>
+      <button class="podval-cookie__accept" id="podval-cookie-accept"><?php echo esc_html( $podval_cookie['accept'] ?? '' ); ?></button>
+      <button class="podval-cookie__decline" id="podval-cookie-decline"><?php echo esc_html( $podval_cookie['decline'] ?? '' ); ?></button>
     </div>
   </div>
 </div>

@@ -735,7 +735,7 @@ function ptg_app_order_payload( $o, $a ) {
         'customer'  => $d['customer'],
         'client'    => array(
             'linked'   => ! empty( $d['client']['linked'] ),
-            'phone_chat' => empty( $d['client']['linked'] ) ? ptg_phone_chat_link( $d['customer']['phone'] ?? '' ) : '',
+            'phone_chat' => empty( $d['client']['linked'] ) ? ptg_customer_chat_link( $d['customer'] ) : '',
             'link_cmd' => '/link ' . $d['number'],
             'username' => $d['client']['username'] ?: $d['client']['checkout'],
             'name'     => $d['client']['name'],

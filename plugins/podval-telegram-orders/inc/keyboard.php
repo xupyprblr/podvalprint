@@ -337,7 +337,7 @@ function ptg_keyboard_phone_rows( $data ) {
     if ( ! empty( $data['client']['linked'] ) || ! ptg_keyboard_early_stage( $data ) ) {
         return array();
     }
-    $link = ptg_phone_chat_link( $data['customer']['phone'] ?? '' );
+    $link = ptg_customer_chat_link( $data['customer'] ?? array() );
     if ( '' === $link ) {
         return array();
     }

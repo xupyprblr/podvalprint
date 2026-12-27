@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Podval — СДЭК Доставка
  * Description: Интеграция доставки СДЭК: расчёт стоимости, виджет ПВЗ, сохранение данных в заказ.
- * Version: 0.1.0
+ * Version: 0.1.1
  * Author: Podval Print
  * Text Domain: podval-cdek
  * Requires at least: 5.8
@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PODVAL_CDEK_VERSION', '0.1.0' );
+define( 'PODVAL_CDEK_VERSION', '0.1.1' );
 define( 'PODVAL_CDEK_PATH', plugin_dir_path( __FILE__ ) );
 define( 'PODVAL_CDEK_URL', plugin_dir_url( __FILE__ ) );
 
@@ -44,6 +44,11 @@ final class Podval_CDEK {
 
         add_action( 'wp_ajax_podval_cdek_city_search', [ $this, 'ajax_city_search' ] );
         add_action( 'wp_ajax_nopriv_podval_cdek_city_search', [ $this, 'ajax_city_search' ] );
+
+        // Checkout: доступность, цена и проверка — на сервере
+        add_filter( 'podval_cdek_available', [ $this, 'is_available' ] );
+        add_filter( 'podval_cdek_quote', [ $this, 'checkout_quote' ] );
+        add_action( 'woocommerce_checkout_process', [ $this, 'validate_checkout' ] );
 
         // Save CDEK data to order meta
         add_action( 'woocommerce_checkout_create_order', [ $this, 'save_order_meta' ], 10, 2 );
@@ -338,20 +343,7 @@ final class Podval_CDEK {
         // Store last error for diagnostics
         if ( is_wp_error( $response ) ) {
             update_option( 'podval_cdek_last_error', 'WP Error: ' . $response->get_error_message() );
-            // Retry without SSL verification (some shared hosts have outdated CA bundles)
-            $response = wp_remote_post( $url, [
-                'timeout'   => 20,
-                'sslverify' => false,
-                'headers'   => [
-                    'Content-Type' => 'application/x-www-form-urlencoded',
-                ],
-                'body' => $post_body,
-            ] );
-
-            if ( is_wp_error( $response ) ) {
-                update_option( 'podval_cdek_last_error', 'WP Error (no SSL): ' . $response->get_error_message() );
-                return false;
-            }
+            return false;
         }
 
         $http_code = wp_remote_retrieve_response_code( $response );
@@ -512,6 +504,27 @@ final class Podval_CDEK {
             wp_send_json_error( 'Не указан город доставки' );
         }
 
+        $quote = self::get_quote( $city_code );
+        if ( is_wp_error( $quote ) ) {
+            wp_send_json_error( $quote->get_error_message() );
+        }
+        wp_send_json_success( $quote );
+    }
+
+    /**
+     * Стоимость и срок доставки текущей корзины в город. Час хранится в сессии покупателя:
+     * заказ получает ту же цену, что была на экране, без второго запроса к СДЭК.
+     *
+     * @return array|WP_Error
+     */
+    public static function get_quote( $city_code ) {
+        $opts  = self::get_options();
+        $key   = self::quote_key( $city_code );
+        $saved = function_exists( 'WC' ) && WC()->session ? WC()->session->get( 'podval_cdek_quote' ) : null;
+        if ( is_array( $saved ) && ( $saved['key'] ?? '' ) === $key && time() - (int) $saved['time'] < HOUR_IN_SECONDS ) {
+            return $saved['quote'];
+        }
+
         // Determine tariff based on mode
         $tariff = $opts['mode'] === 'door' ? 137 : 136;
 
@@ -543,7 +556,7 @@ final class Podval_CDEK {
         }
 
         if ( ! $from_code ) {
-            wp_send_json_error( 'Не определён код города отправления. Пересохраните настройки плагина.' );
+            return new WP_Error( 'cdek_calc', 'Не определён код города отправления. Пересохраните настройки плагина.' );
         }
 
         // Build calculator request (no currency = use contract default, BYN)
@@ -578,12 +591,12 @@ final class Podval_CDEK {
         $result = self::api_request( 'POST', '/calculator/tariff', $calc_body );
 
         if ( is_wp_error( $result ) ) {
-            wp_send_json_error( $result->get_error_message() );
+            return new WP_Error( 'cdek_calc', $result->get_error_message() );
         }
 
         if ( ! empty( $result['errors'] ) ) {
             $err_msg = $result['errors'][0]['message'] ?? 'Ошибка расчёта';
-            wp_send_json_error( $err_msg );
+            return new WP_Error( 'cdek_calc', $err_msg );
         }
 
         // Базовая стоимость тарифа (без НДС и доп. сборов).
@@ -637,7 +650,7 @@ final class Podval_CDEK {
             $period_text = $period_min . '–' . $period_max . ' ' . self::plural_days( $period_max );
         }
 
-        wp_send_json_success( [
+        $quote = [
             // delivery_sum — это уже итоговая сумма к оплате (с НДС, сборами, наценкой и округлением).
             // Ключ оставлен прежним для обратной совместимости с фронтендом и темой.
             'delivery_sum'  => round( $delivery_sum, 2 ),
@@ -651,7 +664,78 @@ final class Podval_CDEK {
             'period_text'   => $period_text,
             'formatted'     => number_format( $delivery_sum, 2, ',', ' ' ) . ' Br',
             'is_free'       => ( $delivery_sum <= 0 ),
-        ] );
+        ];
+
+        if ( function_exists( 'WC' ) && WC()->session ) {
+            WC()->session->set( 'podval_cdek_quote', [ 'key' => $key, 'time' => time(), 'quote' => $quote ] );
+        }
+        return $quote;
+    }
+
+    /** Подпись расчёта: город, корзина и настройки, от которых зависит цена. */
+    private static function quote_key( $city_code ) {
+        $opts = self::get_options();
+        unset( $opts['secure'], $opts['city_from_code'] );
+        return md5( wp_json_encode( [
+            (string) $city_code,
+            self::get_package_from_cart(),
+            WC()->cart ? (float) WC()->cart->get_cart_contents_total() : 0,
+            $opts,
+        ] ) );
+    }
+
+    /* ───────────────────────────────────────────
+       CHECKOUT: ЦЕНА И ПУНКТ ВЫДАЧИ ПРОВЕРЯЮТСЯ НА СЕРВЕРЕ
+    ─────────────────────────────────────────── */
+
+    /** СДЭК можно предлагать: включён и заданы ключи. Фильтр podval_cdek_available. */
+    public function is_available() {
+        $opts = self::get_options();
+        return $opts['enabled'] === '1' && $opts['account'] !== '' && $opts['secure'] !== '';
+    }
+
+    /** Расчёт для города из формы заказа. Фильтр podval_cdek_quote. */
+    public function checkout_quote() {
+        $city_code = absint( $_POST['podval_cdek_city_code'] ?? 0 );
+        if ( ! $city_code ) {
+            return new WP_Error( 'cdek_city', 'Выберите город доставки СДЭК.' );
+        }
+        return self::get_quote( $city_code );
+    }
+
+    /** Пункт выдачи из формы, если он действительно в выбранном городе. */
+    private function checkout_point() {
+        $code   = sanitize_text_field( wp_unslash( $_POST['podval_cdek_pvz_code'] ?? '' ) );
+        $points = self::get_points( absint( $_POST['podval_cdek_city_code'] ?? 0 ) );
+        if ( is_wp_error( $points ) ) {
+            return $points;
+        }
+        foreach ( $points as $point ) {
+            if ( $code !== '' && (string) $point['code'] === $code ) {
+                return $point;
+            }
+        }
+        return new WP_Error( 'cdek_pvz', 'Выберите пункт выдачи СДЭК.' );
+    }
+
+    public function validate_checkout() {
+        if ( sanitize_key( $_POST['podval_shipping'] ?? '' ) !== 'cdek' || ! $this->is_available() ) {
+            return;
+        }
+        $quote = $this->checkout_quote();
+        if ( is_wp_error( $quote ) ) {
+            wc_add_notice( $quote->get_error_code() === 'cdek_city' ? $quote->get_error_message() : 'Не удалось рассчитать доставку СДЭК. Попробуйте ещё раз или выберите другой способ.', 'error' );
+            return;
+        }
+        // Покупатель должен видеть ту же сумму, что попадёт в заказ.
+        if ( abs( (float) ( $_POST['podval_cdek_cost'] ?? 0 ) - $quote['delivery_sum'] ) > 0.009 ) {
+            wc_add_notice( 'Стоимость доставки СДЭК изменилась: ' . $quote['formatted'] . '. Выберите город ещё раз, чтобы обновить итог.', 'error' );
+            return;
+        }
+        $point = $this->checkout_point();
+        if ( is_wp_error( $point ) ) {
+            wc_add_notice( $point->get_error_code() === 'cdek_pvz' ? $point->get_error_message() : 'Не удалось проверить пункт выдачи СДЭК. Попробуйте ещё раз.', 'error' );
+        }
     }
 
     /**
@@ -750,11 +834,24 @@ final class Podval_CDEK {
             wp_send_json_error( 'Не указан город' );
         }
 
+        $points = self::get_points( $city_code );
+        if ( is_wp_error( $points ) ) {
+            wp_send_json_error( $points->get_error_message() );
+        }
+        wp_send_json_success( $points );
+    }
+
+    /**
+     * Пункты выдачи города.
+     *
+     * @return array|WP_Error
+     */
+    public static function get_points( $city_code ) {
         // Cache PVZ list per city for 1 hour
         $cache_key = 'podval_cdek_pvz_' . $city_code;
         $cached    = get_transient( $cache_key );
         if ( $cached ) {
-            wp_send_json_success( $cached );
+            return $cached;
         }
 
         $result = self::api_request( 'GET', '/deliverypoints', [
@@ -764,7 +861,7 @@ final class Podval_CDEK {
         ] );
 
         if ( is_wp_error( $result ) ) {
-            wp_send_json_error( $result->get_error_message() );
+            return $result;
         }
 
         // Simplify data for frontend
@@ -804,7 +901,7 @@ final class Podval_CDEK {
         delete_transient( $cache_key );
         set_transient( $cache_key, $points, HOUR_IN_SECONDS );
 
-        wp_send_json_success( $points );
+        return $points;
     }
 
     /* ───────────────────────────────────────────
@@ -817,10 +914,10 @@ final class Podval_CDEK {
             return;
         }
 
-        $opts = self::get_options();
-        if ( $opts['enabled'] !== '1' ) {
+        if ( ! $this->is_available() ) {
             return;
         }
+        $opts = self::get_options();
 
         wp_enqueue_style(
             'podval-cdek',
@@ -871,22 +968,24 @@ final class Podval_CDEK {
 
     public function save_order_meta( $order, $data ) {
         $shipping = sanitize_text_field( $_POST['podval_shipping'] ?? '' );
-        if ( $shipping !== 'cdek' ) {
+        if ( $shipping !== 'cdek' || ! $this->is_available() ) {
             return;
         }
+        $quote = $this->checkout_quote();
+        $point = $this->checkout_point();
+        if ( is_wp_error( $quote ) || is_wp_error( $point ) ) {
+            throw new Exception( esc_html( is_wp_error( $quote ) ? $quote->get_error_message() : $point->get_error_message() ) );
+        }
 
-        $order->update_meta_data( '_podval_cdek_pvz_code', sanitize_text_field( $_POST['podval_cdek_pvz_code'] ?? '' ) );
-        $order->update_meta_data( '_podval_cdek_pvz_address', sanitize_text_field( $_POST['podval_cdek_pvz_address'] ?? '' ) );
+        $order->update_meta_data( '_podval_cdek_pvz_code', $point['code'] );
+        $order->update_meta_data( '_podval_cdek_pvz_address', $point['address'] );
         $order->update_meta_data( '_podval_cdek_city', sanitize_text_field( $_POST['podval_cdek_city'] ?? '' ) );
         $order->update_meta_data( '_podval_cdek_city_code', sanitize_text_field( $_POST['podval_cdek_city_code'] ?? '' ) );
-        $order->update_meta_data( '_podval_cdek_cost', sanitize_text_field( $_POST['podval_cdek_cost'] ?? '' ) );
-        $order->update_meta_data( '_podval_cdek_period', sanitize_text_field( $_POST['podval_cdek_period'] ?? '' ) );
+        $order->update_meta_data( '_podval_cdek_cost', $quote['delivery_sum'] );
+        $order->update_meta_data( '_podval_cdek_period', $quote['period_text'] );
 
         // Also set shipping address from PVZ
-        $pvz_address = sanitize_text_field( $_POST['podval_cdek_pvz_address'] ?? '' );
-        if ( $pvz_address ) {
-            $order->set_shipping_address_1( $pvz_address );
-        }
+        $order->set_shipping_address_1( $point['address'] );
     }
 
     public function display_order_meta( $order ) {
