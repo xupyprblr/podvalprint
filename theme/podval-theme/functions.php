@@ -1108,9 +1108,9 @@ function podval_normalize_messenger( $value ) {
     $value = trim( $value );
     if ( $value === '' ) return $value;
 
-    // Если уже начинается с @ или +, или выглядит как номер — не трогаем
-    if ( preg_match( '/^[@+]/', $value ) ) return $value;
-    if ( preg_match( '/^\d/', $value ) ) return $value;
+    // Если уже начинается с @ или +, или выглядит как номер, в том числе «(29) 111-22-33», — не трогаем
+    if ( preg_match( '/^[@+\d]/', $value ) ) return $value;
+    if ( preg_match( '/^[\d\s()\-]+$/', $value ) ) return $value;
 
     // Похоже на username (содержит буквы, нет пробелов в начале) — добавляем @
     return '@' . $value;
@@ -1229,6 +1229,17 @@ add_filter( 'woocommerce_payment_gateways', function( $gateways ) {
 
     return $gateways;
 });
+
+// Способы с пометкой paused в podval_copy( 'checkout', 'payments' ) временно скрыты:
+// шлюз и его настройки остаются, но выбрать его и отправить с ним заказ нельзя.
+add_filter( 'woocommerce_available_payment_gateways', function( $gateways ) {
+    foreach ( (array) ( podval_copy( 'checkout' )['payments'] ?? array() ) as $id => $payment ) {
+        if ( ! empty( $payment['paused'] ) ) {
+            unset( $gateways[ $id ] );
+        }
+    }
+    return $gateways;
+} );
 
 // ── Пропускаем промежуточный pending для оффлайн-шлюзов ──────────────────
 // WooCommerce создаёт заказ со статусом pending, затем process_payment() ставит on-hold.

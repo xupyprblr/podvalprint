@@ -571,6 +571,11 @@ check( 'телефон: короткий номер — не ссылка', '' =
 check( 'телефон: пусто — не ссылка', '' === ptg_phone_chat_link( '' ) );
 check( 'телефон: мусор — не ссылка', '' === ptg_phone_chat_link( 'позвонить Тане' ) );
 check( 'телефон: слишком длинный — не ссылка', '' === ptg_phone_chat_link( '1234567890123456789' ) );
+check( 'телефон: 80… приводится к +375', 'https://t.me/+375291234567' === ptg_phone_chat_link( '8 029 123-45-67' ) );
+check( 'телефон: номер без кода страны приводится к +375', 'https://t.me/+375291234567' === ptg_phone_chat_link( '(29) 123-45-67' ) );
+check( 'телефон: номер из поля Telegram важнее', 'https://t.me/+375447654321' === ptg_customer_chat_link( array( 'phone' => '+375291234567', 'messenger' => '+375 44 765-43-21' ) ) );
+check( 'телефон: при нике берём телефон заказа', 'https://t.me/+375291234567' === ptg_customer_chat_link( array( 'phone' => '+375291234567', 'messenger' => '@client' ) ) );
+check( 'телефон: короткий номер в поле Telegram не мешает', 'https://t.me/+375291234567' === ptg_customer_chat_link( array( 'phone' => '+375291234567', 'messenger' => '12345' ) ) );
 
 $data = array(
 	'id' => 471, 'number' => '471', 'type' => 'order',

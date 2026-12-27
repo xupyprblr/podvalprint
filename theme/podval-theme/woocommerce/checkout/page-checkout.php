@@ -74,8 +74,8 @@ $podval_pay_default = (string) array_key_first( $podval_payments );
               <input type="text" id="billing_messenger" name="billing_messenger"
                      class="podval-co__input" required
                      value="<?php echo esc_attr( (string) $checkout->get_value('billing_messenger') ); ?>"
-                     placeholder="@username или +375...">
-              <span class="podval-co__hint">Используется для связи по заказу</span>
+                     placeholder="<?php echo esc_attr( $podval_co['telegram']['placeholder'] ?? '' ); ?>">
+              <span class="podval-co__hint"><?php echo esc_html( $podval_co['telegram']['hint'] ?? '' ); ?></span>
               <span class="podval-co__field-error" id="err-messenger"></span>
             </div>
 

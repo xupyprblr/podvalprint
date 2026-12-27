@@ -273,11 +273,35 @@ function ptg_normalize_username( $value ) {
  */
 function ptg_phone_chat_link( $phone ) {
     $digits = preg_replace( '/\D+/', '', (string) $phone );
-    $len    = strlen( $digits );
+    // 8 029 … и (29) … — внутренний белорусский формат, для ссылки нужен международный.
+    if ( preg_match( '/^(?:80)?((?:25|29|33|44)\d{7})$/', $digits, $m ) ) {
+        $digits = '375' . $m[1];
+    }
+    $len = strlen( $digits );
     if ( $len < 9 || $len > 15 ) {
         return '';
     }
     return 'https://t.me/+' . $digits;
+}
+
+/**
+ * Ссылка на чат по номеру клиента.
+ *
+ * В поле Telegram на чекауте можно ввести номер, к которому привязан
+ * аккаунт. Он может отличаться от телефона для связи, поэтому важнее.
+ *
+ * @param array $customer Данные из ptg_order_customer().
+ * @return string '' если подходящего номера нет.
+ */
+function ptg_customer_chat_link( $customer ) {
+    $messenger = trim( (string) ( $customer['messenger'] ?? '' ) );
+    if ( preg_match( '/^[\d+\-\s()]+$/', $messenger ) ) {
+        $link = ptg_phone_chat_link( $messenger );
+        if ( '' !== $link ) {
+            return $link;
+        }
+    }
+    return ptg_phone_chat_link( $customer['phone'] ?? '' );
 }
 
 /**
