@@ -157,92 +157,54 @@ function podval_analytics_head() {
     // Определяем, нужен ли immediate loading (checkout/order страницы)
     $is_critical = function_exists( 'is_checkout' ) && ( is_checkout() || is_order_received_page() );
 
-    if ( $is_critical ) {
-        // На checkout грузим немедленно — нужны для отслеживания конверсий
-        podval_analytics_render_scripts( $google_ads_id, $ga4_id, $ym_id, $fb_pixel_id );
-    } else {
-        // На остальных страницах — отложенная загрузка (через 3 сек или по взаимодействию)
-        podval_analytics_render_deferred( $google_ads_id, $ga4_id, $ym_id, $fb_pixel_id );
-    }
+    podval_analytics_render( $google_ads_id, $ga4_id, $ym_id, $fb_pixel_id, $is_critical );
 }
 
 /**
- * Немедленная загрузка аналитики (checkout, purchase)
+ * Согласился ли посетитель на cookie статистики (баннер — footer.php, assets/js/main.js).
  */
-function podval_analytics_render_scripts( $google_ads_id, $ga4_id, $ym_id, $fb_pixel_id ) {
-    $gtag_ids = array_filter( [ $google_ads_id, $ga4_id ] );
+function podval_analytics_has_consent(): bool {
+    return isset( $_COOKIE['podval_cookie_consent'] ) && 'accepted' === $_COOKIE['podval_cookie_consent'];
+}
 
-    if ( ! empty( $gtag_ids ) ) {
-        $primary_id = reset( $gtag_ids );
-        ?>
-<!-- analytics: Google gtag.js -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo esc_attr( $primary_id ); ?>"></script>
-<script>
-window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-<?php
-        foreach ( $gtag_ids as $gid ) {
-            echo "gtag('config', '" . esc_js( $gid ) . "');\n";
-        }
-?>
-</script>
-<?php
+/**
+ * Счётчики. Заглушки gtag/ym/fbq определяются сразу и копят события в памяти страницы;
+ * сами скрипты грузятся только после согласия в баннере cookie — до него ни запросов,
+ * ни cookie статистики нет. Согласие проверяется в браузере: страница может быть из кеша.
+ *
+ * @param bool $immediate Оформление и «заказ оформлен»: грузить сразу. Иначе — после первого
+ *                        действия или через 7 секунд, чтобы не влиять на LCP.
+ */
+function podval_analytics_render( $google_ads_id, $ga4_id, $ym_id, $fb_pixel_id, $immediate ) {
+    $gtag_ids = array_values( array_filter( [ $google_ads_id, $ga4_id ] ) );
+    $scripts  = [];
+    if ( $gtag_ids ) {
+        $scripts[] = 'https://www.googletagmanager.com/gtag/js?id=' . rawurlencode( $gtag_ids[0] );
     }
-
     if ( $ym_id ) {
-        ?>
-<!-- analytics: Yandex.Metrika -->
-<script>
-(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-m[i].l=1*new Date();
-for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r)return;}
-k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
-(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");
-ym(<?php echo esc_js( $ym_id ); ?>, "init", {
-    clickmap:true,
-    trackLinks:true,
-    accurateTrackBounce:true,
-    webvisor:true,
-    ecommerce:"dataLayer"
-});
-</script>
-<noscript><div><img src="https://mc.yandex.ru/watch/<?php echo esc_attr( $ym_id ); ?>" style="position:absolute;left:-9999px" alt=""></div></noscript>
-<?php
+        $scripts[] = 'https://mc.yandex.ru/metrika/tag.js';
     }
-
     if ( $fb_pixel_id ) {
-        ?>
-<!-- analytics: Facebook Pixel -->
-<script>
-!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
-n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
-document,'script','https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '<?php echo esc_js( $fb_pixel_id ); ?>');
-fbq('track', 'PageView');
-</script>
-<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=<?php echo esc_attr( $fb_pixel_id ); ?>&ev=PageView&noscript=1"></noscript>
-<?php
+        $scripts[] = 'https://connect.facebook.net/en_US/fbevents.js';
     }
-}
-
-/**
- * Отложенная загрузка аналитики — после взаимодействия или через 3 сек
- * Стубы gtag/ym/fbq определяются сразу (события копятся в очередь),
- * сами скрипты подгружаются позже — не влияют на LCP/FCP
- */
-function podval_analytics_render_deferred( $google_ads_id, $ga4_id, $ym_id, $fb_pixel_id ) {
-    $gtag_ids = array_filter( [ $google_ads_id, $ga4_id ] );
+    if ( ! $scripts ) {
+        return;
+    }
     ?>
-<!-- analytics: Deferred loading (after interaction or 7s) -->
+<!-- analytics: после согласия на cookie -->
 <script>
 window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
+<?php if ( $gtag_ids ) : ?>
+gtag('js',new Date());
+<?php foreach ( $gtag_ids as $gid ) : ?>
+gtag('config','<?php echo esc_js( $gid ); ?>');
+<?php endforeach; ?>
+<?php endif; ?>
 <?php if ( $ym_id ) : ?>
 window.ym=window.ym||function(){(window.ym.a=window.ym.a||[]).push(arguments)};
 window.ym.l=1*new Date();
+ym(<?php echo esc_js( $ym_id ); ?>,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true,ecommerce:"dataLayer"});
 <?php endif; ?>
 <?php if ( $fb_pixel_id ) : ?>
 !function(f){if(f.fbq)return;var n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -252,45 +214,27 @@ fbq('track','PageView');
 <?php endif; ?>
 (function(){
 var loaded=false;
-function loadAnalytics(){
+function load(){
   if(loaded)return;loaded=true;
-  <?php if ( ! empty( $gtag_ids ) ) :
-      $primary_id = reset( $gtag_ids ); ?>
-  var gs=document.createElement('script');gs.async=true;
-  gs.src='https://www.googletagmanager.com/gtag/js?id=<?php echo esc_js( $primary_id ); ?>';
-  document.head.appendChild(gs);
-  gtag('js',new Date());
-  <?php foreach ( $gtag_ids as $gid ) : ?>
-  gtag('config','<?php echo esc_js( $gid ); ?>');
-  <?php endforeach; ?>
-  <?php endif; ?>
-
-  <?php if ( $ym_id ) : ?>
-  var ys=document.createElement('script');ys.async=true;
-  ys.src='https://mc.yandex.ru/metrika/tag.js';
-  document.head.appendChild(ys);
-  ym(<?php echo esc_js( $ym_id ); ?>,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true,ecommerce:"dataLayer"});
-  <?php endif; ?>
-
-  <?php if ( $fb_pixel_id ) : ?>
-  var fs=document.createElement('script');fs.async=true;
-  fs.src='https://connect.facebook.net/en_US/fbevents.js';
-  document.head.appendChild(fs);
-  <?php endif; ?>
+  <?php echo wp_json_encode( $scripts, JSON_UNESCAPED_SLASHES ); ?>.forEach(function(src){
+    var s=document.createElement('script');s.async=true;s.src=src;document.head.appendChild(s);
+  });
 }
-var t=setTimeout(loadAnalytics,7000);
+if(!/(?:^|; )podval_cookie_consent=accepted(?:;|$)/.test(document.cookie)){
+  document.addEventListener('podval:consent',load,{once:true});
+  return;
+}
+<?php if ( $immediate ) : ?>
+load();
+<?php else : ?>
+var t=setTimeout(load,7000);
 ['scroll','click','touchstart','keydown'].forEach(function(e){
-  document.addEventListener(e,function(){clearTimeout(t);loadAnalytics()},{once:true,passive:true});
+  document.addEventListener(e,function(){clearTimeout(t);load()},{once:true,passive:true});
 });
+<?php endif; ?>
 })();
 </script>
 <?php
-    if ( $ym_id ) : ?>
-<noscript><div><img src="https://mc.yandex.ru/watch/<?php echo esc_attr( $ym_id ); ?>" style="position:absolute;left:-9999px" alt=""></div></noscript>
-<?php endif;
-    if ( $fb_pixel_id ) : ?>
-<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=<?php echo esc_attr( $fb_pixel_id ); ?>&ev=PageView&noscript=1"></noscript>
-<?php endif;
 }
 
 
@@ -999,6 +943,12 @@ add_action( 'woocommerce_checkout_create_order', 'podval_analytics_save_client_i
 
 function podval_analytics_save_client_ids( $order, $data ) {
 
+    // Без согласия на cookie статистики сервер ничего не отправляет (podval_analytics_send_server_purchase).
+    if ( ! podval_analytics_has_consent() ) {
+        return;
+    }
+    $order->update_meta_data( '_podval_analytics_consent', 'yes' );
+
     // GA4 Client ID из _ga cookie (формат: GA1.2.XXXXXXXXX.YYYYYYYYYY)
     if ( ! empty( $_COOKIE['_ga'] ) ) {
         $ga_cookie = sanitize_text_field( wp_unslash( $_COOKIE['_ga'] ) );
@@ -1089,6 +1039,7 @@ function podval_analytics_send_server_purchase( $order ) {
 
     if ( ! get_theme_mod( 'podval_analytics_enabled', true ) ) return;
     if ( ! $order instanceof WC_Order ) return;
+    if ( $order->get_meta( '_podval_analytics_consent' ) !== 'yes' ) return;
 
     // Дедупликация (серверный флаг — независимый от клиентского)
     if ( $order->get_meta( '_podval_analytics_server_tracked' ) === 'yes' ) {

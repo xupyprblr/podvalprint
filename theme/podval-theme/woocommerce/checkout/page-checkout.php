@@ -23,6 +23,11 @@ if ( ! function_exists( 'WC' ) || ! WC()->cart || WC()->cart->is_empty() ) {
 WC()->cart->calculate_totals();
 $cart_items = WC()->cart->get_cart();
 $checkout   = WC()->checkout();
+
+// Только способы оплаты, включённые в WooCommerce: без шлюза заказ не создастся.
+$podval_co          = (array) podval_copy( 'checkout' );
+$podval_payments    = array_intersect_key( (array) ( $podval_co['payments'] ?? array() ), WC()->payment_gateways()->get_available_payment_gateways() );
+$podval_pay_default = (string) array_key_first( $podval_payments );
 ?>
 
 <div class="podval-checkout">
@@ -122,7 +127,7 @@ $checkout   = WC()->checkout();
           <button type="button" class="podval-co__section-title podval-co__section-toggle" id="podval-shipping-toggle">
             <span>Способ доставки</span>
             <?php
-            $podval_ship_opts    = podval_delivery_options();
+            $podval_ship_opts    = podval_checkout_delivery_options();
             $podval_ship_default = podval_delivery_default();
             ?>
             <span class="podval-co__section-preview" id="podval-shipping-preview"><?php echo esc_html( $podval_ship_opts[ $podval_ship_default ]['title'] ?? '' ); ?></span>
@@ -156,51 +161,23 @@ $checkout   = WC()->checkout();
         <section class="podval-co__section podval-co__section--payment">
           <button type="button" class="podval-co__section-title podval-co__section-toggle" id="podval-payment-toggle">
             <span>Способ оплаты</span>
-            <span class="podval-co__section-preview" id="podval-payment-preview">Оплата наличными</span>
+            <span class="podval-co__section-preview" id="podval-payment-preview"><?php echo esc_html( $podval_payments[ $podval_pay_default ]['title'] ?? '' ); ?></span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" class="podval-co__section-chevron"><path d="M6 9l6 6 6-6"/></svg>
           </button>
           <div class="podval-co__section-body" id="podval-payment-body">
 
           <div class="podval-co__select-group" id="podval-payment-methods">
-            <label class="podval-co__select-card podval-co__payment-card is-selected" data-method="podval_cash" data-value="podval_cash">
-              <input type="radio" name="payment_method" value="podval_cash" checked>
+            <?php foreach ( $podval_payments as $pay_key => $pay ) : $pay_on = ( $pay_key === $podval_pay_default ); ?>
+            <label class="podval-co__select-card podval-co__payment-card <?php echo $pay_on ? 'is-selected' : 'is-collapsed'; ?>" data-method="<?php echo esc_attr( $pay_key ); ?>" data-value="<?php echo esc_attr( $pay_key ); ?>">
+              <input type="radio" name="payment_method" value="<?php echo esc_attr( $pay_key ); ?>"<?php checked( $pay_on ); ?>>
               <div class="podval-co__select-content">
                 <div class="podval-co__select-info">
-                  <div class="podval-co__select-title">Оплата наличными</div>
-                  <div class="podval-co__select-desc">При получении</div>
+                  <div class="podval-co__select-title"><?php echo esc_html( $pay['title'] ); ?></div>
+                  <div class="podval-co__select-desc"><?php echo esc_html( $pay['desc'] ); ?></div>
                 </div>
               </div>
             </label>
-
-            <label class="podval-co__select-card podval-co__payment-card is-collapsed" data-method="terminal" data-value="terminal">
-              <input type="radio" name="payment_method" value="terminal">
-              <div class="podval-co__select-content">
-                <div class="podval-co__select-info">
-                  <div class="podval-co__select-title">Оплата картой</div>
-                  <div class="podval-co__select-desc">При получении</div>
-                </div>
-              </div>
-            </label>
-
-            <label class="podval-co__select-card podval-co__payment-card is-collapsed" data-method="alfabankby" data-value="alfabankby">
-              <input type="radio" name="payment_method" value="alfabankby">
-              <div class="podval-co__select-content">
-                <div class="podval-co__select-info">
-                  <div class="podval-co__select-title">Оплата онлайн</div>
-                  <div class="podval-co__select-desc">Банковской картой</div>
-                </div>
-              </div>
-            </label>
-
-            <label class="podval-co__select-card podval-co__payment-card is-collapsed" data-method="podval_pay_link" data-value="podval_pay_link">
-              <input type="radio" name="payment_method" value="podval_pay_link">
-              <div class="podval-co__select-content">
-                <div class="podval-co__select-info">
-                  <div class="podval-co__select-title">Оплата после согласования</div>
-                  <div class="podval-co__select-desc">Пришлём ссылку на оплату</div>
-                </div>
-              </div>
-            </label>
+            <?php endforeach; ?>
           </div>
           </div><!-- /.podval-co__section-body (payment) -->
         </section>
@@ -284,7 +261,7 @@ $checkout   = WC()->checkout();
               <?php echo count( $cart_items ); ?> <?php
                 $cnt = count( $cart_items );
                 echo $cnt === 1 ? 'товар' : ( $cnt < 5 ? 'товара' : 'товаров' );
-              ?> · <?php echo WC()->cart->get_total(); ?>
+              ?> · <span id="podval-summary-preview-total"><?php echo WC()->cart->get_total(); ?></span>
             </span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" class="podval-co__summary-chevron"><path d="M6 9l6 6 6-6"/></svg>
           </button>
@@ -414,8 +391,13 @@ $checkout   = WC()->checkout();
           </button>
 
           <p class="podval-co__agreement">
-            Нажимая «Сделать заказ», вы соглашаетесь с
-            <a href="<?php echo esc_url( podval_url( 'privacy' ) ); ?>">политикой конфиденциальности</a>
+            <?php
+            printf(
+              esc_html( $podval_co['agreement'] ?? '' ),
+              '<a href="' . esc_url( podval_url( 'oferta' ) ) . '" target="_blank" rel="noopener">' . esc_html( $podval_co['oferta'] ?? '' ) . '</a>',
+              '<a href="' . esc_url( podval_url( 'privacy' ) ) . '" target="_blank" rel="noopener">' . esc_html( $podval_co['privacy'] ?? '' ) . '</a>'
+            );
+            ?>
           </p>
 
         </div>

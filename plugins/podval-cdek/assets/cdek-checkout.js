@@ -90,7 +90,14 @@
     document.getElementById('podval-cdek-pvz-code-input').value='';
     document.getElementById('podval-cdek-pvz-address-input').value='';
     document.getElementById('mcdek-chosen').style.display='none';
-    doCalc(code); loadPVZ(code);
+    resetCost(); doCalc(code); loadPVZ(code);
+  }
+
+  /* Старая цена не должна уйти с новым городом */
+  function resetCost(){
+    state.calculated=false;
+    document.getElementById('podval-cdek-cost-input').value='';
+    if(typeof window.podvalUpdateShippingCost==='function') window.podvalUpdateShippingCost();
   }
 
   /* ── Calculate ── */
@@ -98,6 +105,8 @@
     var badge=document.getElementById('mcdek-badge');
     badge.style.display='flex'; document.getElementById('mcdek-cost').textContent='Считаем...'; document.getElementById('mcdek-period').textContent='';
     ajax('podval_cdek_calc',{city_code:code},function(d){
+      if(state.cityCode!==code) return; // уже выбран другой город
+      state.calculated=true;
       state.deliveryCost=d.delivery_sum; state.periodText=d.period_text;
       var ct=d.is_free?'Бесплатно':d.formatted;
       document.getElementById('mcdek-cost').textContent=ct;
@@ -108,6 +117,7 @@
       var desc=cdekCard.querySelector('.podval-co__select-desc');
       if(desc) desc.textContent=ct+(d.period_text?' · '+d.period_text:'');
     }, function(err){
+      if(state.cityCode!==code) return;
       document.getElementById('mcdek-cost').textContent='Ошибка расчёта';
       document.getElementById('mcdek-period').textContent='';
     });
@@ -259,6 +269,7 @@
     if(v!=='cdek')return;
     var err=[];
     if(!state.cityCode) err.push('Выберите город доставки');
+    else if(!state.calculated) err.push('Доставка СДЭК ещё не рассчитана. Подождите или выберите город ещё раз');
     if(!state.selectedPvz) err.push('Выберите пункт выдачи СДЭК');
     if(err.length){ e.preventDefault(); e.stopImmediatePropagation(); alert(err.join('\n')); panel.scrollIntoView({behavior:'smooth',block:'center'}); }
   },true);

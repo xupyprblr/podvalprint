@@ -639,11 +639,13 @@
   var banner = document.getElementById('podval-cookie');
   if (!banner) return;
 
-  // Check if already answered
-  try {
-    var consent = localStorage.getItem('podval_cookie_consent');
-    if (consent) return; // Already accepted or declined
-  } catch(e) {}
+  // Выбор хранится в cookie, а не в localStorage: его читает и сервер
+  // (inc/analytics.php — серверная отправка покупки).
+  if (/(?:^|; )podval_cookie_consent=/.test(document.cookie)) return;
+  function save(value) {
+    document.cookie = 'podval_cookie_consent=' + value + '; path=/; max-age=31536000; SameSite=Lax' +
+      (location.protocol === 'https:' ? '; Secure' : '');
+  }
 
   // Show after short delay
   setTimeout(function() {
@@ -655,14 +657,15 @@
 
   if (acceptBtn) {
     acceptBtn.addEventListener('click', function() {
-      try { localStorage.setItem('podval_cookie_consent', 'accepted'); } catch(e) {}
+      save('accepted');
+      document.dispatchEvent(new CustomEvent('podval:consent'));
       banner.classList.remove('is-visible');
     });
   }
 
   if (declineBtn) {
     declineBtn.addEventListener('click', function() {
-      try { localStorage.setItem('podval_cookie_consent', 'declined'); } catch(e) {}
+      save('declined');
       banner.classList.remove('is-visible');
     });
   }

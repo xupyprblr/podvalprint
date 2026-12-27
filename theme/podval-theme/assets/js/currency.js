@@ -95,7 +95,8 @@
       '.podval-cart__item-total',
       '#podval-shipping-cost-value',
       '#podval-shipping-cost-old',
-      '#podval-total-display'
+      '#podval-total-display',
+      '#podval-summary-preview-total'
     ];
     textSelectors.forEach(function (sel) {
       document.querySelectorAll(sel).forEach(function (el) {
@@ -189,6 +190,7 @@
       '.podval-cart__item-total',
       '.podval-cart__item-unit',
       '#podval-total-display',
+      '#podval-summary-preview-total',
       '#podval-shipping-cost-value'
     ];
     var targets = [];

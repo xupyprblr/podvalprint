@@ -341,10 +341,21 @@
     shippingSides[card.dataset.value] = card.dataset.feeSide || '';
   });
   function money(v) { return v.toFixed(2).replace('.', ',') + ' Br'; }
+  // Итог с доставкой — в сводке и в её свёрнутом заголовке на телефоне.
+  // data-orig-byn — сумма в BYN для переключателя валют.
+  function setTotal(extra) {
+    if (typeof podvalCartBase !== 'number') return;
+    var total = podvalCartBase + extra;
+    ['podval-total-display', 'podval-summary-preview-total'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.setAttribute('data-orig-byn', total);
+      el.innerHTML = total.toFixed(2).replace('.', ',') + '&nbsp;Br';
+    });
+  }
   function updateShippingCost() {
     var shipping = getSelectedShipping();
     var costRow = document.getElementById('podval-shipping-cost-row');
-    var totalEl = document.getElementById('podval-total-display');
     var costValEl = document.getElementById('podval-shipping-cost-value');
     var costLabelEl = document.getElementById('podval-shipping-cost-label');
     var costOldEl = document.getElementById('podval-shipping-cost-old');
@@ -366,11 +377,7 @@
         costValEl.setAttribute('data-orig-byn', cdekCost);
         costValEl.textContent = cdekCost.toFixed(2).replace('.', ',') + ' Br';
       }
-      if (totalEl && typeof podvalCartBase === 'number') {
-        var total = podvalCartBase + cdekCost;
-        totalEl.setAttribute('data-orig-byn', total);
-        totalEl.innerHTML = total.toFixed(2).replace('.', ',') + '&nbsp;Br';
-      }
+      setTotal(cdekCost);
       return;
     }
 
@@ -391,10 +398,7 @@
         costOldEl.hidden = false;
       }
       if (costValEl) { costValEl.removeAttribute('data-orig-byn'); costValEl.textContent = shippingSides[shipping]; }
-      if (totalEl && typeof podvalCartBase === 'number') {
-        totalEl.setAttribute('data-orig-byn', podvalCartBase);
-        totalEl.innerHTML = podvalCartBase.toFixed(2).replace('.', ',') + '&nbsp;Br';
-      }
+      setTotal(0);
       return;
     }
 
@@ -407,12 +411,7 @@
       costValEl.textContent = extra.toFixed(2).replace('.', ',') + ' Br';
     }
 
-    if (totalEl && typeof podvalCartBase === 'number') {
-      var total = podvalCartBase + extra;
-      // Store BYN value for currency switcher, then format
-      totalEl.setAttribute('data-orig-byn', total);
-      totalEl.innerHTML = total.toFixed(2).replace('.', ',') + '&nbsp;Br';
-    }
+    setTotal(extra);
   }
 
   // Click on shipping group

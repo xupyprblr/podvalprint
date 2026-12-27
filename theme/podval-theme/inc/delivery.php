@@ -64,6 +64,18 @@ function podval_delivery_options( bool $with_discuss = false ): array {
 }
 
 /**
+ * Способы для оформления заказа: СДЭК — только когда плагин включён и в нём есть ключи.
+ * Без ключей не найти ни город, ни пункт выдачи, и заказ не оформить.
+ */
+function podval_checkout_delivery_options(): array {
+	$out = podval_delivery_options();
+	if ( isset( $out['cdek'] ) && ! apply_filters( 'podval_cdek_available', false ) ) {
+		unset( $out['cdek'] );
+	}
+	return $out;
+}
+
+/**
  * Цена способа из реестра.
  *
  * @return array{price: float, fee: float, promo: bool}|null price — обычная цена, fee — сколько

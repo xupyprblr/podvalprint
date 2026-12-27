@@ -1779,7 +1779,7 @@ add_action( 'woocommerce_checkout_create_order', function( $order, $data ) {
     if ( ! empty( $_POST['podval_shipping'] ) ) {
         // Способы — inc/delivery.php. Недоступный («Скоро») или чужой ключ — способ по умолчанию.
         $method    = sanitize_key( wp_unslash( $_POST['podval_shipping'] ) );
-        $ship_opts = podval_delivery_options();
+        $ship_opts = podval_checkout_delivery_options();
         if ( empty( $ship_opts[ $method ] ) || ! empty( $ship_opts[ $method ]['soon'] ) ) {
             $method = podval_delivery_default();
         }
@@ -1797,10 +1797,14 @@ add_action( 'woocommerce_checkout_create_order', function( $order, $data ) {
             $order->set_total( (float) $order->get_total() + $ship_fee );
         }
 
-        // СДЭК: стоимость рассчитывает плагин podval-cdek и пишет её в hidden input
-        // (podval-cdek-cost-input → podval_cdek_cost в POST). Добавляем как fee.
+        // СДЭК: стоимость считает плагин podval-cdek на сервере. Сумме из формы не верим —
+        // её можно подменить в браузере.
         if ( $method === 'cdek' ) {
-            $cdek_cost = isset( $_POST['podval_cdek_cost'] ) ? (float) $_POST['podval_cdek_cost'] : 0;
+            $cdek_quote = apply_filters( 'podval_cdek_quote', null );
+            if ( ! is_array( $cdek_quote ) ) {
+                throw new Exception( is_wp_error( $cdek_quote ) ? esc_html( $cdek_quote->get_error_message() ) : 'Не удалось рассчитать доставку СДЭК.' );
+            }
+            $cdek_cost = (float) $cdek_quote['delivery_sum'];
             // Защита от дубля: не добавлять если уже есть наш fee (на случай повторной обработки)
             $has_cdek_fee = false;
             foreach ( $order->get_fees() as $existing_fee ) {
